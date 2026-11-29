@@ -26,7 +26,7 @@ import hashlib
 from typing import Callable, Optional
 
 from .kfbridge import NAME_MATCH, place_key, place_label, tia_id
-from .kfsettings import place as normal_place
+from .kfsettings import alias_entity_id, place as normal_place
 
 KINDS = ("guessed_link", "ambiguous", "suggested_link", "rule_pair", "product_suggestion", "product_conflict", "story_not_found", "stale_decision")
 ACTIONS = {
@@ -181,14 +181,20 @@ def decide(item: dict, action: str, kf_entity_id: Optional[str] = None, place: O
     Raises ReviewError when the action does not fit the item."""
     kind = item["kind"]
     if action == "reset":
-        targets = (item.get("decision") or {}).get("targets") or []
+        prev = item.get("decision") or {}
+        targets = prev.get("targets") or []
         if not targets:
             raise ReviewError("only a decided item can be reset")
-        return {"records": [{**t, "decision": "reset"} for t in targets], "config": None}
+        # undo exactly what the decision did: its records, and the configuration change it made (hardening plan 3.3)
+        return {"records": [{**t, "decision": "reset"} for t in targets], "config": invert_config(prev.get("config"))}
     if action not in ACTIONS[kind] or action not in (item.get("actions") or ACTIONS[kind]):
         raise ReviewError(f"'{action}' is not an action for a {kind} item (use one of: {', '.join(item.get('actions') or ACTIONS[kind])})")
     ids = [c["id"] for c in item["candidates"]]
     base = {"tia_id": item["tia_id"], "item_id": item["item_id"], "item_kind": kind, "label": item.get("label"), "rel": item.get("rel")}
+    if kind == "rule_pair":                       # the condition the decision is about: it follows the condition, not its position
+        expr = ((item.get("evidence") or {}).get("tia") or {}).get("expr")
+        if expr:
+            base["expr"] = expr
 
     def pair(eid, decision, link_kind="link"):
         c = next((c for c in item["candidates"] if c["id"] == eid), {})
@@ -214,8 +220,9 @@ def decide(item: dict, action: str, kf_entity_id: Optional[str] = None, place: O
         p = suggested["place"] if action == "confirm" else normal_place(place)
         if p is None:
             raise ReviewError('choose a place: {"domain", "product_line"[, "function"[, "sub_function"]]}')
+        # a place is tenant configuration: accepting it writes service_products, so it needs config_write (hardening plan 2.7)
         return {"records": [{**base, "kind": "product", "place_key": place_key(p), "place": p, "label_text": place_label(p),
-                             "decision": "accept"}], "config": None}
+                             "decision": "accept"}], "config": {"service_products": {item["service"]: {"add": [p]}}}}
     if kind == "product_conflict":
         if action == "confirm":
             return {"records": [{**base, "kind": "product_conflict", "kf_entity_id": item["item_id"], "decision": "confirm"}], "config": None}
@@ -243,13 +250,27 @@ def _alias(item: dict, eid: str) -> Optional[dict]:
     if not setting or not c or not c.get("name"):
         raise ReviewError("confirm_with_alias needs a System, form or data entity candidate with a name")
     tia = item.get("evidence", {}).get("tia", {})
+    value = f"id:{eid}" if alias_entity_id(f"id:{eid}") else c["name"]      # by entity id: names exactly this node (hardening plan 3.3)
     if setting == "system_aliases":
         under = item.get("service") or item["tia_id"].removeprefix("svc:")
     elif setting == "screen_aliases":
         under = tia.get("route") or tia.get("component") or tia.get("name") or item["tia_id"]
     else:
         under = tia.get("name") or item["tia_id"]
-    return {setting: {under: [c["name"]]}}
+    return {setting: {under: [value]}}
+
+
+def invert_config(change: Optional[dict]) -> Optional[dict]:
+    """The configuration change that undoes `change` (aliases and places added are removed again)."""
+    if not change:
+        return None
+    out: dict = {}
+    for setting, entries in change.items():
+        for name, vals in entries.items():
+            added = vals.get("add") if isinstance(vals, dict) else vals
+            if added:
+                out.setdefault(setting, {})[name] = {"remove": list(added)}
+    return out or None
 
 
 def targets_of(records: list) -> list:

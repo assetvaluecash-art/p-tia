@@ -40,6 +40,12 @@ class Job:
     max_attempts: int
     cancel_requested: bool = False
     worker_id: Optional[str] = None
+    lease_lost: Optional[object] = None          # a threading.Event the worker sets when the lease could not be renewed
+
+    def stopped(self) -> bool:
+        """True when the worker lost this job's lease (another worker may run it) or cancellation was requested: a long handler checks
+        this between its phases and stops (hardening plan 2.2)."""
+        return bool(self.lease_lost is not None and self.lease_lost.is_set())
 
     @staticmethod
     def from_row(r, worker_id=None) -> "Job":

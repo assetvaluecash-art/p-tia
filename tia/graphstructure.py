@@ -161,10 +161,25 @@ def _ui(g, repo, ex, ev, endpoints_by_key):
                                 None if len(hits) == 1 else "INF-UI-CALL-AMBIGUOUS", ev(file, c.get("line"))))
 
 
+def rule_id(function_id: str, expr: str, seen: dict) -> str:
+    """A rule's id follows its CONDITION, not its position: `<function>#r-<12 hex of sha256(normalised condition)>`, `-2`, `-3` for the same
+    condition repeated in one function (line order). A line added above a rule no longer moves a person's decision to another condition
+    (hardening plan 2.5)."""
+    import hashlib
+    base = f"{function_id}#r-{hashlib.sha256(normalised_condition(expr).encode()).hexdigest()[:12]}"
+    seen[base] = seen.get(base, 0) + 1
+    return base if seen[base] == 1 else f"{base}-{seen[base]}"
+
+
+def normalised_condition(expr: str) -> str:
+    return " ".join(str(expr or "").split())
+
+
 def _rules(g, repo, ex, ev):
     for f in sorted(ex.functions, key=lambda f: f.id):
-        for n, flt in enumerate(sorted(f.filters, key=lambda x: (x.get("line") or 0, x["expr"])), 1):
-            rid = f"{f.id}#rule{n}"
+        seen: dict = {}
+        for flt in sorted(f.filters, key=lambda x: (x.get("line") or 0, x["expr"])):
+            rid = rule_id(f.id, flt["expr"], seen)
             g.add_node(rid, type="rule", repo=repo, service=ex.service, name=flt["expr"], expr=flt["expr"], fields=list(flt.get("fields") or []),
                        function=f.qualname, file=f.file, line=flt.get("line"))
             g.add_edge(Edge(f.id, "APPLIES_RULE", rid, SOURCE_CONFIRMED, "extract", None, ev(f.file, flt.get("line"))))

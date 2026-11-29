@@ -20,7 +20,7 @@ the operator provides and have **not** been measured in a production-like enviro
 
 * **API**: 2+ replicas behind a load balancer (`api.replicas`, default 2) with a PodDisruptionBudget (`podDisruptionBudget.minAvailable`). Any replica
   serves any tenant; sessions are in the database.
-* **Workers**: 2+ replicas (`worker.replicas`, default 4). Jobs are claimed with `for update skip locked` and a **lease**; a worker heartbeats while it
+* **Workers**: 2+ replicas (`worker.replicas`, default 4). Jobs are claimed with `for update skip locked` and a **lease**; a worker renews the lease of the job it runs (every lease/3, at most 60 s) while it
   works. If a worker dies, `reap_expired` re-queues its job when the lease ends (at-least-once; analyses are idempotent by key, so a repeat produces
   the same report). Per-tenant concurrency caps hold across all workers (advisory lock).
 * **Database**: a managed PostgreSQL with a synchronous or near-synchronous standby and automatic failover (Azure Database for PostgreSQL

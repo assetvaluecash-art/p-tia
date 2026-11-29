@@ -179,8 +179,15 @@ Every report also records the issue keys its change names (`change.issue_keys`),
 
 ### 5c. Knowledge Fabric
 
+**Which business area your code belongs to.** As in Knowledge Fabric's Ingestion Studio, each repository is scanned under a domain and
+product line you choose: when you register a repository (section 1), pick *Knowledge Fabric domain › product line* (the list is exactly what
+Knowledge Fabric offers for your organisation). Its code is then linked only to the business systems, forms, data entities, rules and test
+cases Knowledge Fabric ingested under that product line. A repository with no choice yet is scanned but not linked; it is listed in the
+*Gaps* tab. An administrator can set or change the choice later (`PUT /api/v1/repositories/{name}/kf-scope`).
+
 The section shows and runs the bridge without JSON or the API. A **status strip** is always visible:
-- the state: *Off*, *Never run*, *Running*, *Failed* or *Connected*;
+- the state: *Off*, *Not bound* (the operator has not connected your organisation to its Knowledge Fabric customer yet), *Never run*,
+  *Running*, *Failed* or *Connected*;
 - the customer and the domains;
 - the time and reason of the last run;
 - how many links of each kind there are, with links to the items to review and the gaps;

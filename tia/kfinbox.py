@@ -15,9 +15,12 @@ that contract, not against Knowledge Fabric:
           "notes", "decided_at"}
     Authorization: Bearer {TIA_KF_REVIEW_TOKEN}
   Knowledge Fabric -> TIA
-    POST /api/v1/webhooks/kf-review   a reviewer's decision, signed: X-KF-Signature: sha256=<hex HMAC-SHA256 of the body with
-                                      TIA_KF_REVIEW_WEBHOOK_SECRET>. Body: {"event_id", "review_id", "plan_id", "ingestion_batch_id",
-                                      "customer_id", "action", "selected_entity_id", "reviewer_id", "notes", "decided_at"}
+    POST /api/v1/webhooks/kf-review   a reviewer's decision, signed: X-KF-Timestamp: <unix seconds>, X-KF-Signature: sha256=<hex
+                                      HMAC-SHA256 of "<timestamp>." + body with THE TENANT'S secret>. Each TIA tenant has its own secret,
+                                      derived from TIA_KF_REVIEW_WEBHOOK_SECRET and the tenant id (python -m tia.kfadmin review-secret);
+                                      a timestamp more than 5 minutes off is refused and an event_id is applied once.
+                                      Body: {"event_id", "review_id", "plan_id", "ingestion_batch_id", "customer_id", "action",
+                                      "selected_entity_id", "reviewer_id", "notes", "decided_at"}; event_id and customer_id are required.
 
 TIA keeps the decision (evidence kf_link_decision); Knowledge Fabric's table holds a copy for display. The first decision recorded in TIA
 wins; a later one from the other screen is refused (HTTP 409).
@@ -29,6 +32,7 @@ import hmac
 import json
 import os
 import re
+import time
 import urllib.parse
 from typing import Optional
 
@@ -58,14 +62,32 @@ def webhook_secret() -> Optional[str]:
     return os.environ.get("TIA_KF_REVIEW_WEBHOOK_SECRET") or None
 
 
-def sign(secret: str, body: bytes) -> str:
-    return "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+MAX_SKEW_S = 300
 
 
-def verify(secret: Optional[str], body: bytes, header: Optional[str]) -> bool:
-    if not secret or not header or not header.startswith("sha256="):
+def tenant_secret(master: str, tenant_id: str) -> str:
+    """The secret one TIA tenant's callbacks are signed with: HMAC(master, "kf-review:<tenant id>"). A Knowledge Fabric deployment holding
+    one tenant's secret cannot sign callbacks for another tenant."""
+    return hmac.new(master.encode(), f"kf-review:{tenant_id.lower()}".encode(), hashlib.sha256).hexdigest()
+
+
+def shared_secret_allowed() -> bool:
+    """Development only: also accept callbacks signed with the master secret itself (a single-tenant installation)."""
+    return os.environ.get("TIA_KF_REVIEW_ACCEPT_SHARED_SECRET", "").strip().lower() in ("1", "true", "yes")
+
+
+def sign(secret: str, body: bytes, timestamp: Optional[str] = None) -> str:
+    msg = (f"{timestamp}.".encode() + body) if timestamp is not None else body
+    return "sha256=" + hmac.new(secret.encode(), msg, hashlib.sha256).hexdigest()
+
+
+def verify(secret: Optional[str], body: bytes, header: Optional[str], timestamp: Optional[str] = None, now: Optional[float] = None) -> bool:
+    """A callback is genuine when it is signed over "<timestamp>." + body with the secret and the timestamp is within 5 minutes."""
+    if not secret or not header or not header.startswith("sha256=") or not timestamp or not str(timestamp).isdigit():
         return False
-    return hmac.compare_digest(sign(secret, body), header.strip().lower())
+    if abs((now if now is not None else time.time()) - int(timestamp)) > MAX_SKEW_S:
+        return False
+    return hmac.compare_digest(sign(secret, body, str(timestamp)), header.strip().lower())
 
 
 def scope_of(batch_id: str) -> Optional[tuple[str, str]]:
@@ -82,7 +104,7 @@ def parse_callback(body: bytes) -> dict:
         raise ValueError("the body is not JSON")
     if not isinstance(d, dict):
         raise ValueError("the body must be an object")
-    for k in ("review_id", "plan_id", "ingestion_batch_id", "action", "reviewer_id"):
+    for k in ("event_id", "review_id", "plan_id", "ingestion_batch_id", "customer_id", "action", "reviewer_id"):
         if not isinstance(d.get(k), str) or not d[k].strip() or len(d[k]) > 300:
             raise ValueError(f"{k} is required (text of at most 300 characters)")
     if d["action"] not in KF_ACTIONS:
@@ -92,7 +114,7 @@ def parse_callback(body: bytes) -> dict:
     if d.get("selected_entity_id") is not None and (not isinstance(d["selected_entity_id"], str) or len(d["selected_entity_id"]) > 300):
         raise ValueError("selected_entity_id must be a text")
     notes = d.get("notes")
-    return {"event_id": str(d.get("event_id") or "")[:200] or None, "review_id": d["review_id"], "plan_id": d["plan_id"],
+    return {"event_id": d["event_id"][:200], "review_id": d["review_id"], "plan_id": d["plan_id"],
             "batch": d["ingestion_batch_id"], "customer_id": d.get("customer_id"), "action": d["action"],
             "selected_entity_id": d.get("selected_entity_id"), "reviewer_id": re.sub(r"[^A-Za-z0-9@._ -]", "", d["reviewer_id"])[:64] or "unknown",
             "notes": str(notes)[:1000] if notes else None, "decided_at": d.get("decided_at")}

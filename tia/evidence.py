@@ -370,21 +370,27 @@ class EvidenceStore:
         self.db, self.tenant_id = db, str(tenant_id)
 
     def put(self, kind: str, source: str, data: dict, repo=None, service=None, environment=None, revision=None,
-            observed_from=None, observed_to=None, actor=None) -> dict:
-        """-> {"id", "created"}; the same evidence twice is one record."""
+            observed_from=None, observed_to=None, actor=None, conn=None) -> dict:
+        """-> {"id", "created"}; the same evidence twice is one record. conn: an open tenant transaction to write in (so the record is
+        saved together with other changes, or not at all); by default a transaction of its own."""
         if kind not in KINDS:
             raise EvidenceError(f"unknown evidence kind {kind}")
         data, _ = scrub_json(data)
         dg = digest_of(kind, [source, repo, service, environment, revision, data])
+        if conn is not None:
+            return self._put(conn, kind, source, data, repo, service, environment, revision, observed_from, observed_to, actor, dg)
         with self.db.tx(self.tenant_id) as c:
-            r = c.execute("insert into evidence_records (tenant_id, kind, source, repo, service, environment, revision, observed_from, observed_to, "
-                          "data, digest, ingested_by) values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) on conflict (tenant_id, kind, digest) do nothing "
-                          "returning id", (self.tenant_id, kind, source[:200], repo, service, environment, revision, observed_from, observed_to,
-                                           Jsonb(data), dg, actor)).fetchone()
-            if r:
-                return {"id": r[0], "created": True}
-            r = c.execute("select id from evidence_records where kind = %s and digest = %s", (kind, dg)).fetchone()
-            return {"id": r[0], "created": False}
+            return self._put(c, kind, source, data, repo, service, environment, revision, observed_from, observed_to, actor, dg)
+
+    def _put(self, c, kind, source, data, repo, service, environment, revision, observed_from, observed_to, actor, dg) -> dict:
+        r = c.execute("insert into evidence_records (tenant_id, kind, source, repo, service, environment, revision, observed_from, observed_to, "
+                      "data, digest, ingested_by) values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) on conflict (tenant_id, kind, digest) do nothing "
+                      "returning id", (self.tenant_id, kind, source[:200], repo, service, environment, revision, observed_from, observed_to,
+                                       Jsonb(data), dg, actor)).fetchone()
+        if r:
+            return {"id": r[0], "created": True}
+        r = c.execute("select id from evidence_records where kind = %s and digest = %s", (kind, dg)).fetchone()
+        return {"id": r[0], "created": False}
 
     def _rows(self, where: str, args: tuple, limit: int = 500) -> list:
         with self.db.tx(self.tenant_id) as c:

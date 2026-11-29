@@ -37,18 +37,30 @@ before production use (see "First connection to a real Knowledge Fabric").
 - **Business impact in every output.** Analyses pin the business context the last run captured, and never call Knowledge Fabric live.
   That context is shown in the report, the PR comment, the report page, the web UI, MCP and the Knowledge Fabric adapter.
 
-## 2. TIA stays domain-neutral
+## 2. Code is linked inside the scope it was scanned under
 
-TIA's own graph has no business domain. The domain is a property of the Knowledge Fabric side only, and the setting `domains` decides which
-of the customer's domains the bridge links to:
-- `"auto"` (the default) links into every domain the customer has. A service whose System exists in two domains gets two links.
-- a list restricts linking to those domains. A listed domain the customer does not have is reported as an `unknown_domains` gap.
+Knowledge Fabric 2.5 never ingests anything without an explicit scope: its Ingestion Studio offers the customer's configured domains and
+product lines (its ingestion-context endpoint), every ingestion names a customer, a domain and a product line ("never inferred from document
+content"), and every node it writes carries `domain` and `ingestion_product_line_ids`. TIA works the same way (hardening plan step 5):
 
-Turning domains "off" therefore means leaving `domains: auto`.
+- **The customer is bound by the operator** (`python -m tia.tenants kf-bind`), never chosen by the tenant: one Neo4j holds several Knowledge
+  Fabric customers.
+- **Each repository is scanned under a domain and product line a person selects** from exactly those choices (`GET /api/v1/kf/scope-options`;
+  `kf_scope` at registration or `PUT /api/v1/repositories/{name}/kf-scope`), with its nature: `technology_artifacts` (code) or `qe_assets`
+  (test cases and automation scripts, which contribute test cases only).
+- **Its code is linked only to Knowledge Fabric nodes of that domain whose `ingestion_product_line_ids` hold that product line**
+  (`scope_match: product_line`, the default). With `scope_match: domain`, a node elsewhere in the domain is still a candidate when none is
+  inside, but only as a guess (`inferred`, rule `INF-KF-SCOPE-DOMAIN`) for a person to review.
+- **A repository without a scope is scanned but not linked** (gap `unscoped_repositories`); `scope_required_at_registration: true` refuses
+  registration without one. A selected product line that the business tree does not have is a `scope_not_found` gap.
+- **TIA's mirror nodes carry the same scope properties as Knowledge Fabric's own** (`customer_id`, `tenant_id`, `domain`, `domain_id`,
+  `ingestion_product_line_ids`, `document_nature`, `source: tia`), so Knowledge Fabric's graph walkers find TIA's code in the right domain and
+  product line and can filter it like their own nodes.
+- Places in reports come only from these selections: nothing is inherited from the product lines of linked systems.
 
-Since section 11, a person **may** place a repository (or a service) in the customer's business tree: domain > product line > function. The
-code graph stays domain-neutral (the same code builds the same graph, with or without Knowledge Fabric); the place is a fact of the bridge,
-chosen by a person or declared by the repository's owner, never guessed from code. A mapped repository is linked only in its domains.
+The code graph itself is unchanged by the scope (the same code builds the same graph); the scope decides what it is linked to.
+`scope_policy: legacy` keeps the older behaviour (`domains: auto` linked into every domain of the customer) for moving existing tenants
+(`python -m tia.kfadmin scope-migrate`); it is not for production use.
 
 ## 3. How a link is decided
 
@@ -182,8 +194,18 @@ The same answer is available in a single Cypher query over both graphs, for Know
   customer its own database, or fix the retriever before several customers share one database.
 - **Knowledge Fabric's `reset_datastores` wipes the whole database**, including TIA's mirror and the bridge edges. The next poll sees the
   mirror is missing, re-syncs it and relinks (audited as `kf_mirror_restored`). No manual step is needed.
-- **No webhook exists.** Knowledge Fabric has a jobs API but sends no change events, so TIA polls a cheap fingerprint: per label, a count
-  and the latest `updated_at`, plus a relationship count.
+- **No change events exist.** Knowledge Fabric has a jobs API but sends no change events, so TIA polls a cheap fingerprint: per label
+  (content and business tree), a count, the latest `updated_at` and the number of relationships going out, each query filtered by customer.
+  A run that finds exactly what the previous one found records nothing new.
+- **Tenant isolation in a shared database** (hardening plan step 1): the operator binds each tenant to its customer; every Neo4j read and
+  write of the bridge and of `POST /api/v1/graph/kf-links` is confined to that customer and to Knowledge Fabric's content labels; a change of
+  binding removes the links to the earlier customer; reports, the review queue and the configuration show a reader limited to some
+  repositories nothing of the others; Knowledge Fabric's review callbacks are signed per tenant, time-limited, applied once and accepted only
+  for items TIA sent.
+- **Reliability** (step 2): one bridge run per tenant at a time; job leases renewed while a run works; the poll chain survives failures
+  and is re-created by the worker's watchdog; a decision is saved with its records and configuration change in one transaction, and the
+  current decision of every pair is kept in `kf_decisions_current` (none falls out of a window); a rule decision follows the rule's condition,
+  not its position.
 - **Neo4j needs to hold both graphs.** Point `NEO4J_*` at Knowledge Fabric's database. Grant agents read access only to the whole-landscape
   view (see [NEO4J.md](NEO4J.md#security)).
 - **Upgrading Knowledge Fabric.** Knowledge Fabric's identity functions are copied in `tia/kfidentity.py`, and
@@ -394,7 +416,7 @@ and asks of Knowledge Fabric (tested only against a stand-in service, `tests/tes
 |---|---|
 | TIA -> KF | `POST {TIA_KF_REVIEW_URL}/hitl/reviews`: a `SOFTWARE_LINK` item (`plan_id` = TIA's item id, idempotent; scope; candidates; the question; `allowed_actions`; an execution plan with no entity operations) -> `{review_id}` |
 | TIA -> KF | `POST {TIA_KF_REVIEW_URL}/hitl/reviews/{review_id}/external-decision?ingestion_batch_id=&domain_id=&product_line_id=`: `{action, selected_entity_id, reviewer_id: "tia:<actor>", notes, decided_at}`; `WITHDRAWN` when TIA no longer asks |
-| KF -> TIA | `POST /api/v1/webhooks/kf-review`, signed `X-KF-Signature: sha256=<HMAC-SHA256 of the body>` with `TIA_KF_REVIEW_WEBHOOK_SECRET`: `{event_id, review_id, plan_id, ingestion_batch_id, customer_id, action, selected_entity_id, reviewer_id, notes, decided_at}` |
+| KF -> TIA | `POST /api/v1/webhooks/kf-review`, `X-KF-Timestamp: <unix seconds>` and `X-KF-Signature: sha256=<HMAC-SHA256 of "<timestamp>." + body>` with **the tenant's own secret** (`python -m tia.kfadmin review-secret <tenant>`, derived from `TIA_KF_REVIEW_WEBHOOK_SECRET`): `{event_id, review_id, plan_id, ingestion_batch_id, customer_id, action, selected_entity_id, reviewer_id, notes, decided_at}`; `event_id` and `customer_id` are required. Refused: a timestamp more than 5 minutes off, another customer, an item TIA did not send (or a product item), a suspended or offboarded tenant. A repeated `event_id` answers `already_applied`. Under `two_person`, Knowledge Fabric's screen counts as one approval at most. |
 
 On Knowledge Fabric's side this means: a `SOFTWARE_LINK` queue type (enum and the check in `sql/hitl_review.sql`), the two routes above, no
 graph write for these items (`write_status = NOT_REQUIRED`) but the signed callback, and a *Software links* inbox in its review UI. TIA keeps

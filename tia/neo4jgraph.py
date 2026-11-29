@@ -217,17 +217,18 @@ def sync(driver, proj: dict, tenant: str, graph_version: str, database: Optional
 
 
 def link_ontology(driver, tenant: str, mapping: list, kf_label: str, kf_key: str, rel: str = "IMPLEMENTS",
-                  database: Optional[str] = None) -> dict:
+                  database: Optional[str] = None, customer_id: Optional[str] = None) -> dict:
     """Explicit links from TIA nodes to KF ontology nodes. mapping: [{"tia": "<METHOD /route> | <rule expression> | <screen name> | <TIA node
     id>", "kf": "<KF key value>"}].
     The KF node is (:<kf_label> {<kf_key>: kf}). Only pairs where both ends exist are linked; the rest are returned, never guessed."""
     for name in (kf_label, kf_key, rel):
         if not NAME.match(name or ""):
             raise ValueError(f"not a valid Neo4j name: {name!r}")
+    _kf_scope(kf_label, customer_id)
     linked, missing = 0, []
     q_find = ("MATCH (t:TiaNode {tenant: $t}) WHERE t.id = $ref OR (t:TiaEndpoint AND t.method + ' ' + coalesce(t.route, t.path) = $ref) "
               "OR ((t:TiaRule OR t:TiaScreen) AND t.name = $ref) RETURN t.key AS key LIMIT 2")
-    q_link = (f"MATCH (t:TiaNode {{key: $tkey}}) MATCH (k:{kf_label} {{{kf_key}: $kf}}) "
+    q_link = (f"MATCH (t:TiaNode {{key: $tkey}}) MATCH (k:{kf_label} {{{kf_key}: $kf}}) WHERE k.customer_id = $cust "
               f"MERGE (t)-[x:{rel}]->(k) SET x.kf_link = true, x.tenant = $t RETURN count(x) AS n")
     with driver.session(database=database) as s:
         for m in mapping:
@@ -236,7 +237,7 @@ def link_ontology(driver, tenant: str, mapping: list, kf_label: str, kf_key: str
             if len(keys) != 1:
                 missing.append({**m, "reason": "no TIA node matches" if not keys else "more than one TIA node matches"})
                 continue
-            n = s.execute_write(lambda tx: tx.run(q_link, tkey=keys[0], kf=kf, t=tenant).single()["n"])
+            n = s.execute_write(lambda tx: tx.run(q_link, tkey=keys[0], kf=kf, t=tenant, cust=customer_id).single()["n"])
             if n:
                 linked += 1
             else:
@@ -250,29 +251,47 @@ def _check_names(*names):
             raise ValueError(f"not a valid Neo4j name: {name!r}")
 
 
+# Knowledge Fabric's content labels a caller may link TIA's nodes to or read a registry from (config/canonical/model.yaml). TIA's own
+# labels, Knowledge Fabric's document blocks and its customer registry are never readable or linkable through these calls, and every read
+# and write is confined to one Knowledge Fabric customer (docs/plans/KF-PRODUCTION-HARDENING-PLAN.md 1.2).
+KF_LINK_LABELS = frozenset({"System", "TestCase", "Requirement", "UserStory", "AcceptanceCriteria", "Process", "Rule", "Control", "Regulation",
+                            "FormCapture", "DataEntity", "Defect", "Incident", "Actor"})
+
+
+def _kf_scope(label: str, customer_id: Optional[str]) -> None:
+    if label not in KF_LINK_LABELS:
+        raise ValueError(f"{label!r} is not a Knowledge Fabric content label TIA may read or link to "
+                         f"(one of: {', '.join(sorted(KF_LINK_LABELS))})")
+    if not customer_id:
+        raise ValueError("a Knowledge Fabric customer is required: the graph holds several customers")
+
+
 def registry_from_neo4j(driver, label: str, key: str, path: str, method: Optional[str] = None, service: Optional[str] = None,
-                        database: Optional[str] = None) -> list:
-    """The API registry as Knowledge Fabric already holds it: one row per (:<label>) node, with the given property names. The rows have the
-    columns key, service, method and path, ready for tia.kflinks.parse_registry."""
+                        database: Optional[str] = None, customer_id: Optional[str] = None, kf_tenant_id: Optional[str] = None) -> list:
+    """The API registry as Knowledge Fabric already holds it for ONE customer: one row per (:<label>) node of that customer, with the given
+    property names. The rows have the columns key, service, method and path, ready for tia.kflinks.parse_registry."""
     _check_names(label, key, path, *(n for n in (method, service) if n))
+    _kf_scope(label, customer_id)
     ret = [f"toString(n.{key}) AS key", f"toString(n.{path}) AS path",
            f"toString(n.{method}) AS method" if method else "'' AS method", f"toString(n.{service}) AS service" if service else "'' AS service"]
-    q = f"MATCH (n:{label}) WHERE n.{key} IS NOT NULL RETURN {', '.join(ret)} ORDER BY key LIMIT 100000"
+    q = (f"MATCH (n:{label}) WHERE n.customer_id = $cust AND ($kft IS NULL OR n.tenant_id = $kft) AND n.{key} IS NOT NULL "
+         f"RETURN {', '.join(ret)} ORDER BY key LIMIT 100000")
     with driver.session(database=database) as s:
-        return s.execute_read(lambda tx: [{k: v or "" for k, v in r.data().items()} for r in tx.run(q)])
+        return s.execute_read(lambda tx: [{k: v or "" for k, v in r.data().items()} for r in tx.run(q, cust=customer_id, kft=kf_tenant_id)])
 
 
 def link_registry(driver, tenant: str, matched: dict, kf_label: str, kf_key: str, rel: str = "IMPLEMENTS",
                   include_inferred: bool = True, database: Optional[str] = None, customer_id: Optional[str] = None) -> dict:
     """Write the registry links of tia.kflinks.match_registry: (:TiaEndpoint)-[:<rel> {kf_link, source: 'api_registry', status, strategy,
-    registry_row}]->(:<kf_label> {<kf_key>: key}). The tenant's earlier registry links that this result no longer has are removed, so the
-    links always reflect the latest registry. -> {"linked", "removed", "not_linked"}."""
+    registry_row}]->(:<kf_label> {<kf_key>: key}), only to nodes of the given Knowledge Fabric customer. The tenant's earlier registry links
+    that this result no longer has are removed, so the links always reflect the latest registry. -> {"linked", "removed", "not_linked"}."""
     _check_names(kf_label, kf_key, rel)
+    _kf_scope(kf_label, customer_id)
     want = ("confirmed", "inferred") if include_inferred else ("confirmed",)
     rows = [{"tkey": f"{tenant}|{r['endpoint']}", "kf": r["key"], "status": r["status"], "strategy": r["strategy"], "row": r["row"]}
             for r in matched["rows"] if r["status"] in want]
     q = (f"UNWIND $rows AS r OPTIONAL MATCH (t:TiaEndpoint {{key: r.tkey}}) OPTIONAL MATCH (k:{kf_label} {{{kf_key}: r.kf}}) "
-         "WHERE $cust IS NULL OR k.customer_id = $cust "
+         "WHERE k.customer_id = $cust "
          f"WITH r, t, collect(k) AS ks "
          f"FOREACH (k IN CASE WHEN t IS NULL OR size(ks) <> 1 THEN [] ELSE ks END | "
          f"  MERGE (t)-[x:{rel}]->(k) SET x.kf_link = true, x.tenant = $t, x.source = 'api_registry', x.status = r.status, "
@@ -298,17 +317,18 @@ def link_test_cases(driver, tenant: str, kf_label: str, kf_key: str, rel: str = 
     {kf_link, source: 'test_case_id', status: 'source_confirmed'}]->(:<kf_label> {<kf_key>: case_id}). Ids are compared exactly (after
     trimming). -> {"linked", "tia_without_kf", "kf_without_tia", "duplicate_kf_ids"}."""
     _check_names(kf_label, kf_key, rel)
+    _kf_scope(kf_label, customer_id)
     q_link = (f"MATCH (tc:TiaTestCase {{tenant: $t}}) WHERE tc.case_id IS NOT NULL "
-              f"MATCH (k:{kf_label}) WHERE trim(toString(k.{kf_key})) = trim(tc.case_id) AND ($cust IS NULL OR k.customer_id = $cust) "
+              f"MATCH (k:{kf_label}) WHERE trim(toString(k.{kf_key})) = trim(tc.case_id) AND k.customer_id = $cust "
               f"MERGE (tc)-[x:{rel}]->(k) SET x.kf_link = true, x.tenant = $t, x.source = 'test_case_id', x.status = 'source_confirmed' "
               f"RETURN count(x) AS n")
     q_clean = (f"MATCH (tc:TiaTestCase {{tenant: $t}})-[x:{rel} {{source: 'test_case_id'}}]->(k:{kf_label}) "
                f"WHERE trim(toString(k.{kf_key})) <> trim(tc.case_id) DELETE x")
     q_tia = (f"MATCH (tc:TiaTestCase {{tenant: $t}}) WHERE NOT (tc)-[:{rel} {{source: 'test_case_id'}}]->(:{kf_label}) "
              f"RETURN tc.case_id AS id, tc.repo AS repo ORDER BY id")
-    q_kf = (f"MATCH (k:{kf_label}) WHERE k.{kf_key} IS NOT NULL AND ($cust IS NULL OR k.customer_id = $cust) AND NOT (:TiaTestCase {{tenant: $t}})-[:{rel} {{source: 'test_case_id'}}]->(k) "
+    q_kf = (f"MATCH (k:{kf_label}) WHERE k.{kf_key} IS NOT NULL AND k.customer_id = $cust AND NOT (:TiaTestCase {{tenant: $t}})-[:{rel} {{source: 'test_case_id'}}]->(k) "
             f"RETURN toString(k.{kf_key}) AS id ORDER BY id LIMIT 1000")
-    q_dup = (f"MATCH (k:{kf_label}) WHERE k.{kf_key} IS NOT NULL AND ($cust IS NULL OR k.customer_id = $cust) WITH trim(toString(k.{kf_key})) AS id, count(*) AS n WHERE n > 1 "
+    q_dup = (f"MATCH (k:{kf_label}) WHERE k.{kf_key} IS NOT NULL AND k.customer_id = $cust WITH trim(toString(k.{kf_key})) AS id, count(*) AS n WHERE n > 1 "
              f"RETURN id, n ORDER BY id")
     with driver.session(database=database) as s:
         s.execute_write(lambda tx: tx.run(q_clean, t=tenant).consume())
@@ -349,6 +369,17 @@ KF_CONTEXT_LABELS = ("System", "TestCase", "Requirement", "UserStory", "Process"
 KF_CONTEXT_RELS = ("COVERS", "IMPACTS", "USES", "IMPLEMENTS", "VALIDATES", "INTEGRATES_WITH", "MISSED_BY", "GOVERNED_BY", "PRODUCES")
 
 
+def kf_existing(driver, customer_id: str, entity_ids, database: Optional[str] = None) -> set:
+    """The entity ids among these that still exist in the customer's graph, in any domain (hardening plan 3.6: a decision about a node
+    outside today's scope is not a decision about a node that is gone)."""
+    ids = sorted({e for e in entity_ids if e})
+    if not ids:
+        return set()
+    with driver.session(database=database) as s:
+        return set(s.execute_read(lambda tx: [r["e"] for r in tx.run(
+            "UNWIND $ids AS id MATCH (n {entity_id: id}) WHERE n.customer_id = $c RETURN DISTINCT n.entity_id AS e", ids=ids, c=customer_id)]))
+
+
 def kf_customers(driver, database: Optional[str] = None) -> list:
     """Knowledge Fabric's customers, from its CustomerRoot nodes: [{customer_id, tenant_id, industry_id, domains}]."""
     q = ("MATCH (c:CustomerRoot) OPTIONAL MATCH (d:DomainRoot {customer_id: c.customer_id}) "
@@ -370,7 +401,7 @@ def kf_customer(driver, customer_id: str, database: Optional[str] = None) -> Opt
 
 def kf_domains(driver, customer_id: str, tenant_id: Optional[str], database: Optional[str] = None) -> list:
     """The domains the customer has in Knowledge Fabric: its DomainRoot nodes, and any domain its Systems and TestCases carry."""
-    q1 = "MATCH (d:DomainRoot) WHERE d.customer_id = $c AND ($t IS NULL OR d.tenant_id IS NULL OR d.tenant_id = $t) RETURN DISTINCT d.domain AS domain"
+    q1 = "MATCH (d:DomainRoot) WHERE d.customer_id = $c RETURN DISTINCT d.domain AS domain"     # DomainRoot.tenant_id is overwritten by KF
     q2 = "MATCH (n) WHERE (n:System OR n:TestCase) AND n.customer_id = $c AND ($t IS NULL OR n.tenant_id = $t) RETURN DISTINCT n.domain AS domain"
     with driver.session(database=database) as s:
         found = {r["domain"] for q in (q1, q2) for r in s.execute_read(lambda tx, q=q: list(tx.run(q, c=customer_id, t=tenant_id)))}
@@ -392,8 +423,9 @@ def kf_index(driver, customer_id: str, tenant_id: Optional[str], domains: list, 
                  "WITH n, collect(DISTINCT pl.name) AS pls "
                  "OPTIONAL MATCH (n)-[:PART_OF*1..2]->(fn:Function) WHERE fn.customer_id = $c "
                  "WITH n, pls, collect(DISTINCT fn.name) AS fns "
-                 "RETURN n.entity_id AS entity_id, n.name AS name, coalesce(n.aliases, []) AS aliases, n.domain AS domain, "
-                 "n.description AS description, [x IN pls WHERE x IS NOT NULL] AS product_lines, [x IN fns WHERE x IS NOT NULL] AS functions "
+                 "RETURN n.entity_id AS entity_id, n.name AS name, n.name_display AS name_display, coalesce(n.aliases, []) AS aliases, "
+                 "n.domain AS domain, n.description AS description, [x IN pls WHERE x IS NOT NULL] AS product_lines, "
+                 "[x IN fns WHERE x IS NOT NULL] AS functions, coalesce(n.ingestion_product_line_ids, []) AS ingestion_product_line_ids "
                  "ORDER BY domain, entity_id")
             rows = s.execute_read(lambda tx, q=q: [r.data() for r in tx.run(q, c=customer_id, t=tenant_id, domains=list(domains))])
             for r in rows:
@@ -403,12 +435,13 @@ def kf_index(driver, customer_id: str, tenant_id: Optional[str], domains: list, 
 
 
 _CATALOG_Q = """
-MATCH (d:DomainRoot) WHERE d.customer_id = $c AND ($t IS NULL OR d.tenant_id IS NULL OR d.tenant_id = $t)
+MATCH (d:DomainRoot) WHERE d.customer_id = $c
 OPTIONAL MATCH (pl:ProductLine)-[:PART_OF]->(d) WHERE pl.customer_id = $c
 OPTIONAL MATCH (fn:Function)-[:PART_OF]->(pl) WHERE fn.customer_id = $c
 OPTIONAL MATCH (sf:SubFunction)-[:PART_OF]->(fn) WHERE sf.customer_id = $c
 RETURN d.domain AS domain, pl.name AS pl, pl.entity_id AS pl_id, pl.product_line_id AS pl_pid, coalesce(pl.aliases, []) AS pl_al,
        fn.name AS fn, fn.entity_id AS fn_id, coalesce(fn.aliases, []) AS fn_al, sf.name AS sf, sf.entity_id AS sf_id, coalesce(sf.aliases, []) AS sf_al
+ORDER BY domain, pl_pid, pl_id, fn, fn_id, sf, sf_id
 """
 
 
@@ -445,22 +478,51 @@ def kf_catalog(driver, customer_id: str, tenant_id: Optional[str], database: Opt
     return {"domains": out, "functions_present": functions}
 
 
+KF_SPINE_LABELS = ("DomainRoot", "ProductLine", "Function", "SubFunction")
+KF_FINGERPRINT_RELS = KF_CONTEXT_RELS + ("PART_OF", "MITIGATES", "ENFORCED_BY")
+
+
 def kf_fingerprint(driver, customer_id: str, tenant_id: Optional[str], database: Optional[str] = None) -> str:
-    """A cheap fingerprint of the customer's business graph: per label the node count and the latest update, plus the number of
-    relationships among those nodes. It changes when an ingestion or a review writes anything the bridge or the business context uses."""
+    """A cheap fingerprint of the customer's business graph: per label the node count, the latest update and the number of relationships
+    going out of those nodes. It changes when an ingestion or a review writes anything the bridge, the business tree or the business
+    context uses. Every query starts from one label filtered by customer (no scan of the whole shared database; hardening plan 4.4): the
+    Knowledge Fabric team is asked to keep an index on customer_id for these labels (ADMIN-GUIDE 18e). The business tree is not filtered by
+    Knowledge Fabric tenant: Knowledge Fabric rewrites DomainRoot.tenant_id on every ingestion."""
     import hashlib
     parts = []
     with driver.session(database=database) as s:
-        for label in KF_CONTEXT_LABELS:
-            r = s.execute_read(lambda tx, label=label: tx.run(
-                f"MATCH (n:{label}) WHERE n.customer_id = $c AND ($t IS NULL OR n.tenant_id = $t) "
-                "RETURN count(n) AS n, toString(max(n.updated_at)) AS u, toString(max(n.created_at)) AS cr", c=customer_id, t=tenant_id).single())
-            parts.append(f"{label}:{r['n']}:{r['u']}:{r['cr']}")
-        rels = s.execute_read(lambda tx: tx.run(
-            "MATCH (a)-[r]->(b) WHERE a.customer_id = $c AND b.customer_id = $c AND type(r) IN $rels AND ($t IS NULL OR a.tenant_id = $t) "
-            "RETURN count(r) AS n", c=customer_id, t=tenant_id, rels=list(KF_CONTEXT_RELS)).single()["n"])
-        parts.append(f"rels:{rels}")
+        for label in KF_CONTEXT_LABELS + KF_SPINE_LABELS:
+            spine = label in KF_SPINE_LABELS
+            r = s.execute_read(lambda tx, label=label, spine=spine: tx.run(
+                f"MATCH (n:{label}) WHERE n.customer_id = $c AND ($spine OR $t IS NULL OR n.tenant_id = $t) "
+                "RETURN count(n) AS n, toString(max(n.updated_at)) AS u, toString(max(n.created_at)) AS cr",
+                c=customer_id, t=tenant_id, spine=spine).single())
+            rels = s.execute_read(lambda tx, label=label, spine=spine: tx.run(
+                f"MATCH (n:{label})-[r]->() WHERE n.customer_id = $c AND ($spine OR $t IS NULL OR n.tenant_id = $t) AND type(r) IN $rels "
+                "RETURN count(r) AS n", c=customer_id, t=tenant_id, spine=spine, rels=list(KF_FINGERPRINT_RELS)).single()["n"])
+            parts.append(f"{label}:{r['n']}:{r['u']}:{r['cr']}:{rels}")
     return "kf-" + hashlib.sha256("|".join(parts).encode()).hexdigest()[:16]
+
+
+def stamp_scope(driver, tenant: str, customer_id: str, kf_tenant_id: Optional[str], scopes: dict, database: Optional[str] = None) -> int:
+    """Give TIA's mirror nodes the same scope properties Knowledge Fabric puts on its own nodes (hardening plan 5.5): customer_id,
+    tenant_id (Knowledge Fabric's), domain / domain_id, ingestion_product_line_ids and document_nature, plus source 'tia'. scopes:
+    {repo: {"scope": [{"domain", "product_line_id", ...}], "nature"}}; a repository without a scope has these properties removed, so its
+    nodes stay outside every customer's domain. -> nodes stamped."""
+    rows = [{"repo": r, "domain": v["scope"][0]["domain"], "domains": sorted({x["domain"] for x in v["scope"]}),
+             "pls": sorted({x["product_line_id"] for x in v["scope"]}), "nature": v.get("nature") or "technology_artifacts"}
+            for r, v in sorted(scopes.items()) if v.get("scope")]
+    with driver.session(database=database) as s:
+        n = s.execute_write(lambda tx: tx.run(
+            "UNWIND $rows AS r MATCH (n:TiaNode {tenant: $t}) WHERE n.repo = r.repo "
+            "SET n.customer_id = $c, n.tenant_id = $kft, n.domain = r.domain, n.domain_id = r.domain, n.domains = r.domains, "
+            "n.ingestion_product_line_ids = r.pls, n.document_nature = r.nature, n.source = 'tia' RETURN count(n) AS n",
+            rows=rows, t=tenant, c=customer_id, kft=kf_tenant_id).single()["n"])
+        s.execute_write(lambda tx: tx.run(
+            "MATCH (n:TiaNode {tenant: $t}) WHERE n.customer_id IS NOT NULL AND (n.repo IS NULL OR NOT n.repo IN $scoped OR n.customer_id <> $c) "
+            "REMOVE n.customer_id, n.tenant_id, n.domain, n.domain_id, n.domains, n.ingestion_product_line_ids, n.document_nature",
+            t=tenant, scoped=[r["repo"] for r in rows], c=customer_id).consume())
+    return n
 
 
 def mirror_version(driver, tenant: str, database: Optional[str] = None) -> Optional[str]:
@@ -468,14 +530,19 @@ def mirror_version(driver, tenant: str, database: Optional[str] = None) -> Optio
     which deletes every node in the database)."""
     with driver.session(database=database) as s:
         r = s.execute_read(lambda tx: tx.run("MATCH (v:TiaGraphVersion {key: $t}) OPTIONAL MATCH (n:TiaNode {tenant: $t}) "
-                                             "RETURN v.graph_version AS v, count(n) AS n", t=tenant).single())
-    return r["v"] if r and r["v"] and r["n"] else None
+                                             "RETURN v.graph_version AS v, v.nodes AS recorded, count(n) AS n", t=tenant).single())
+    if not r or not r["v"] or not r["n"]:
+        return None
+    if r["recorded"] is not None and r["recorded"] != r["n"]:   # a partial mirror (a sync cut short) is re-synced, not trusted
+        return None
+    return r["v"]
 
 
 def write_bridge(driver, tenant: str, customer_id: str, kf_tenant_id: Optional[str], links: list, meta: dict,
                  database: Optional[str] = None) -> dict:
-    """Write the planned bridge links (tia.kfbridge.plan) and delete this tenant's bridge edges to this customer that the plan no longer
-    has. meta: {tia_graph_version, kf_fingerprint}. -> {"added", "kept", "removed", "not_written"}."""
+    """Write the planned bridge links (tia.kfbridge.plan) and delete every bridge edge of this tenant that the plan no longer has, whatever
+    Knowledge Fabric customer it points to (so the links of an earlier binding never stay behind). meta: {tia_graph_version,
+    kf_fingerprint}. -> {"added", "kept", "removed", "not_written"}."""
     from datetime import datetime as _dt, timezone as _tz
     from .kfontology import BRIDGE_VERSION, allowed
     rows, not_written = [], []
@@ -498,8 +565,7 @@ def write_bridge(driver, tenant: str, customer_id: str, kf_tenant_id: Optional[s
               "fp": meta.get("kf_fingerprint"), "bv": BRIDGE_VERSION, "at": now}
     with driver.session(database=database) as s:
         before = set(s.execute_read(lambda tx: [r["k"] for r in tx.run(
-            "MATCH (:TiaNode {tenant: $tenant})-[x]->() WHERE x.bridge = true AND x.kf_customer_id = $customer RETURN x.bkey AS k",
-            tenant=tenant, customer=customer_id)]))
+            "MATCH (:TiaNode {tenant: $tenant})-[x]->() WHERE x.bridge = true RETURN x.bkey AS k", tenant=tenant)]))
         written = set()
         for (src_label, rel, label, to_key) in sorted({(r["src_label"], r["rel"], r["label"], r["to_key"]) for r in rows}):
             batch = [r for r in rows if r["rel"] == rel and r["label"] == label and r["src_label"] == src_label and r["to_key"] == to_key]
@@ -513,8 +579,8 @@ def write_bridge(driver, tenant: str, customer_id: str, kf_tenant_id: Optional[s
                 written |= set(s.execute_write(lambda tx, b=b: [r["k"] for r in tx.run(q, rows=b, **common)]))
         not_written = [r["bkey"] for r in rows if r["bkey"] not in written]
         removed = s.execute_write(lambda tx: tx.run(
-            "MATCH (:TiaNode {tenant: $tenant})-[x]->() WHERE x.bridge = true AND x.kf_customer_id = $customer AND NOT x.bkey IN $keep "
-            "DELETE x RETURN count(x) AS n", tenant=tenant, customer=customer_id, keep=sorted(written)).single()["n"])
+            "MATCH (:TiaNode {tenant: $tenant})-[x]->() WHERE x.bridge = true AND NOT x.bkey IN $keep "
+            "DELETE x RETURN count(x) AS n", tenant=tenant, keep=sorted(written)).single()["n"])
     return {"added": len(written - before), "kept": len(written & before), "removed": removed, "not_written": not_written}
 
 
@@ -535,7 +601,7 @@ OPTIONAL MATCH (sys)-[:INTEGRATES_WITH]-(o:System) WHERE o.customer_id = $custom
 WITH s, b, sys, reqs, stories, procs, defects, incidents, collect(DISTINCT o)[..$cap] AS others
 UNWIND (CASE WHEN size(reqs) = 0 THEN [null] ELSE reqs END) AS req
 OPTIONAL MATCH (tc:TestCase)-[:COVERS]->(req) WHERE tc.customer_id = $customer
-OPTIONAL MATCH (tc)<-[sa:SAME_AS]-(t:TiaTestCase {tenant: $tenant}) WHERE sa.bridge = true
+OPTIONAL MATCH (tc)<-[sa:SAME_AS]-(t:TiaTestCase {tenant: $tenant}) WHERE sa.bridge = true AND coalesce(sa.status, '') <> 'inferred'
 WITH s, b, sys, reqs, stories, procs, defects, incidents, others, req, tc, collect(DISTINCT t.case_id) AS tia_ids
 WITH s, b, sys, reqs, stories, procs, defects, incidents, others,
      collect(CASE WHEN tc IS NULL THEN null ELSE {tc: tc, req: req.name, tia_ids: tia_ids} END)[..$cap2] AS cover_rows
@@ -620,22 +686,37 @@ MATCH (t:TiaNode {tenant: $tenant})-[b]->(k) WHERE b.bridge = true AND b.kf_cust
   AND type(b) IN ['REALIZES', 'STORES', 'ENFORCES'] AND NOT t:TiaService
 WITH t, b, k ORDER BY t.id, k.domain, k.name
 OPTIONAL MATCH (r:Requirement)-[:IMPACTS]->(k) WHERE r.customer_id = $customer
-WITH t, b, k, collect(DISTINCT r)[..$cap] AS reqs
+WITH t, b, k, collect(DISTINCT r) AS r1
+OPTIONAL MATCH (r2:Requirement)-[:IMPACTS]->(:Process)-[:GOVERNED_BY]->(k) WHERE r2.customer_id = $customer
+WITH t, b, k, r1, collect(DISTINCT r2) AS r2s
+OPTIONAL MATCH (blk:Block)-[:BLOCK_MENTIONS_ENTITY]->(k) WHERE k:FormCapture
+OPTIONAL MATCH (blk)-[:BLOCK_MENTIONS_ENTITY]->(r3:Requirement) WHERE r3.customer_id = $customer
+WITH t, b, k, r1, r2s, collect(DISTINCT r3) AS r3s
+WITH t, b, k, (r1 + [x IN r2s WHERE NOT x IN r1] + [x IN r3s WHERE NOT x IN r1 AND NOT x IN r2s])[..$cap] AS reqs,
+     size(r2s) + size(r3s) > 0 AS indirect
 OPTIONAL MATCH (p:Process)-[:GOVERNED_BY|PRODUCES]->(k) WHERE p.customer_id = $customer
-WITH t, b, k, reqs, collect(DISTINCT p)[..$cap] AS procs
+WITH t, b, k, reqs, indirect, collect(DISTINCT p)[..$cap] AS procs
 OPTIONAL MATCH (d:Defect)-[:IMPACTS]->(k) WHERE d.customer_id = $customer
-WITH t, b, k, reqs, procs, collect(DISTINCT d)[..$cap] AS defects
+WITH t, b, k, reqs, indirect, procs, collect(DISTINCT d) AS d1
+OPTIONAL MATCH (d2:Defect)-[:IMPACTS]->(:Process)-[:GOVERNED_BY]->(k) WHERE d2.customer_id = $customer
+WITH t, b, k, reqs, indirect, procs, d1, collect(DISTINCT d2) AS d2s
+WITH t, b, k, reqs, indirect, procs, (d1 + [x IN d2s WHERE NOT x IN d1])[..$cap] AS defects
 OPTIONAL MATCH (i:Incident)-[:IMPACTS]->(k) WHERE i.customer_id = $customer
-WITH t, b, k, reqs, procs, defects, collect(DISTINCT i)[..$cap] AS incidents
+WITH t, b, k, reqs, indirect, procs, defects, collect(DISTINCT i)[..$cap] AS incidents
+OPTIONAL MATCH (c:Control)-[:MITIGATES]->(k) WHERE c.customer_id = $customer
+WITH t, b, k, reqs, indirect, procs, defects, incidents, collect(DISTINCT c)[..$cap] AS controls
+OPTIONAL MATCH (k)-[:ENFORCED_BY]->(g:Regulation) WHERE g.customer_id = $customer
+WITH t, b, k, reqs, indirect, procs, defects, incidents, controls, collect(DISTINCT g)[..$cap] AS regulations
 UNWIND (CASE WHEN size(reqs) = 0 THEN [null] ELSE reqs END) AS req
 OPTIONAL MATCH (tc:TestCase)-[:COVERS]->(req) WHERE tc.customer_id = $customer
-OPTIONAL MATCH (tc)<-[sa:SAME_AS]-(tt:TiaTestCase {tenant: $tenant}) WHERE sa.bridge = true
-WITH t, b, k, reqs, procs, defects, incidents, req, tc, collect(DISTINCT tt.case_id) AS tia_ids
-WITH t, b, k, reqs, procs, defects, incidents,
+OPTIONAL MATCH (tc)<-[sa:SAME_AS]-(tt:TiaTestCase {tenant: $tenant}) WHERE sa.bridge = true AND coalesce(sa.status, '') <> 'inferred'
+WITH t, b, k, reqs, indirect, procs, defects, incidents, controls, regulations, req, tc, collect(DISTINCT tt.case_id) AS tia_ids
+WITH t, b, k, reqs, indirect, procs, defects, incidents, controls, regulations,
      collect(CASE WHEN tc IS NULL THEN null ELSE {tc: tc, req: req.name, tia_ids: tia_ids} END)[..$cap2] AS cover_rows
 RETURN t.id AS tia_id, t.service AS service, t.repo AS repo, coalesce(t.name, t.id) AS tia_name, labels(t) AS tlabels, type(b) AS rel,
        labels(k) AS klabels, k.entity_id AS entity_id, k.name AS kf_name, k.domain AS domain,
-       {status: b.status, strategy: b.strategy, source: b.source, rule: b.rule} AS link, reqs, procs, defects, incidents, cover_rows
+       {status: b.status, strategy: b.strategy, source: b.source, rule: b.rule} AS link, reqs, indirect, procs, defects, incidents,
+       controls, regulations, cover_rows
 """
 ITEM_KIND_OF = {"TiaScreen": "screen", "TiaEntity": "entity", "TiaTable": "table", "TiaRule": "rule"}
 
@@ -646,8 +727,8 @@ def read_item_context(driver, tenant: str, customer_id: str, service_of_repo: di
     requirements, processes, defects and incidents tied to that node, and the test cases covering those requirements. A table has no
     service of its own: the service of its repository is used. -> {service: [item]}."""
     with driver.session(database=database) as s:
-        rows = s.execute_read(lambda tx: [r for r in tx.run(_ITEM_CONTEXT_Q, tenant=tenant, customer=customer_id, cap=max_items,
-                                                            cap2=max_items * 4)])
+        rows = s.execute_read(lambda tx: [r for r in tx.run(_ITEM_CONTEXT_Q, tenant=tenant, customer=customer_id, cap=max_items + 1,
+                                                            cap2=(max_items + 1) * 4)])
     out: dict = {}
     for r in rows:
         kind = next((ITEM_KIND_OF[x] for x in r["tlabels"] if x in ITEM_KIND_OF), None)
@@ -661,7 +742,20 @@ def read_item_context(driver, tenant: str, customer_id: str, service_of_repo: di
                 "processes": sorted((_item(x) for x in r["procs"]), key=lambda x: x["name"] or ""),
                 "defects": sorted((_item(x) for x in r["defects"]), key=lambda x: x["name"] or ""),
                 "incidents": sorted((_item(x) for x in r["incidents"]), key=lambda x: x["name"] or ""),
-                "test_cases": _cover_cases(r["cover_rows"])}
+                "controls": sorted((_item(x) for x in r["controls"]), key=lambda x: x["name"] or ""),
+                "regulations": sorted((_item(x) for x in r["regulations"]), key=lambda x: x["name"] or ""),
+                "test_cases": _cover_cases(r["cover_rows"]),
+                # real Knowledge Fabric ties nothing to a form directly and a rule only through the processes it governs: requirements
+                # found that way, or through the passages that mention the form, are context, not a declared impact (hardening plan 3.10)
+                **({"context_via": "governing processes or shared document passages"} if r["indirect"] else {})}
+        trunc = {k: True for k in ("requirements", "processes", "defects", "incidents", "controls", "regulations", "test_cases")
+                 if len(item[k]) > max_items}
+        for k in trunc:                                       # a list cut short says so (plan 4.6), like the service context
+            item[k] = item[k][:max_items]
+        if trunc:
+            item["truncated"] = trunc
+        if not any(item[k] for k in ("requirements", "processes", "defects", "incidents", "controls", "regulations")):
+            item["no_context"] = "Knowledge Fabric holds no business context for this item"
         out.setdefault(svc, []).append(item)
     return out
 
@@ -674,7 +768,7 @@ OPTIONAL MATCH (u)-[:IMPACTS]->(s:System) WHERE s.customer_id = $customer
 WITH u, reqs, collect(DISTINCT s)[..$cap] AS systems
 UNWIND (CASE WHEN size(reqs) = 0 THEN [null] ELSE reqs END) AS req
 OPTIONAL MATCH (tc:TestCase)-[:COVERS]->(req) WHERE tc.customer_id = $customer
-OPTIONAL MATCH (tc)<-[sa:SAME_AS]-(tt:TiaTestCase {tenant: $tenant}) WHERE sa.bridge = true
+OPTIONAL MATCH (tc)<-[sa:SAME_AS]-(tt:TiaTestCase {tenant: $tenant}) WHERE sa.bridge = true AND coalesce(sa.status, '') <> 'inferred'
 WITH u, reqs, systems, req, tc, collect(DISTINCT tt.case_id) AS tia_ids
 WITH u, reqs, systems, collect(CASE WHEN tc IS NULL THEN null ELSE {tc: tc, req: req.name, tia_ids: tia_ids} END)[..$cap2] AS cover_rows
 RETURN u.entity_id AS entity_id, u.name AS name, u.domain AS domain, reqs, systems, cover_rows

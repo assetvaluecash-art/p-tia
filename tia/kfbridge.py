@@ -13,6 +13,7 @@ Link evidence uses TIA's vocabulary: an owner's declaration is `contract_confirm
 from __future__ import annotations
 
 import hashlib
+import heapq
 import re
 from typing import Optional
 
@@ -25,7 +26,9 @@ GAP_KINDS = ("unmapped_service", "systems_without_code", "declared_not_found", "
              "test_cases_only_in_kf", "unknown_domains", "unlinked_screens", "unlinked_data", "forms_without_screen",
              "data_entities_without_code",
              # product mapping and review (docs/KF-BRIDGE.md sections 11 and 12)
-             "unmapped_repositories", "product_not_found", "product_conflicts", "rejected_by_review", "stale_decisions")
+             "unmapped_repositories", "product_not_found", "product_conflicts", "rejected_by_review", "stale_decisions",
+             # ingestion scope (hardening plan step 5)
+             "unscoped_repositories", "scope_not_found")
 LEVELS = ("ProductLine", "Function", "SubFunction")
 POSITIVE = ("confirm", "choose")                     # link decisions that make a link; "reject" keeps a pair out; "reset" undoes
 # phase 7: TIA item kind -> (TIA label, bridge relationship, Knowledge Fabric label, alias setting, tia-services.yaml key)
@@ -56,7 +59,8 @@ class _Index:
         for r in rows:
             self.by_id[(r["domain"], r["entity_id"])] = r
             self.by_eid[r["entity_id"]] = r
-            keys = {kid.key(label, r.get("name") or "")} | {kid.key(label, a) for a in (r.get("aliases") or []) if isinstance(a, str)}
+            keys = ({kid.key(label, r.get("name") or ""), kid.key(label, r.get("name_display") or "")}
+                    | {kid.key(label, a) for a in (r.get("aliases") or []) if isinstance(a, str)})
             for k in keys - {None}:
                 self.by_key.setdefault((r["domain"], k), {})[r["entity_id"]] = r
 
@@ -74,6 +78,14 @@ class _Index:
             return [self.by_id[(domain, computed)]], "computed"
         hits = list((self.by_key.get((domain, k)) or {}).values())
         return sorted(hits, key=lambda r: r["entity_id"]), "looked_up"
+
+
+GENERIC_CASE_ID = re.compile(r"^(tc|test|testcase|case|t|scn|scenario)?[\s_-]?\d{1,4}$", re.I)
+
+
+def generic_case_id(case_id: str) -> bool:
+    """A test case id with no distinguishing prefix (TC_001, TEST-12, 7): many suites have one, so a match is a guess (hardening plan 3.4)."""
+    return bool(GENERIC_CASE_ID.match(str(case_id or "").strip()))
 
 
 def tia_id(key: str) -> str:
@@ -108,7 +120,7 @@ def by_tia(decisions: dict) -> dict:
 
 def plan(services: list, test_cases: list, index: dict, settings: dict, kf_tenant_id: Optional[str], domains: list,
          items: Optional[dict] = None, rules: Optional[list] = None, decisions: Optional[dict] = None,
-         products: Optional[dict] = None) -> dict:
+         products: Optional[dict] = None, existing_ids: Optional[set] = None) -> dict:
     """Plan the bridge links. services: [{"key", "service", "repo", "declared": [System names from tia-services.yaml]}];
     test_cases: [{"key", "id", "repo"}]; index: {label: [rows]} with rows {entity_id, name, aliases, domain[, description, product_lines,
     functions]} for System, TestCase and (phase 7) FormCapture, DataEntity, Rule; items: {"screen"|"entity"|"table": [item]} (see
@@ -142,6 +154,23 @@ def plan(services: list, test_cases: list, index: dict, settings: dict, kf_tenan
     def prefer(service, repo, domain) -> set:
         return _pl_keys(p["product_line"] for p in places_of(service, repo) if p["domain"] == domain)
 
+    strict = settings.get("scope_policy", "required") == "required"
+    exact_pl = settings.get("scope_match", "product_line") == "product_line"
+
+    def scoped(hits: list, service, repo, domain) -> tuple[list, bool]:
+        """The ingestion scope (hardening plan 5.4): only Knowledge Fabric nodes ingested under one of the repository's selected product
+        lines in this domain (their ingestion_product_line_ids). With scope_match "domain", a node elsewhere in the domain is still a
+        candidate when none is inside, but only as a guess (widened = True)."""
+        if not strict:
+            return hits, False
+        ids = {p.get("product_line_id") for p in places_of(service, repo) if p["domain"] == domain} - {None}
+        if not ids:
+            return hits, False
+        inside = [h for h in hits if ids & set(h.get("ingestion_product_line_ids") or [])]
+        if inside or exact_pl:
+            return inside, False
+        return hits, bool(hits)
+
     def link(src, rel, node, domain, status, strategy, source, how, rule=None, to_label=None, from_label=None, **extra):
         links.append({"from": src, "from_label": from_label or ("TiaService" if rel == "REALIZES" else "TiaTestCase"), "rel": rel,
                       "to": node["entity_id"], "to_label": to_label or ("System" if rel == "REALIZES" else "TestCase"),
@@ -162,25 +191,36 @@ def plan(services: list, test_cases: list, index: dict, settings: dict, kf_tenan
                                                    **who})
 
     def match_service(s: dict, domain: str, rej: set, pref: set) -> tuple[list, list]:
-        """-> ([(node, status, strategy, source, how, rule)], [ambiguous gap]) for one service in one domain."""
+        """-> ([(node, status, strategy, source, how, rule)], [ambiguous gap]) for one service in one domain. In each domain: the tenant
+        aliases, then tia-services.yaml, then the service's own name; the first source that links anything in THIS domain wins, and every
+        declared name of it that finds exactly one node is linked (a service may realise several systems). A declared name that matches
+        several nodes waits for a person (hardening plan 3.1, 3.2)."""
+        amb_all = []
         for source, names in (("tenant_config", aliases.get(s["service"]) or []), ("tia-services.yaml", s.get("declared") or [])):
-            amb = []
+            got, amb = [], []
             for name in names:
                 hits, how = systems.find(scope_id, domain, name)
+                hits, wide = scoped(hits, s["service"], s.get("repo"), domain)
                 note_rejected(tia_id(s["key"]), hits, rej, service=s["service"], label="System")
                 hits, tb = _pick([h for h in hits if h["entity_id"] not in rej], pref)
                 if len(hits) == 1:
-                    return [(hits[0], NAME_MATCH if tb else DECLARED, "declared", source, how, "INF-KF-PRODUCT" if tb else None)], []
-                if len(hits) > 1:
+                    if not any(g[0]["entity_id"] == hits[0]["entity_id"] for g in got):
+                        got.append((hits[0], NAME_MATCH if (tb or wide) else DECLARED, "declared", source, how,
+                                    "INF-KF-SCOPE-DOMAIN" if wide else "INF-KF-PRODUCT" if tb else None))
+                elif len(hits) > 1:
                     amb.append({"service": s["service"], "repo": s.get("repo"), "tia_id": tia_id(s["key"]), "name": name, "domain": domain,
                                 "label": "System", "candidates": [h["entity_id"] for h in hits], "options": [_option(h) for h in hits]})
-            if names:
-                return [], amb
+            if got:
+                return got, []                      # a name another declared name settles is not reported as ambiguous
+            amb_all += amb
+        if amb_all:
+            return [], amb_all
         if not settings.get("link_name_matches", True):
             return [], []
         seen: dict = {}
         for name in dict.fromkeys(n for n in (s["service"], s.get("repo")) if n):
             hits, how = systems.find(scope_id, domain, name)
+            hits, _ = scoped(hits, s["service"], s.get("repo"), domain)
             note_rejected(tia_id(s["key"]), hits, rej, service=s["service"], label="System")
             for h in hits:
                 if h["entity_id"] not in rej:
@@ -194,6 +234,8 @@ def plan(services: list, test_cases: list, index: dict, settings: dict, kf_tenan
         return [], []
 
     for s in sorted(services, key=lambda x: x["service"]):
+        if s.get("tests_only"):                   # a QE-assets repository: its places scope its test cases, it realises no system
+            continue
         tid, rej = tia_id(s["key"]), rejected(tia_id(s["key"]))
         found_any, settled = False, set()
         for node, d in reviewed(tid, systems):
@@ -216,7 +258,7 @@ def plan(services: list, test_cases: list, index: dict, settings: dict, kf_tenan
         for source, names in (("tenant_config", aliases.get(s["service"]) or []), ("tia-services.yaml", s.get("declared") or [])):
             for name in names:
                 if not any(systems.find(scope_id, d, name)[0] for d in loaded):
-                    gaps["declared_not_found"].append({"service": s["service"], "name": name, "source": source})
+                    gaps["declared_not_found"].append({"service": s["service"], "name": name, "source": source, "searched_domains": loaded})
         # a declared place that disagrees with where the service's Systems sit: none of the Systems its names find sits in a mapped place
         # (a System of the same name in another domain is what a mapping chooses against, not a conflict)
         places = products.get(s["service"]) or []
@@ -256,11 +298,14 @@ def plan(services: list, test_cases: list, index: dict, settings: dict, kf_tenan
             if domain in settled:
                 continue
             hits, how = cases.find(scope_id, domain, tc["id"])
+            hits, wide = scoped(hits, None, tc["repo"], domain)
             note_rejected(tid, hits, rej, test_case=tc["id"], label="TestCase")
+            generic = generic_case_id(tc["id"]) or wide
             for h in hits:                                       # the same id in one domain twice is the same test case
                 if h["entity_id"] in rej:
                     continue
-                link(tc["key"], "SAME_AS", h, domain, ID_MATCH, "test_case_id", "test_case_id", how, test_case=tc["id"])
+                link(tc["key"], "SAME_AS", h, domain, NAME_MATCH if generic else ID_MATCH, "test_case_id", "test_case_id", how,
+                     rule="INF-KF-GENERIC-ID" if generic else None, test_case=tc["id"])
                 kf_case_ids.add(h["entity_id"])
                 matched = True
         if not matched:
@@ -268,7 +313,7 @@ def plan(services: list, test_cases: list, index: dict, settings: dict, kf_tenan
     for r in sorted(cases.rows, key=lambda r: (r["domain"], r.get("name") or "")):
         if r["entity_id"] not in kf_case_ids and kid.key("TestCase", r.get("name") or "") not in tia_case_keys and r["domain"] in domains:
             gaps["test_cases_only_in_kf"].append({"id": r.get("name"), "domain": r["domain"]})
-    _plan_items(items or {}, index, settings, scope_id, scope, prefer, dec, link, gaps, domains)
+    _plan_items(items or {}, index, settings, scope_id, scope, prefer, dec, link, gaps, domains, scoped)
     for svc, places in sorted(products.items()):
         key = next((s["key"] for s in services if s["service"] == svc), None)
         if not key:
@@ -284,6 +329,7 @@ def plan(services: list, test_cases: list, index: dict, settings: dict, kf_tenan
         kf_rules = [r for r in index.get("Rule", []) if r["domain"] in domains]
         by_id = {r["entity_id"]: r for r in index.get("Rule", [])}
         rule_by_id = {r["id"]: r for r in rules}
+        decisions = remap_rule_decisions(decisions or {}, rules, gaps)
         for (tid, eid), d in sorted((decisions or {}).items()):
             if d.get("decision") == "confirm" and tid in rule_by_id and eid in by_id:
                 r, k = rule_by_id[tid], by_id[eid]
@@ -292,7 +338,7 @@ def plan(services: list, test_cases: list, index: dict, settings: dict, kf_tenan
         if settings.get("propose_rules", True):
             proposals = propose_rules(rules, kf_rules, decisions or {})
     # a decided pair whose Knowledge Fabric node is gone (re-ingested, renamed): the decision waits for a person
-    all_ids = {r["entity_id"] for rows in index.values() for r in rows}
+    all_ids = {r["entity_id"] for rows in index.values() for r in rows} | set(existing_ids or ())
     for (tid, eid), d in sorted((decisions or {}).items()):
         if d.get("decision") in POSITIVE and d.get("kind", "link") in ("link", "rule") and eid not in all_ids and eid and d.get("label"):
             label = d["label"]
@@ -305,10 +351,38 @@ def plan(services: list, test_cases: list, index: dict, settings: dict, kf_tenan
     links.sort(key=lambda x: (x["rel"], x["from"], x["domain"], x["to"]))
     return {"links": links, "gaps": gaps, "proposals": proposals,
             "product_suggestions": product_suggestions(services, links, systems, products, decisions or {}),
-            "link_suggestions": link_suggestions(gaps, index, items or {}, services, links, scope)}
+            "link_suggestions": link_suggestions(gaps, index, items or {}, services, links, scope, decisions=dec)}
 
 
-def _plan_items(items: dict, index: dict, settings: dict, scope_id: str, scope, prefer, dec: dict, link, gaps: dict, domains: list) -> None:
+def remap_rule_decisions(decisions: dict, rules: list, gaps: dict) -> dict:
+    """Rule decisions follow the CONDITION (hardening plan 2.5): a decision whose rule id no longer exists (an older positional id, or the
+    function moved) applies to the one rule of the same function with the same normalised condition text; when there is none, or several,
+    it is reported as a stale decision for a person, never moved silently."""
+    from .graphstructure import normalised_condition
+    ids = {r["id"] for r in rules}
+    by_fn: dict = {}
+    for r in rules:
+        by_fn.setdefault((r["id"].split("#")[0], normalised_condition(r.get("expr"))), []).append(r["id"])
+    out = {}
+    for (tid, eid), d in decisions.items():
+        if d.get("kind") != "rule" or tid in ids or "#" not in str(tid):
+            out[(tid, eid)] = d
+            continue
+        same = by_fn.get((tid.split("#")[0], normalised_condition(d.get("expr")))) if d.get("expr") else None
+        if same and len(same) == 1:
+            out.setdefault((same[0], eid), {**d, "moved_from": tid})
+        elif d.get("decision") in POSITIVE:
+            gaps.setdefault("stale_decisions", []).append({"tia_id": tid, "kind": "rule", "label": "Rule", "entity_id": eid,
+                                                           "kf_name": d.get("kf_name"), "rel": "ENFORCES", "decided_by": d.get("by"),
+                                                           "decided_at": d.get("at"), "candidates": [], "options": [],
+                                                           "reason": "the rule's condition changed or moved: confirm it again"})
+        else:
+            out[(tid, eid)] = d
+    return out
+
+
+def _plan_items(items: dict, index: dict, settings: dict, scope_id: str, scope, prefer, dec: dict, link, gaps: dict, domains: list,
+                scoped=None) -> None:
     """Screens -> FormCapture (REALIZES), ORM entities and tables -> DataEntity (STORES): a person's decision first, then a declared alias
     (tenant setting, then tia-services.yaml), else one exact Knowledge Fabric key (inferred); inside the domains of the item's service's
     places when it has them. items: {kind: [{"key", "id", "name", "service", "repo", "declared": {alias name: [Knowledge Fabric names]},
@@ -341,26 +415,34 @@ def _plan_items(items: dict, index: dict, settings: dict, scope_id: str, scope, 
                 if domain in settled:
                     continue
                 pref = prefer(it.get("service"), it.get("repo"), domain)
-                done = False
-                for source, name in declared:
-                    hits, how = idx.find(scope_id, domain, name)
-                    _note(gaps, tid, hits, rej, who)
-                    hits, tb = _pick([h for h in hits if h["entity_id"] not in rej], pref)
-                    if len(hits) == 1:
-                        link(it["key"], rel, hits[0], domain, NAME_MATCH if tb else DECLARED, "declared", source, how,
-                             rule="INF-KF-PRODUCT" if tb else None, **common)
-                        linked[label].add(hits[0]["entity_id"])
+                done, amb_d = False, []
+                for src in ("tenant_config", "tia-services.yaml"):          # per domain: aliases, then tia-services.yaml, then the name
+                    got = []
+                    for source, name in [x for x in declared if x[0] == src]:
+                        hits, how = idx.find(scope_id, domain, name)
+                        hits, _ = scoped(hits, it.get("service"), it.get("repo"), domain) if scoped else (hits, False)
+                        _note(gaps, tid, hits, rej, who)
+                        hits, tb = _pick([h for h in hits if h["entity_id"] not in rej], pref)
+                        if len(hits) == 1 and hits[0]["entity_id"] not in got:
+                            link(it["key"], rel, hits[0], domain, NAME_MATCH if tb else DECLARED, "declared", source, how,
+                                 rule="INF-KF-PRODUCT" if tb else None, **common)
+                            linked[label].add(hits[0]["entity_id"])
+                            got.append(hits[0]["entity_id"])
+                        elif len(hits) > 1:
+                            amb_d.append({"item": tid, "tia_id": tid, "kind": kind, "service": it.get("service"), "repo": it.get("repo"),
+                                          "name": name, "domain": domain, "label": label,
+                                          "candidates": [h["entity_id"] for h in hits], "options": [_option(h) for h in hits]})
+                    if got:
                         done = found = True
                         break
-                    if len(hits) > 1:
-                        gaps["ambiguous"].append({"item": tid, "tia_id": tid, "kind": kind, "service": it.get("service"), "repo": it.get("repo"),
-                                                  "name": name, "domain": domain, "label": label,
-                                                  "candidates": [h["entity_id"] for h in hits], "options": [_option(h) for h in hits]})
-                if done or declared or not settings.get("link_name_matches", True):
+                if not done:
+                    gaps["ambiguous"] += amb_d                  # only when no declared name of this item settled it in this domain
+                if done or amb_d or not settings.get("link_name_matches", True):
                     continue
                 seen: dict = {}
                 for name in candidates:
                     hits, how = idx.find(scope_id, domain, name)
+                    hits, _ = scoped(hits, it.get("service"), it.get("repo"), domain) if scoped else (hits, False)
                     _note(gaps, tid, hits, rej, who)
                     for h in hits:
                         if h["entity_id"] not in rej:
@@ -495,13 +577,15 @@ def product_suggestions(services: list, links: list, systems: "_Index", products
     """For a service without a place: the places of the Systems it is linked to (their PART_OF chain in Knowledge Fabric's tree). A suggestion
     is for a person to accept or reject (docs/KF-BRIDGE.md section 12); it is never applied by itself. A rejected place is not suggested again."""
     out = []
+    by_from: dict = {}                                     # links grouped once by their TIA side (was one scan of every link per service)
+    for ln in links:
+        if ln["rel"] == "REALIZES" and ln["to_label"] == "System":
+            by_from.setdefault(ln["from"], []).append(ln)
     for s in sorted(services, key=lambda x: x["service"]):
         if products.get(s["service"]):
             continue
         tid, seen = tia_id(s["key"]), {}
-        for ln in links:
-            if ln["from"] != s["key"] or ln["rel"] != "REALIZES" or ln["to_label"] != "System":
-                continue
+        for ln in by_from.get(s["key"], []):
             node = systems.by_eid.get(ln["to"]) or {}
             pls = list(node.get("product_lines") or [])
             fns = list(node.get("functions") or [])
@@ -519,35 +603,62 @@ def product_suggestions(services: list, links: list, systems: "_Index", products
 
 
 def link_suggestions(gaps: dict, index: dict, items: dict, services: list, links: list, scope, per_item: int = 3,
-                     min_score: float = 0.34) -> list:
+                     min_score: float = 0.34, decisions: Optional[dict] = None) -> list:
     """Up to three Knowledge Fabric names close to an unlinked service, screen, entity or table (shared words), for a person to link or
     dismiss. Only nodes no other TIA item is linked to are suggested. Never linked by themselves."""
     claimed = {ln["to"] for ln in links}
     out = []
 
-    def best(name_words: set, label: str, domains: list) -> list:
+    dec = decisions or {}
+    prepared: dict = {}
+
+    def prepare(label: str) -> tuple:
+        """Each node's words computed once per run, and an index from word to nodes: an item is scored only against nodes that share a
+        word with it (a node sharing none scores 0 and could never be suggested), so planning no longer grows with items x nodes
+        (hardening plan 4.1)."""
+        if label not in prepared:
+            rows, inv = [], {}
+            for r in index.get(label, []):
+                if r["entity_id"] in claimed:
+                    continue
+                kw = _words(" ".join([r.get("name") or ""] + list(r.get("aliases") or [])))
+                if kw:
+                    for w in kw:
+                        inv.setdefault(w, []).append(len(rows))
+                    rows.append((r, kw))
+            prepared[label] = (rows, inv)
+        return prepared[label]
+
+    def best(name_words: set, label: str, domains: list, tid: Optional[str] = None) -> list:
+        rejected = {e for e, d in (dec.get(tid) or {}).items() if d.get("decision") == "reject"} if tid else set()
+        rows, inv = prepare(label)
+        shared: dict = {}                                  # node -> number of words it shares with the item, counted through the index
+        for w in name_words:
+            for i in inv.get(w, ()):
+                shared[i] = shared.get(i, 0) + 1
         scored = []
-        for r in index.get(label, []):
-            if r["entity_id"] in claimed or r["domain"] not in domains:
+        doms = set(domains)
+        for i, n in shared.items():
+            r, kw = rows[i]
+            if r["domain"] not in doms or r["entity_id"] in rejected:
                 continue
-            kw = _words(" ".join([r.get("name") or ""] + list(r.get("aliases") or [])))
-            if not kw or not name_words:
-                continue
-            score = round(len(name_words & kw) / len(name_words | kw), 3)
+            score = round(n / (len(name_words) + len(kw) - n), 3)   # Jaccard: shared / union
             if score >= min_score:
-                scored.append({**_option(r), "score": score, "common": sorted(name_words & kw)})
-        return sorted(scored, key=lambda c: (-c["score"], c["name"] or "", c["entity_id"]))[:per_item]
+                scored.append((-score, r.get("name") or "", r["entity_id"], i, score))
+        top = heapq.nsmallest(per_item, scored)
+        return [{**_option(rows[i][0]), "score": score, "common": sorted(name_words & rows[i][1])} for _, _, _, i, score in top]
     repo_of = {s["service"]: s.get("repo") for s in services}
     for g in gaps.get("unmapped_service") or []:
-        c = best(_words(f"{g['service']} {g.get('repo') or ''}"), "System", scope(g["service"], g.get("repo")))
+        c = best(_words(f"{g['service']} {g.get('repo') or ''}"), "System", scope(g["service"], g.get("repo")), g.get("tia_id"))
         if c:
             out.append({"tia_id": g["tia_id"], "kind": "service", "label": "System", "rel": "REALIZES", "service": g["service"],
                         "repo": repo_of.get(g["service"]), "name": g["service"], "candidates": c})
+    item_by_id = {(kind, x["id"]): x for kind, xs in (items or {}).items() for x in xs or []}
     for gap, label in (("unlinked_screens", "FormCapture"), ("unlinked_data", "DataEntity")):
         for g in gaps.get(gap) or []:
-            it = next((x for x in items.get(g["kind"]) or [] if x["id"] == g["item"]), {})
+            it = item_by_id.get((g["kind"], g["item"]), {})
             names = item_names(g["kind"], it)[1] if it else [g.get("name") or ""]
-            c = best(set().union(*[_words(n) for n in names]) if names else set(), label, scope(g.get("service"), g.get("repo")))
+            c = best(set().union(*[_words(n) for n in names]) if names else set(), label, scope(g.get("service"), g.get("repo")), g["item"])
             if c:
                 out.append({"tia_id": g["item"], "kind": g["kind"], "label": label, "rel": ITEM_KINDS[g["kind"]][1],
                             "service": g.get("service"), "repo": g.get("repo"), "name": g.get("name"), "candidates": c})
@@ -669,7 +780,7 @@ def latest_decisions(records: list, two_person: bool = False) -> dict:
             if d.get("decision") != top["decision"]:
                 break
             same.append(d)
-        actors = list(dict.fromkeys(d.get("actor") for d in same if d.get("actor")))
+        actors = list(dict.fromkeys([a for d in same for a in (d.get("approvals") or [d.get("actor")]) if a]))
         decision = top["decision"]
         if two_person and decision in POSITIVE_ANY and len(actors) < 2:
             decision = "awaiting_second"
@@ -741,20 +852,31 @@ def products_rollup(context: dict, services: list, repo_of: dict, test_cases: li
                 row["functions"].append(p["function"])
             if not any(x["service"] == svc for x in row["services"]):
                 row["services"].append({"service": svc, "repo": repo_of.get(svc), "source": p["source"], "status": p["status"],
+                                        "entry_points": entry_points.get(svc, 0),
                                         **({"function": p["function"]} if p.get("function") else {}),
                                         **({"via": p["via"]} if p.get("via") else {})})
             row["changed"] = row["changed"] or i == 0
             if RANK.get(p["status"], 0) > RANK.get(row["status"], 0):
                 row["status"] = p["status"]
     out = []
+    any_changed = any(r["changed"] for r in rows.values())
     for row in rows.values():
-        svcs = {x["service"] for x in row["services"]}
-        row["entry_points"] = sum(entry_points.get(s, 0) for s in svcs)
-        row["test_cases"] = sorted({c["id"] for c in test_cases if any(v.get("service") in svcs for v in c["via"])})
-        row["user_stories"] = sorted({st["key"] for st in stories}) if row["changed"] else []
-        row["functions"].sort()
+        row["user_stories"] = sorted({st["key"] for st in stories}) if (row["changed"] or not any_changed) else []
         out.append(row)
+    _product_figures(out, test_cases)
     return sorted(out, key=lambda r: (not r["changed"], r["domain"], r["product_line"]))
+
+
+def _product_figures(rows: list, test_cases: list) -> None:
+    """A product row's figures from ITS services only, so they are right again after redaction: entry points, business test cases,
+    functions and the strongest evidence."""
+    for row in rows:
+        svcs = {x["service"] for x in row["services"]}
+        row["entry_points"] = sum(x.get("entry_points", 0) for x in row["services"])
+        row["test_cases"] = sorted({c["id"] for c in test_cases if any(v.get("service") in svcs for v in c["via"])})
+        row["functions"] = sorted({x["function"] for x in row["services"] if x.get("function")})
+        if row["services"]:
+            row["status"] = max((x["status"] for x in row["services"]), key=lambda s: RANK.get(s, 0))
 
 
 def products_phrase(rows: list, limit: int = 3) -> str:
@@ -783,7 +905,6 @@ def business_impact(context: Optional[dict], services: list, repo_of: dict, suit
                        "reason": "The Knowledge Fabric bridge is enabled but has not run yet for this tenant: no business impact is shown. "
                                  "Run it with POST /api/v1/kf/relink."}]
     by_service = context.get("services") or {}
-    suite_keys = {kid.key("TestCase", i) for i in suite_ids} - {None}
     systems, cases, unmapped = [], {}, []
     for svc in services:
         entries = by_service.get(svc) or []
@@ -801,7 +922,7 @@ def business_impact(context: Optional[dict], services: list, repo_of: dict, suit
                        "requirements": tc.get("covers", []), "status": e["link"]["status"]}
                 cur = cases.get(k)
                 if cur is None:
-                    in_suite = bool(set(tc.get("tia_case_ids") or []) & suite_ids) or kid.key("TestCase", tc["name"]) in suite_keys
+                    in_suite = bool(set(tc.get("tia_case_ids") or []) & suite_ids)
                     cases[k] = cur = {"id": tc["name"], "entity_id": tc["entity_id"], "domain": e["domain"], "via": [],
                                       "evidence_status": via["status"], "also_in_repository_suite": in_suite,
                                       **({"source_file": tc["source_file"]} if tc.get("source_file") else {})}
@@ -813,7 +934,7 @@ def business_impact(context: Optional[dict], services: list, repo_of: dict, suit
         k = (domain, tc["entity_id"])
         cur = cases.get(k)
         if cur is None:
-            in_suite = bool(set(tc.get("tia_case_ids") or []) & suite_ids) or kid.key("TestCase", tc["name"]) in suite_keys
+            in_suite = bool(set(tc.get("tia_case_ids") or []) & suite_ids)
             cases[k] = cur = {"id": tc["name"], "entity_id": tc["entity_id"], "domain": domain, "via": [], "evidence_status": via["status"],
                               "also_in_repository_suite": in_suite}
         cur["via"].append(via)
@@ -869,7 +990,6 @@ def business_impact(context: Optional[dict], services: list, repo_of: dict, suit
                                    "their business requirements and test cases are not shown. Declare the System names in "
                                    "knowledge_fabric.system_aliases or in business_systems of tia-services.yaml.",
                          "items": [{"service": s, "repo": repo_of.get(s)} for s in unmapped]})
-    new_cases = [c for c in test_cases if not c["also_in_repository_suite"]]
     products = products_rollup(context, services, repo_of, test_cases, stories, entry_points or {})
     unplaced = [s for s in services if s in by_service and not (context.get("products") or {}).get(s)]
     if context.get("products") is not None and unplaced:
@@ -878,8 +998,26 @@ def business_impact(context: Optional[dict], services: list, repo_of: dict, suit
                                    f"({', '.join(unplaced[:10])}): the products they serve are not shown. Map their repositories to a "
                                    "domain and product line (knowledge_fabric.repository_products, or business_products in tia-services.yaml).",
                          "items": [{"service": s, "repo": repo_of.get(s)} for s in unplaced]})
+    section = {"source": "knowledge_fabric", "kf_customer_id": context.get("customer_id"), "kf_tenant_id": context.get("tenant_id"),
+               "fingerprint": context.get("fingerprint"), "pulled_at": context.get("pulled_at"), "bridge_version": context.get("bridge_version"),
+               "products": products, "systems": systems, "items": items, "user_stories": stories, "test_cases": test_cases,
+               "limits": list(LIMITS) + (["User stories are found by issue keys in the change's commit messages, and in the pull request's "
+                                           "title and branch name when the source-control host sent them."] if settings.get("link_issue_keys", True) else [])}
+    summarise(section)
+    return section, unknowns
+
+
+def summarise(section: dict) -> dict:
+    """The headline and totals of a business impact section, computed from its lists: called when it is built and again after redaction,
+    so nothing a reader sees (a product name, a count, a phrase) comes from parts they may not read. Systems, forms, data entities,
+    requirements, defects and incidents are counted once each (by Knowledge Fabric entity id)."""
+    systems, items, stories = section.get("systems") or [], section.get("items") or [], section.get("user_stories") or []
+    test_cases, products = section.get("test_cases") or [], section.get("products") or []
+    _product_figures(products, test_cases)
+    new_cases = [c for c in test_cases if not c["also_in_repository_suite"]]
+    n_systems = len({s["entity_id"] for s in systems})
     if systems or items or stories:
-        where = [f"{len(systems)} system(s)"] if systems else []
+        where = [f"{n_systems} system(s)"] if systems else []
         for label in ("FormCapture", "DataEntity", "Rule"):
             n = len({i["entity_id"] for i in items if i["kf_label"] == label})
             if n:
@@ -892,23 +1030,20 @@ def business_impact(context: Optional[dict], services: list, repo_of: dict, suit
         headline = "Knowledge Fabric: no affected service is linked to a Knowledge Fabric System."
     if products:
         headline = products_phrase(products) + " " + headline
-    requirements = {r["entity_id"] for s in systems for r in s["requirements"]} | {r["entity_id"] for i in items for r in i.get("requirements", [])} \
-        | {r["entity_id"] for s in stories for r in s.get("requirements", [])}
-    section = {"source": "knowledge_fabric", "kf_customer_id": context.get("customer_id"), "kf_tenant_id": context.get("tenant_id"),
-               "fingerprint": context.get("fingerprint"), "pulled_at": context.get("pulled_at"), "bridge_version": context.get("bridge_version"),
-               "products": products, "systems": systems, "items": items, "user_stories": stories, "test_cases": test_cases,
-               "summary": {"products": len(products), "systems": len(systems),
-                           "forms": len({i["entity_id"] for i in items if i["kf_label"] == "FormCapture"}),
-                           "data_entities": len({i["entity_id"] for i in items if i["kf_label"] == "DataEntity"}),
-                           "business_rules": len({i["entity_id"] for i in items if i["kf_label"] == "Rule"}),
-                           "user_stories": len(stories), "requirements": len(requirements),
-                           "test_cases": len(test_cases), "test_cases_not_in_repository_suite": len(new_cases),
-                           "open_defects": len({d["entity_id"] for s in systems for d in s["defects"]} | {d["entity_id"] for i in items for d in i.get("defects", [])}),
-                           "incidents": len({i["entity_id"] for s in systems for i in s["incidents"]} | {x["entity_id"] for i in items for x in i.get("incidents", [])}),
-                           "headline": headline},
-               "limits": list(LIMITS) + (["User stories are found by issue keys in the change's commit messages, and in the pull request's "
-                                           "title and branch name when the source-control host sent them."] if settings.get("link_issue_keys", True) else [])}
-    return section, unknowns
+    requirements = ({r["entity_id"] for s in systems for r in s.get("requirements", [])}
+                    | {r["entity_id"] for i in items for r in i.get("requirements", [])}
+                    | {r["entity_id"] for s in stories for r in s.get("requirements", [])})
+    defects = {d["entity_id"] for s in systems for d in s.get("defects", [])} | {d["entity_id"] for i in items for d in i.get("defects", [])}
+    incidents = {x["entity_id"] for s in systems for x in s.get("incidents", [])} | {x["entity_id"] for i in items for x in i.get("incidents", [])}
+    section["summary"] = {
+        "products": len(products), "systems": n_systems,
+        "forms": len({i["entity_id"] for i in items if i["kf_label"] == "FormCapture"}),
+        "data_entities": len({i["entity_id"] for i in items if i["kf_label"] == "DataEntity"}),
+        "business_rules": len({i["entity_id"] for i in items if i["kf_label"] == "Rule"}),
+        "user_stories": len(stories), "requirements": len(requirements),
+        "test_cases": len(test_cases), "test_cases_not_in_repository_suite": len(new_cases),
+        "open_defects": len(defects), "incidents": len(incidents), "headline": headline}
+    return section
 
 
 def redact(section: Optional[dict], readable: set) -> int:
@@ -926,4 +1061,5 @@ def redact(section: Optional[dict], readable: set) -> int:
         row["services"] = [x for x in row["services"] if x.get("repo") in readable]
     if "products" in section:
         section["products"] = [r for r in section["products"] if r["services"]]
+    summarise(section)                       # headline, totals and product figures from what is left (hardening plan 1.4)
     return before - sum(len(section.get(k) or []) for k in keys)

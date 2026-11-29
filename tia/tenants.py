@@ -204,6 +204,51 @@ class Tenants:
             self._event(c, t["id"], "region_set", region=region)
         return {"tenant": t["name"], "region": region}
 
+    # ---- Knowledge Fabric customer binding (docs/plans/KF-PRODUCTION-HARDENING-PLAN.md 1.1): which Knowledge Fabric customer the tenant
+    # may use. Operator-only: a tenant's own configuration cannot choose another company's customer in the shared Neo4j.
+    def kf_bind(self, ref: str, customer_id: str, kf_tenant_id: Optional[str] = None) -> dict:
+        customer_id = (customer_id or "").strip()
+        kf_tenant_id = (kf_tenant_id or "").strip() or None
+        if not customer_id or len(customer_id) > 300 or (kf_tenant_id and len(kf_tenant_id) > 200):
+            raise TenantError("give the Knowledge Fabric customer_id (at most 300 characters) and optionally its tenant id (at most 200)")
+        with self._connect() as c:
+            t = self._resolve(c, ref)
+            other = c.execute("select name from tenants where kf_customer_id = %s and id <> %s and kf_binding_state = 'confirmed'",
+                              (customer_id, t["id"])).fetchall()
+            c.execute("update tenants set kf_customer_id = %s, kf_tenant_id = %s, kf_binding_state = 'confirmed' where id = %s",
+                      (customer_id, kf_tenant_id, t["id"]))
+            self._event(c, t["id"], "kf_bound", customer_id=customer_id, kf_tenant_id=kf_tenant_id)
+        out = {"tenant": t["name"], "kf_customer_id": customer_id, "kf_tenant_id": kf_tenant_id, "state": "confirmed"}
+        if other:
+            out["warning"] = (f"Knowledge Fabric customer {customer_id!r} is also bound to tenant(s) {', '.join(r[0] for r in other)}: "
+                              "they will see the same business graph")
+        return out
+
+    def kf_confirm(self, ref: str) -> dict:
+        with self._connect() as c:
+            t = self._resolve(c, ref)
+            r = c.execute("select kf_customer_id, kf_tenant_id from tenants where id = %s", (t["id"],)).fetchone()
+            if not r or not r[0]:
+                raise TenantError("this tenant has no Knowledge Fabric binding to confirm: use kf-bind")
+            c.execute("update tenants set kf_binding_state = 'confirmed' where id = %s", (t["id"],))
+            self._event(c, t["id"], "kf_bound", customer_id=r[0], kf_tenant_id=r[1], confirmed=True)
+        return {"tenant": t["name"], "kf_customer_id": r[0], "kf_tenant_id": r[1], "state": "confirmed"}
+
+    def kf_unbind(self, ref: str) -> dict:
+        with self._connect() as c:
+            t = self._resolve(c, ref)
+            c.execute("update tenants set kf_customer_id = null, kf_tenant_id = null, kf_binding_state = null where id = %s", (t["id"],))
+            self._event(c, t["id"], "kf_unbound")
+        return {"tenant": t["name"], "kf_customer_id": None}
+
+    def kf_bindings(self) -> list:
+        with self._connect() as c:
+            rows = c.execute("select name, kf_customer_id, kf_tenant_id, kf_binding_state from tenants where kf_customer_id is not null "
+                             "order by name").fetchall()
+        return [{"tenant": n, "kf_customer_id": cid, "kf_tenant_id": kt, "state": st,
+                 **({"note": "copied from the tenant configuration: confirm it with kf-confirm (the bridge stays off until then)"}
+                    if st == "unconfirmed" else {})} for n, cid, kt, st in rows]
+
     def set_key(self, ref: str, key_ref: Optional[str], platform_wrapper=None) -> dict:
         """Switch the tenant's data keys to a customer-managed key (or back to the platform's): every data key is unwrapped with the key that
         wraps it now and wrapped with the new one, in one transaction, so no secret is ever lost or exposed."""
@@ -465,6 +510,11 @@ def main(argv=None) -> int:
     p = sub.add_parser("region-set", help="pin the tenant to a hosting region (data residency)"); p.add_argument("tenant"); p.add_argument("region")
     p = sub.add_parser("key-set", help="use a customer-managed key (aws-kms:ARN | azure-kv:URL | vault-transit:NAME | none)")
     p.add_argument("tenant"); p.add_argument("key_ref")
+    p = sub.add_parser("kf-bind", help="bind the tenant to its Knowledge Fabric customer (only the operator can)")
+    p.add_argument("tenant"); p.add_argument("customer_id"); p.add_argument("--kf-tenant", help="Knowledge Fabric tenant id (when the customer has several)")
+    for cmd in ("kf-confirm", "kf-unbind"):
+        sub.add_parser(cmd).add_argument("tenant")
+    sub.add_parser("kf-bindings", help="every tenant's Knowledge Fabric binding (unconfirmed ones were copied from the tenant configuration)")
     p = sub.add_parser("meter", help="metered usage for a month (billing export)"); p.add_argument("tenant")
     p.add_argument("--month", help="YYYY-MM (default: this month)"); p.add_argument("--format", choices=("json", "csv"), default="json")
     for cmd in ("map-installation", "unmap-installation"):
@@ -503,6 +553,8 @@ def main(argv=None) -> int:
             "limits-set": lambda: svc.set_limits(a.tenant, json.loads(a.limits)),
             "region-set": lambda: svc.set_region(a.tenant, None if a.region.lower() == "none" else a.region.lower()),
             "key-set": lambda: svc.set_key(a.tenant, None if a.key_ref.lower() == "none" else a.key_ref),
+            "kf-bind": lambda: svc.kf_bind(a.tenant, a.customer_id, a.kf_tenant), "kf-confirm": lambda: svc.kf_confirm(a.tenant),
+            "kf-unbind": lambda: svc.kf_unbind(a.tenant), "kf-bindings": svc.kf_bindings,
             "meter": lambda: svc.meter(a.tenant, a.month),
             "map-installation": lambda: svc.map_installation(a.tenant, a.provider, a.installation_id, a.account),
             "unmap-installation": lambda: svc.unmap_installation(a.tenant, a.provider, a.installation_id) or {"unmapped": True},

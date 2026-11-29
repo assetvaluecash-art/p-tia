@@ -19,18 +19,27 @@ DEFAULTS = {"enabled": False, "customer_id": None, "kf_tenant_id": None, "domain
             # domain > product line > function > sub-function; chosen by a person, never guessed from code
             "repository_products": {}, "service_products": {},
             # review of uncertain links (section 12): one person decides, or two different people; and where reviewers work
-            "review_policy": "single", "review_inbox": "tia", "review_inbox_detail": "minimal"}
+            "review_policy": "single", "review_inbox": "tia", "review_inbox_detail": "minimal",
+            # ingestion scope (hardening plan step 5): code is linked only inside the domain and product line selected for its repository,
+            # as Knowledge Fabric ingests documents; "legacy" keeps the old linking in every domain, for moving existing tenants only
+            "scope_policy": "required", "scope_match": "product_line", "scope_required_at_registration": False}
 ALIAS_SETTINGS = {"system_aliases": ("System", "a TIA service"), "screen_aliases": ("FormCapture", "a screen route or component"),
                   "data_aliases": ("DataEntity", "an ORM entity or table name")}
 PRODUCT_SETTINGS = {"repository_products": "a repository", "service_products": "a service"}
-CHOICES = {"review_policy": ("single", "two_person"), "review_inbox": ("tia", "tia_and_kf"), "review_inbox_detail": ("minimal", "full")}
+CHOICES = {"review_policy": ("single", "two_person"), "review_inbox": ("tia", "tia_and_kf"), "review_inbox_detail": ("minimal", "full"),
+           "scope_policy": ("required", "legacy"), "scope_match": ("product_line", "domain")}
+NATURES = ("technology_artifacts", "qe_assets")
+MAX_SCOPES = 5
 KEYS = tuple(DEFAULTS)
 MAX_ALIAS_SERVICES, MAX_ALIASES = 2000, 20
 MAX_PLACES = 5
 PLACE_FIELDS = ("domain", "product_line", "function", "sub_function")
 # an alias value may name a Knowledge Fabric node by its entity id instead of its name: it settles a name that matches two nodes
 ID_ALIAS = re.compile(r"^id:([0-9a-f]{64})$")
-SETTABLE = tuple(k for k in KEYS if k not in ALIAS_SETTINGS)        # PATCH /kf/settings "set": every key but the alias maps
+# the Knowledge Fabric customer and its tenant id are bound by the operator (tia.tenants kf-bind), not chosen by the tenant: kept in the
+# setting's shape so stored configurations still load, but ignored at runtime and refused in a change (plan 1.1)
+OPERATOR_KEYS = ("customer_id", "kf_tenant_id")
+SETTABLE = tuple(k for k in KEYS if k not in ALIAS_SETTINGS and k not in OPERATOR_KEYS)   # PATCH /kf/settings "set"
 
 
 def alias_entity_id(value) -> Optional[str]:
@@ -69,7 +78,7 @@ def validate(raw, problems: list) -> Optional[dict]:
     for k in raw:
         if k not in KEYS:
             problems.append(f"unknown setting 'knowledge_fabric.{k}'")
-    for k in ("enabled", "link_name_matches", "auto_relink", "propose_rules", "link_issue_keys"):
+    for k in ("enabled", "link_name_matches", "auto_relink", "propose_rules", "link_issue_keys", "scope_required_at_registration"):
         if k in raw:
             if isinstance(raw[k], bool):
                 out[k] = raw[k]
@@ -144,9 +153,7 @@ def validate(raw, problems: list) -> Optional[dict]:
             problems.append("knowledge_fabric.max_context_items must be a whole number from 10 to 500")
         else:
             out["max_context_items"] = v
-    if out["enabled"] and not out["customer_id"]:
-        problems.append("knowledge_fabric.customer_id is required when knowledge_fabric.enabled is true "
-                        "(pick it from GET /api/v1/kf/customers)")
+    # no customer_id check: the customer comes from the operator's binding (tia.tenants kf-bind), see OPERATOR_KEYS
     return out
 
 
@@ -160,7 +167,8 @@ def merge(current: Optional[dict], set_: Optional[dict] = None, add_aliases: Opt
     for k, v in (set_ or {}).items():
         if k not in SETTABLE:
             problems.append(f"'{k}' cannot be set here" + (": use add_aliases / remove_aliases" if k in ALIAS_SETTINGS else
-                                                         " (not a knowledge_fabric setting)"))
+                                                         ": the Knowledge Fabric customer is bound by the operator (python -m tia.tenants kf-bind)"
+                                                         if k in OPERATOR_KEYS else " (not a knowledge_fabric setting)"))
         else:
             out[k] = v
     for op, entries in (("add", add_aliases or []), ("remove", remove_aliases or [])):
@@ -199,4 +207,30 @@ def canonical(settings: Optional[dict]) -> dict:
             "propose_rules": bool(s["propose_rules"]), "link_issue_keys": bool(s["link_issue_keys"]),
             "repository_products": dict(sorted((s["repository_products"] or {}).items())),
             "service_products": dict(sorted((s["service_products"] or {}).items())),
-            "review_policy": s["review_policy"], "review_inbox": s["review_inbox"], "review_inbox_detail": s["review_inbox_detail"]}
+            "review_policy": s["review_policy"], "review_inbox": s["review_inbox"], "review_inbox_detail": s["review_inbox_detail"],
+            "scope_policy": s["scope_policy"], "scope_match": s["scope_match"],
+            "scope_required_at_registration": bool(s["scope_required_at_registration"])}
+
+
+def scope_entries(raw, problems: list) -> list:
+    """A repository's ingestion scope -> [{"domain", "product_line_id", "product_line"[, "function"]}], appending every problem. Ids are
+    Knowledge Fabric's own (DOMAIN:<domain>|PRODUCT_LINE:<name>); at most MAX_SCOPES entries, no repeats."""
+    if not isinstance(raw, list) or len(raw) > MAX_SCOPES:
+        problems.append(f"kf_scope must be a list of 1-{MAX_SCOPES} {{domain, product_line_id}} choices")
+        return []
+    out = []
+    for i, e in enumerate(raw):
+        if not isinstance(e, dict):
+            problems.append(f"kf_scope[{i}] must be an object")
+            continue
+        dom, pl = str(e.get("domain") or "").strip(), str(e.get("product_line_id") or "").strip()
+        if not dom or len(dom) > 200 or not pl or len(pl) > 400 or not pl.startswith(f"DOMAIN:{dom}|PRODUCT_LINE:"):
+            problems.append(f"kf_scope[{i}] needs a domain and a product_line_id of that domain (DOMAIN:<domain>|PRODUCT_LINE:<name>), as "
+                            "GET /api/v1/kf/scope-options lists them")
+            continue
+        item = {"domain": dom, "product_line_id": pl, "product_line": str(e.get("product_line") or pl.split("|PRODUCT_LINE:", 1)[1])[:200]}
+        if e.get("function"):
+            item["function"] = str(e["function"]).strip()[:200]
+        if item not in out:
+            out.append(item)
+    return out

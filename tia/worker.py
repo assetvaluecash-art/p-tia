@@ -28,11 +28,35 @@ class PermanentError(Exception):
 
 class Worker:
     def __init__(self, queue: JobQueue, handlers: dict[str, Callable[[Job], dict]], worker_id: Optional[str] = None,
-                 lease_s: float = 300, per_tenant_cap: int = 4, base_delay_s: float = 5):
+                 lease_s: float = 300, per_tenant_cap: int = 4, base_delay_s: float = 5, maintenance: Optional[list] = None):
+        """maintenance: [(every_s, callable())] run between jobs when due (for example the Knowledge Fabric poll watchdog)."""
         self.queue, self.handlers = queue, handlers
         self.worker_id = worker_id or f"{os.getpid()}-{uuid.uuid4().hex[:6]}"
         self.lease_s, self.cap, self.base_delay_s = lease_s, per_tenant_cap, base_delay_s
         self._beat_at = 0.0
+        self.maintenance = [[every, fn, 0.0] for every, fn in (maintenance or [])]
+
+    def _maintain(self) -> None:
+        now = time.monotonic()
+        for m in self.maintenance:
+            if now - m[2] >= m[0]:
+                m[2] = now
+                try:
+                    m[1]()
+                except Exception:                                # noqa: BLE001 - maintenance must never stop the worker
+                    log.warning("worker maintenance failed", exc_info=True)
+
+    def _keep_lease(self, job: Job, done: threading.Event, lost: threading.Event) -> None:
+        """Renew the job's lease while its handler runs (OPERATIONS.md: a worker heartbeats while it works). Without it, a job longer than
+        the lease is handed to a second worker while the first still runs (hardening plan 2.2)."""
+        every = max(1.0, min(60.0, self.lease_s / 3))
+        while not done.wait(every):
+            try:
+                if not self.queue.heartbeat(job, self.lease_s):
+                    lost.set()
+                    return
+            except Exception:                                    # noqa: BLE001 - try again on the next beat
+                log.warning("job lease renewal failed", extra={"job_id": job.id})
 
     def run_once(self) -> bool:
         """Process at most one job. Returns True if a job was claimed (whatever its outcome)."""
@@ -44,9 +68,14 @@ class Worker:
             except Exception:                                    # noqa: BLE001 - a heartbeat must never stop the worker
                 log.warning("worker heartbeat failed")
         self.queue.reap_expired()
+        self._maintain()
         job = self.queue.claim(self.worker_id, self.lease_s, self.cap, kinds=list(self.handlers))
         if not job:
             return False
+        done, lost = threading.Event(), threading.Event()
+        job.lease_lost = lost
+        keeper = threading.Thread(target=self._keep_lease, args=(job, done, lost), daemon=True, name=f"lease-{job.id}")
+        keeper.start()
         parent = tracing.parse_traceparent((job.payload or {}).get("_traceparent"))       # the request's trace continues in the worker
         t0, outcome = time.perf_counter(), "succeeded"
         with tracing.span("job.run", "consumer", parent=parent, job_kind=job.kind, attempt=job.attempts) as sp:
@@ -61,6 +90,8 @@ class Worker:
                 outcome = "retried" if job.attempts < job.max_attempts else "failed"
                 self.queue.fail(job, f"{type(e).__name__}: {e}", base_delay_s=self.base_delay_s)
                 log.error("job attempt failed", extra={"job_id": job.id, "kind": job.kind, "attempt": job.attempts}, exc_info=True)
+            finally:
+                done.set()
             sp.set(outcome=outcome)
         metrics.JOB_RUNS.labels(kind=job.kind, outcome=outcome).inc()
         metrics.JOB_DURATION.labels(kind=job.kind).observe(time.perf_counter() - t0)
@@ -105,7 +136,10 @@ def main():
         health.serve_worker_endpoints(int(os.environ["TIA_WORKER_METRICS_PORT"]), db, os.environ.get("TIA_WORKER_METRICS_HOST", "127.0.0.1"))
     logging.getLogger("tia.worker").info("worker started", extra={"kinds": list(handlers)})
     try:
-        Worker(JobQueue(db), handlers).run_forever(stop)
+        from .analysis_service import kf_watchdog
+        q = JobQueue(db)
+        akey = audit_key.encode() if audit_key else None
+        Worker(q, handlers, maintenance=[(600, lambda: kf_watchdog(db, q, akey))]).run_forever(stop)   # the KF poll chain never dies
     except KeyboardInterrupt:
         stop.set()
 

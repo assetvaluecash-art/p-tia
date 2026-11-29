@@ -31,9 +31,9 @@ from . import authapi, kfadapter, kfinbox, kflinks, kfontology, kfreview, neo4jg
 from .airgap import AirGapError
 from .identity import current_principal
 from .graphview import LEVELS, build_view, impact_overlay, landscape_stats, restrict
-from .analysis_service import (KF_JOB_KINDS, KfBridgeError, ReviewConflict, VersionConflict, kf_bridge_run, kf_decide, kf_decision_list,
+from .analysis_service import (KF_JOB_KINDS, KfBridgeBusy, KfBridgeError, ReviewConflict, safe_reason, VersionConflict, kf_bridge_run, kf_decide, kf_decision_list,
                                kf_enqueue, kf_inbox_receive, kf_last_run, kf_next_poll, kf_node, kf_overlay, kf_review_decide, kf_review_get,
-                               kf_review_history, kf_review_measures, kf_reviews, kf_settings, kf_settings_patch, kf_status, kf_unlink,
+                               kf_item_for, kf_review_history, kf_review_measures, kf_reviews, kf_run_links, kf_settings, kf_settings_patch, kf_status, kf_unlink,
                                coordination_status, execute, notify_owners, group_key, job_key, landscape_extracts, pr_event_group_key, pr_event_job_key,
                                refresh_landscape, reproduce, rescan_landscape, resolve)
 from .graphstore import LANDSCAPE, get_or_build
@@ -62,7 +62,7 @@ EVIDENCE_MAX = 25 * 1024 * 1024
 from .scrub import scrub_json
 from .publish import PublishError, audit_publication, comment_scope, publish_to_github
 from .reportpage import not_found_page, render_page
-from .tenantconfig import DEFAULT as DEFAULT_CONFIG, ConfigError, diff as config_diff, parse as parse_config
+from .tenantconfig import DEFAULT as DEFAULT_CONFIG, ConfigConflict, ConfigError, diff as config_diff, parse as parse_config
 from .webhooks import (ScmConfig, github_full_name, match_repo, parse_pull_request, verify_signature, with_stored_token,
                        with_tenant_config)
 from . import CONFIG_VERSION, EXTRACTOR_VERSION, metrics, obs, tracing
@@ -84,12 +84,31 @@ from .store import Store
 WEB = Path(__file__).parent / "web"
 
 
+class KfScopeIn(BaseModel):
+    """One domain and product line a repository serves, as Knowledge Fabric's Ingestion Studio offers them (GET /api/v1/kf/scope-options)."""
+    model_config = ConfigDict(extra="forbid")
+    domain: str = Field(..., min_length=1, max_length=200)
+    product_line_id: str = Field(..., min_length=1, max_length=400, description="Knowledge Fabric's id: DOMAIN:<domain>|PRODUCT_LINE:<name>")
+    product_line: Optional[str] = Field(None, max_length=200)
+    function: Optional[str] = Field(None, max_length=200)
+
+
+class RepoScopeIn(BaseModel):
+    """PUT /api/v1/repositories/{name}/kf-scope: the Knowledge Fabric ingestion scope the repository is scanned under (empty: none)."""
+    model_config = ConfigDict(extra="forbid")
+    kf_scope: list[KfScopeIn] = Field(default_factory=list, max_length=5)
+    kf_nature: Literal["technology_artifacts", "qe_assets"] = "technology_artifacts"
+
+
 class RepoIn(BaseModel):
     url: Optional[str] = None
     path: Optional[str] = None
     name: Optional[str] = None
     token: Optional[str] = None
     branch: Optional[str] = None
+    kf_scope: Optional[list[KfScopeIn]] = Field(None, max_length=5, description="the Knowledge Fabric domain and product line(s) this "
+                                                                                 "repository serves (GET /api/v1/kf/scope-options)")
+    kf_nature: Literal["technology_artifacts", "qe_assets"] = "technology_artifacts"
 
 
 class DiscoverIn(BaseModel):
@@ -127,6 +146,7 @@ class AccessIn(BaseModel):
 class ConfigIn(BaseModel):
     config: dict
     comment: Optional[str] = None
+    expected_version: Optional[int] = Field(None, description="the version you edited; a newer one answers 409 (nothing is saved)")
 
 
 class SyncIn(BaseModel):
@@ -188,7 +208,6 @@ class Neo4jRegistryIn(BaseModel):
     service: Optional[str] = None
 
 
-KF_LABELS = {"System", "TestCase", "Requirement", "Rule", "FormCapture", "DataEntity", "Process", "UserStory"}
 
 
 class KfDecisionIn(BaseModel):
@@ -260,7 +279,7 @@ class ResolveAnchor(BaseModel):
 class ResolveIn(BaseModel):
     """POST /query/tia/resolve: structured anchors only. Free text is refused: TIA never guesses a change from a question."""
     model_config = ConfigDict(extra="forbid")
-    anchors: list[ResolveAnchor] = Field(..., min_length=1, max_length=50)
+    anchors: list[ResolveAnchor] = Field(..., min_length=1, max_length=20)
     customer_id: Optional[str] = Field(None, max_length=300)
 
 
@@ -274,8 +293,8 @@ class KfLinksIn(BaseModel):
     confirmed_only: bool = False
     testcase_label: Optional[str] = Field(None, description="label of Knowledge Fabric's test-case nodes")
     testcase_key: Optional[str] = Field(None, description="property holding the test case id")
-    kf_customer_id: Optional[str] = Field(None, description="Knowledge Fabric customer to link within (required for its real labels: "
-                                                             "its graph holds several customers)")
+    kf_customer_id: Optional[str] = Field(None, description="optional: must equal the Knowledge Fabric customer this organisation is bound "
+                                                             "to (links are always made within the bound customer)")
 
 
 class AnalysisIn(BaseModel):
@@ -532,21 +551,28 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             cfg4j = neo4jgraph.config_from_env()
             if cfg4j is None:
                 raise neo4jgraph.Neo4jUnavailable("Neo4j is not configured (set NEO4J_URI, NEO4J_USER and NEO4J_PASSWORD)")
-            drv = neo4jgraph.connect(cfg4j)
-            try:
-                out = neo4jgraph.sync(drv, neo4jgraph.project(g, store.tenant_id, gid, ex), store.tenant_id, gid, cfg4j["database"])
-            finally:
-                drv.close()
+            with store.db.session_lock(f"kf_bridge:{store.tenant_id}") as got:     # never alongside a bridge run of this tenant
+                if not got:
+                    if raise_errors:
+                        raise HTTPException(409, "a Knowledge Fabric bridge run of this organisation is writing the mirror: try again shortly")
+                    return {"skipped": "a bridge run is writing the mirror; it syncs the current graph itself"}
+                drv = neo4jgraph.connect(cfg4j)
+                try:
+                    out = neo4jgraph.sync(drv, neo4jgraph.project(g, store.tenant_id, gid, ex), store.tenant_id, gid, cfg4j["database"])
+                finally:
+                    drv.close()
+        except HTTPException:
+            raise
         except (neo4jgraph.Neo4jUnavailable, AirGapError) as e:
-            store.audit("neo4j_sync_failed", graph=gid, reason=str(e)[:300])
+            store.audit("neo4j_sync_failed", graph=gid, reason=safe_reason(e))
             if raise_errors:
-                raise HTTPException(503, str(e))
-            return {"error": str(e)}
+                raise HTTPException(503, safe_reason(e))
+            return {"error": safe_reason(e)}
         except Exception as e:                                   # a Neo4j error must not break the API call that advanced the graph
-            store.audit("neo4j_sync_failed", graph=gid, reason=f"{type(e).__name__}: {str(e)[:280]}")
+            store.audit("neo4j_sync_failed", graph=gid, reason=safe_reason(e))
             if raise_errors:
-                raise HTTPException(502, f"Neo4j sync failed: {type(e).__name__}: {str(e)[:280]}")
-            return {"error": str(e)}
+                raise HTTPException(502, f"Neo4j sync failed: {safe_reason(e)}")
+            return {"error": safe_reason(e)}
         store.audit("neo4j_synced", graph=gid, nodes=out["nodes"], relationships=out["relationships"], test_cases=out["test_cases"])
         return out
 
@@ -583,12 +609,42 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             return p.actor                                  # the authenticated principal; a header can no longer name someone else
         return h if h and re.fullmatch(r"[A-Za-z0-9@._ -]{1,64}", h) else "api"          # development mode only
 
+    KF_REPO_MAPS = ("repository_products",)                    # keyed by repository
+    KF_SERVICE_MAPS = ("service_products", "system_aliases")    # keyed by service
+    KF_OTHER_MAPS = ("screen_aliases", "data_aliases")          # keyed by routes, components, entities: no repository to check
+
+    def kf_config_view(cfg: dict) -> dict:
+        """The knowledge_fabric part of a configuration as the caller may see it: for a principal who cannot read every repository, the
+        alias and product maps keep only the entries of readable repositories (hardening plan 1.4)."""
+        kf = (cfg or {}).get("knowledge_fabric")
+        if not isinstance(kf, dict) or all_readable():
+            return cfg
+        ok = readable_set() or set()
+        repo_of = (kf_last_run(store) or {}).get("service_repos") or {}
+        kf, withheld = dict(kf), 0
+        for k in KF_REPO_MAPS + KF_SERVICE_MAPS + KF_OTHER_MAPS:
+            m = kf.get(k)
+            if not isinstance(m, dict):
+                continue
+            keep = {n: v for n, v in m.items() if (n in ok if k in KF_REPO_MAPS else repo_of.get(n) in ok if k in KF_SERVICE_MAPS else False)}
+            withheld += len(m) - len(keep)
+            kf[k] = keep
+        if withheld:
+            kf["entries_withheld"] = withheld
+        return {**cfg, "knowledge_fabric": kf}
+
+    def kf_diff_view(changes: list) -> list:
+        if all_readable():
+            return changes
+        maps = tuple(f"knowledge_fabric.{k}" for k in KF_REPO_MAPS + KF_SERVICE_MAPS + KF_OTHER_MAPS)
+        return [c for c in changes if not str(c.get("path", "")).startswith(maps)]
+
     @app.get(CFG)
     def get_tenant_config():
         """The configuration in force (defaults filled in), the built-in defaults, and who set it."""
         cfg = store.effective_config()
         meta = store.get_config_version(cfg.version) if cfg.version else None
-        return {"id": cfg.id, "version": cfg.version, "is_default": cfg.is_default, "config": cfg.to_dict(), "defaults": DEFAULT_CONFIG.to_dict(),
+        return {"id": cfg.id, "version": cfg.version, "is_default": cfg.is_default, "config": kf_config_view(cfg.to_dict()), "defaults": DEFAULT_CONFIG.to_dict(),
                 **({k: meta[k] for k in ("comment", "actor", "created_at")} if meta else {})}
 
     @app.post(CFG + "/validate")
@@ -600,11 +656,30 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             return {"valid": False, "problems": e.problems}
         return {"valid": True, "config": new.to_dict(), "changes": config_diff(store.effective_config().to_dict(), new.to_dict())}
 
+    def kf_operator_keys_check(raw) -> None:
+        """The Knowledge Fabric customer is bound by the operator: a configuration may repeat the binding but not name another customer."""
+        kf = (raw or {}).get("knowledge_fabric") if isinstance(raw, dict) else None
+        if not isinstance(kf, dict):
+            return
+        b = store.kf_binding()
+        for key, bound in (("customer_id", b["customer_id"]), ("kf_tenant_id", b["kf_tenant_id"])):
+            if kf.get(key) not in (None, "", bound):
+                raise HTTPException(422, {"message": "invalid configuration", "problems": [
+                    f"knowledge_fabric.{key} is bound by the operator (python -m tia.tenants kf-bind) and cannot be changed here"]})
+
     @app.put(CFG)
     def put_tenant_config(body: ConfigIn, x_tia_actor: Optional[str] = Header(None)):
         """Save a new version (a no-op when identical to the current one). Invalid configurations are refused with every problem listed."""
+        kf_operator_keys_check(body.config)
+        from .kfsettings import canonical as kf_canon
+        new_kf = (body.config or {}).get("knowledge_fabric") if isinstance(body.config, dict) else None
+        if not all_readable() and kf_canon(new_kf if isinstance(new_kf, dict) else {}) != kf_canon(store.effective_config().knowledge_fabric):
+            raise HTTPException(403, "the knowledge_fabric setting covers every repository of the tenant: only a principal who may read all of "
+                                     "them can change it")
         try:
-            r = store.put_config(body.config, body.comment, actor_of(x_tia_actor))
+            r = store.put_config(body.config, body.comment, actor_of(x_tia_actor), expected_version=body.expected_version)
+        except ConfigConflict as e:
+            raise HTTPException(409, {"message": str(e), "version": e.version})
         except ConfigError as e:
             raise HTTPException(422, {"message": "invalid configuration", "problems": e.problems})
         if r["created"]:
@@ -623,7 +698,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         v = store.get_config_version(n)
         if not v:
             raise HTTPException(404, "unknown configuration version")
-        return v
+        return {**v, "config": kf_config_view(v["config"])}
 
     @app.get(CFG + "/diff")
     def tenant_config_diff(from_version: int, to_version: int):
@@ -635,7 +710,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             if not v:
                 raise HTTPException(404, f"unknown configuration version {n}")
             return v["config"]
-        return {"from": from_version, "to": to_version, "changes": config_diff(settings(from_version), settings(to_version))}
+        return {"from": from_version, "to": to_version, "changes": kf_diff_view(config_diff(settings(from_version), settings(to_version)))}
 
     @app.post(CFG + "/versions/{n}/restore")
     def tenant_config_restore(n: int, x_tia_actor: Optional[str] = Header(None)):
@@ -664,17 +739,100 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
                 "auth": "required" if auth.required else "none (development mode)"}
 
     # ---- repositories -------------------------------------------------------------------------------------
+    def kf_scope_checked(scope_in: list, nature: str) -> tuple[list, bool]:
+        """A repository's ingestion scope, validated (shape, Knowledge Fabric ids) and checked against the bound customer's configured
+        domains and product lines when Knowledge Fabric can be reached. -> (scope, verified). Raises HTTPException 422."""
+        from .kfsettings import scope_entries
+        problems: list = []
+        scope = scope_entries([x.model_dump(exclude_none=True) for x in scope_in], problems)
+        if problems:
+            raise HTTPException(422, {"message": "invalid Knowledge Fabric scope", "problems": problems})
+        if not scope:
+            return [], False
+        opts = kf_scope_options_now(quiet=True)
+        if opts is None:
+            return scope, False                                  # checked by every bridge run (gap scope_not_found)
+        from . import kfcontext
+        bad = kfcontext.check(scope, opts)
+        if bad:
+            raise HTTPException(422, {"message": "invalid Knowledge Fabric scope", "problems": bad})
+        names = {p["id"]: p["name"] for d in opts["domains"] for p in d["product_lines"]}
+        return [{**e, "product_line": names.get(e["product_line_id"], e["product_line"])} for e in scope], True
+
+    def kf_scope_options_now(quiet: bool = False) -> Optional[dict]:
+        """The bound customer's configured domains and product lines: Knowledge Fabric's ingestion context, else its Neo4j business tree."""
+        from . import kfcontext
+        b = store.kf_binding()
+        if b["state"] != "confirmed":
+            if quiet:
+                return None
+            raise HTTPException(409, "this organisation is not bound to a Knowledge Fabric customer: ask the operator to bind it")
+        cfg = kfcontext.config_from_env()
+        if cfg:
+            try:
+                return kfcontext.fetch(cfg, b["customer_id"])
+            except kfcontext.KfContextError as e:
+                if not quiet and neo4jgraph.config_from_env() is None:
+                    raise HTTPException(503, safe_reason(e))
+        if neo4jgraph.config_from_env() is None:
+            if quiet:
+                return None
+            raise HTTPException(503, "neither Knowledge Fabric's ingestion service (TIA_KF_INGESTION_URL) nor its Neo4j (NEO4J_URI) is configured")
+        try:
+            drv, database = kf_driver()
+        except HTTPException:
+            if quiet:
+                return None
+            raise
+        try:
+            return kfcontext.from_catalog(neo4jgraph.kf_catalog(drv, b["customer_id"], b["kf_tenant_id"], database), b["customer_id"])
+        finally:
+            drv.close()
+
     @app.post("/api/v1/repositories")
-    def add_repo(body: RepoIn):
+    def add_repo(body: RepoIn, x_tia_actor: Optional[str] = Header(None)):
         room()
         within_plan("repositories")
+        s = kf_settings(store)
+        if s["enabled"] and s["customer_id"] and s["scope_required_at_registration"] and not body.kf_scope:
+            raise HTTPException(422, "select the Knowledge Fabric domain and product line this repository serves (kf_scope, from "
+                                     "GET /api/v1/kf/scope-options): this organisation requires it at registration")
+        scope, verified = kf_scope_checked(body.kf_scope or [], body.kf_nature) if body.kf_scope else ([], False)
         tok = body.token
         if tok is None and body.url and tokens.uses_app and github_full_name(body.url):
             tok = github_token(body.url)                      # a GitHub repository: clone with an installation token
         r = wrap(svc.register, body.url, body.path, body.name, tok, body.branch).public()
+        if scope:
+            store.kf_set_repo_scope(r["name"], scope, body.kf_nature, verified, actor_of(x_tia_actor))
         refresh_landscape(svc, store)
         gate.invalidate()
-        return public_if_visible(r)
+        out = public_if_visible(r)
+        return {**out, **({"kf_scope": scope, "kf_nature": body.kf_nature, "kf_scope_verified": verified} if scope else {})}
+
+    @app.get("/api/v1/kf/scope-options")
+    def kf_scope_options_view():
+        """The Knowledge Fabric domains and product lines a repository can be scanned under: exactly what Knowledge Fabric's Ingestion
+        Studio offers for this organisation's customer (its ingestion-context endpoint), or the customer's business tree in Neo4j."""
+        return kf_scope_options_now()
+
+    @app.get("/api/v1/kf/repository-scopes")
+    def kf_repository_scopes_view():
+        """Every readable repository's Knowledge Fabric ingestion scope (or none: such a repository is not linked)."""
+        scopes = store.kf_repo_scopes()
+        ok = readable_set()
+        return {"repositories": [{"repo": r.name, **(scopes.get(r.name) or {"scope": [], "nature": None, "verified": False})}
+                                 for r in sorted(svc.list(), key=lambda x: x.name) if ok is None or r.name in ok]}
+
+    @app.put("/api/v1/repositories/{name}/kf-scope")
+    def put_repo_scope(name: str, body: RepoScopeIn, x_tia_actor: Optional[str] = Header(None)):
+        """Select the Knowledge Fabric domain(s) and product line(s) the repository serves, as Knowledge Fabric ingestion does: its code is
+        linked only inside them on the next bridge run (an empty list: none, and it is not linked). Audited."""
+        if name not in {r.name for r in svc.list()} or not visible(name):
+            raise HTTPException(404, f"repository '{name}' is not registered")
+        scope, verified = kf_scope_checked(body.kf_scope, body.kf_nature)
+        out = store.kf_set_repo_scope(name, scope, body.kf_nature, verified, actor_of(x_tia_actor))
+        kf_trigger("repository scope changed")
+        return out
 
     @app.get("/api/v1/repositories")
     def list_repos():
@@ -1060,7 +1218,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         try:
             return neo4jgraph.connect(cfg4j), cfg4j["database"]
         except (neo4jgraph.Neo4jUnavailable, AirGapError) as e:
-            raise HTTPException(503, str(e))
+            raise HTTPException(503, safe_reason(e))
 
     def require_all_repos(what: str):
         allowed = readable(current_principal.get())
@@ -1083,13 +1241,21 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
 
     @app.get("/api/v1/kf/customers")
     def kf_customers():
-        """Knowledge Fabric's customers (its CustomerRoot nodes) with their tenant id, industry and domains: pick the one this TIA tenant maps to
-        and save it as knowledge_fabric.customer_id."""
+        """The Knowledge Fabric customer the operator bound this tenant to (python -m tia.tenants kf-bind), with its tenant id, industry and
+        domains as Knowledge Fabric holds them. Other customers in the shared database are never listed."""
+        b = store.kf_binding()
+        if b["state"] != "confirmed":
+            return {"customers": [], "binding": b["state"],
+                    "message": "this organisation is not bound to a Knowledge Fabric customer yet: ask the operator to bind it"
+                               + (" (a binding was copied from the configuration and waits for confirmation)" if b["state"] == "unconfirmed" else "")}
         drv, database = kf_driver()
         try:
-            return {"customers": neo4jgraph.kf_customers(drv, database)}
+            rows = [c for c in neo4jgraph.kf_customers(drv, database) if c["customer_id"] == b["customer_id"]
+                    and (not b["kf_tenant_id"] or c.get("tenant_id") == b["kf_tenant_id"])]
         finally:
             drv.close()
+        return {"customers": rows, "binding": "confirmed", "bound_customer_id": b["customer_id"], "bound_kf_tenant_id": b["kf_tenant_id"],
+                **({} if rows else {"message": "the bound customer does not exist in Knowledge Fabric (no CustomerRoot node): check the binding"})}
 
     @app.post("/api/v1/kf/relink")
     def kf_relink(async_: bool = Query(False, alias="async")):
@@ -1104,23 +1270,31 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         drv, database = kf_driver()
         try:
             out = kf_bridge_run(store, svc, drv, database, reason="manual")
+        except KfBridgeBusy as e:
+            raise HTTPException(409, f"{e}: follow it on GET /api/v1/kf/status, or use ?async=true to queue a run after it")
         except KfBridgeError as e:
-            store.audit("kf_bridge_failed", reason=str(e)[:300])
+            store.audit("kf_bridge_failed", reason=safe_reason(e))
             raise HTTPException(409, str(e))
+        except Exception as e:
+            store.audit("kf_bridge_failed", reason=safe_reason(e))
+            raise HTTPException(502, f"the bridge run failed: {safe_reason(e)}")
         finally:
             drv.close()
         kf_next_poll(jobs, store)
         return {k: v for k, v in out.items() if k != "links"} | {"links": out["links"][:500]}
 
     @app.get("/api/v1/kf/links")
-    def kf_links_now(limit: int = 500):
-        """The links of the latest bridge run (service -> System, test case -> TestCase), with their evidence."""
+    def kf_links_now(limit: int = 500, offset: int = 0):
+        """The links of the latest bridge run (service -> System, test case -> TestCase, screen -> Form, entity -> Data entity, rule -> Rule,
+        service -> product), with their evidence: every link, a page at a time (limit up to 5,000; offset)."""
         require_all_repos("The Knowledge Fabric bridge")
         last = kf_last_run(store)
         if not last:
             raise HTTPException(404, "the Knowledge Fabric bridge has not run for this tenant")
+        links, total = kf_run_links(store, last, None, limit=min(max(limit, 1), 5000), offset=max(offset, 0))
         return {"at": last["at"], "customer_id": last["customer_id"], "domains": last["domains"], "summary": last["summary"],
-                "links_total": last["links_total"], "links": last["links"][: min(max(limit, 1), 5000)]}
+                "links_total": max(total, last.get("links_total") or 0), "offset": max(offset, 0),
+                "links": [{k: v for k, v in ln.items() if k != "repo"} for ln in links]}
 
     @app.get("/api/v1/kf/gaps")
     def kf_gaps(suggest: bool = False):
@@ -1156,6 +1330,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         return allowed is None or {r.name for r in svc.list()} <= set(allowed)
 
     def readable_set() -> Optional[set]:
+        """None = no restriction (development mode, a system principal, a token scoped '*'); otherwise the readable repository names."""
         allowed = readable(current_principal.get())
         return None if allowed is None else set(allowed)
 
@@ -1171,6 +1346,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         """Change part of the knowledge_fabric setting (turn on, customer, domains, options) and add or remove single aliases, as a new
         configuration version with your comment. expected_version protects against two people editing at once (409 with the current
         version). The bridge relinks when auto_relink is on."""
+        require_all_repos("The knowledge_fabric setting")       # aliases and places of every repository (hardening plan 1.4)
         actor = actor_of(x_tia_actor)
         try:
             out = kf_settings_patch(store, body.set, [a.model_dump(by_alias=True) for a in body.add_aliases],
@@ -1189,7 +1365,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         last = kf_last_run(store)
         if not last:
             raise HTTPException(404, "the Knowledge Fabric bridge has not run for this tenant")
-        return kf_overlay(last, readable_set())
+        return kf_overlay(store, last, readable_set())
 
     @app.get("/api/v1/kf/node")
     def kf_node_view(id: str = Query(..., min_length=1, max_length=1000)):
@@ -1327,7 +1503,10 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         kf["repository_products"], kf["service_products"] = rp, sp
         actor = actor_of(x_tia_actor)
         try:
-            r = store.put_config(raw, body.comment or f"product mapping of {repository}", actor)
+            r = store.put_config(raw, body.comment or f"product mapping of {repository}", actor,
+                                 expected_version=body.expected_version if body.expected_version is not None else (cfg.version or 0))
+        except ConfigConflict as e:
+            raise HTTPException(409, {"message": str(e), "version": e.version})
         except ConfigError as e:
             raise HTTPException(422, {"message": "invalid product mapping", "problems": e.problems})
         if r["created"]:
@@ -1340,8 +1519,12 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
 
     # ---- review of uncertain links (docs/KF-BRIDGE.md section 12) ----------------------------------------------------------------------
     def review_visible(row: dict) -> bool:
+        """An item of a repository the caller can read; an item that names no repository (an issue key, a decision whose node is gone)
+        only for a caller who can read every repository (hardening plan 1.4)."""
         allowed = readable(current_principal.get())
-        return allowed is None or not row.get("repo") or row["repo"] in allowed
+        if allowed is None:
+            return True
+        return (row["repo"] in allowed) if row.get("repo") else all_readable()
 
     @app.get("/api/v1/kf/reviews")
     def kf_reviews_view(status: str = "open", kind: Optional[str] = None, domain: Optional[str] = None, product_line: Optional[str] = None,
@@ -1354,7 +1537,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             raise HTTPException(400, f"kind must be one of: {', '.join(kfreview.KINDS)}")
         allowed = readable(current_principal.get())
         return kf_reviews(store, status, kind, domain, product_line, repo, set(allowed) if allowed is not None else None,
-                          min(max(limit, 1), 500), max(offset, 0))
+                          min(max(limit, 1), 500), max(offset, 0), unscoped_ok=allowed is None or all_readable())
 
     @app.get("/api/v1/kf/reviews/{item_id}")
     def kf_review_view(item_id: str):
@@ -1362,7 +1545,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         row = kf_review_get(store, item_id)
         if row is None or not review_visible(row):
             raise HTTPException(404, "no such review item")
-        return row
+        return kf_item_for(row, readable_set())
 
     @app.get("/api/v1/kf/reviews/{item_id}/history")
     def kf_review_history_view(item_id: str):
@@ -1460,9 +1643,16 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             raise HTTPException(422, "registry links need registry_label and registry_key: TIA does not guess the Knowledge Fabric schema")
         if bool(body.testcase_label) != bool(body.testcase_key):
             raise HTTPException(422, "testcase_label and testcase_key go together")
-        if not body.kf_customer_id and ({body.registry_label, body.testcase_label} & KF_LABELS):
-            raise HTTPException(422, "Knowledge Fabric's graph holds several customers: give kf_customer_id to link within one "
-                                     "(the bridge, POST /api/v1/kf/relink, does this for you)")
+        b = store.kf_binding()
+        if b["state"] != "confirmed":
+            raise HTTPException(409, "this organisation is not bound to a Knowledge Fabric customer: ask the operator to bind it "
+                                     "(python -m tia.tenants kf-bind)")
+        if body.kf_customer_id and body.kf_customer_id != b["customer_id"]:
+            raise HTTPException(403, "links can only be made to the Knowledge Fabric customer this organisation is bound to")
+        for lab in (body.registry_label, body.testcase_label):
+            if lab and lab not in neo4jgraph.KF_LINK_LABELS:
+                raise HTTPException(422, f"{lab!r} is not a Knowledge Fabric content label TIA may read or link to")
+        cust, kft = b["customer_id"], b["kf_tenant_id"]
         ex = landscape()
         if not ex:
             raise HTTPException(409, "no repositories are registered: nothing to link")
@@ -1478,20 +1668,20 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
                     if body.registry_from_neo4j is not None:
                         q = body.registry_from_neo4j
                         rows = neo4jgraph.registry_from_neo4j(drv, body.registry_label, body.registry_key, q.path, q.method, q.service,
-                                                              cfg4j["database"])
+                                                              cfg4j["database"], customer_id=cust, kf_tenant_id=kft)
                     matched = registry_match(reg, ex, rows)
                     out["registry"] = {"summary": matched["summary"], "rows": matched["rows"], "unregistered": matched["unregistered"],
                                        "links": neo4jgraph.link_registry(drv, store.tenant_id, matched, body.registry_label, body.registry_key,
-                                                                         body.rel, not body.confirmed_only, cfg4j["database"], body.kf_customer_id)}
+                                                                         body.rel, not body.confirmed_only, cfg4j["database"], cust)}
                 if body.testcase_label:
                     out["test_case_links"] = neo4jgraph.link_test_cases(drv, store.tenant_id, body.testcase_label, body.testcase_key,
-                                                                        database=cfg4j["database"], customer_id=body.kf_customer_id)
+                                                                        database=cfg4j["database"], customer_id=cust)
             finally:
                 drv.close()
         except ValueError as e:
             raise HTTPException(422, str(e))
         except (neo4jgraph.Neo4jUnavailable, AirGapError) as e:
-            raise HTTPException(503, str(e))
+            raise HTTPException(503, safe_reason(e))
         store.audit("kf_links_written", graph=gid, registry=(out.get("registry") or {}).get("links", {}).get("linked"),
                     test_cases=(out.get("test_case_links") or {}).get("linked"))
         return out
@@ -2333,9 +2523,10 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         lookup: dict = {}
 
         def graph_side():
-            if "g" not in lookup:
-                ex = landscape()
-                lookup["ex"], lookup["g"] = ex, current_graph(ex)[0] if ex else None
+            if "g" not in lookup:                          # a read: the graph is built or read from cache, but the head never moves
+                ex = landscape()                           # here, so no mirror sync and no relink start from a question (plan 4.6)
+                cfg = store.effective_config()
+                lookup["ex"], lookup["g"] = ex, get_or_build(store, ex, tuple(cfg.strip_prefixes), cfg.test_naming)[0] if ex else None
             return lookup["ex"], lookup["g"]
 
         def add_analysis(a: dict, anchor: dict) -> None:
@@ -2355,7 +2546,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
                     if rep["change"]["repository"] in names:
                         add_analysis(rep, anchor)
                         hit = True
-            elif a.type == "pull_request" and v.isdigit():
+            elif a.type == "pull_request" and re.fullmatch(r"[0-9]{1,9}", v):
                 for r in repos[:200]:
                     for rep in store.find_analyses(r, int(v), None, 3):
                         add_analysis(rep, anchor)
@@ -2397,24 +2588,33 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
 
     # ---- Knowledge Fabric's review screen calls back (docs/KF-BRIDGE.md section 12, phase 2) ------------------------------------------------
     @app.post("/api/v1/webhooks/kf-review")
-    async def kf_review_webhook(request: Request, x_kf_signature: Optional[str] = Header(None)):
-        """A decision made on a TIA item in Knowledge Fabric's review screen. Authenticated by an HMAC-SHA256 signature of the body
-        (X-KF-Signature: sha256=..., secret TIA_KF_REVIEW_WEBHOOK_SECRET); the item's batch names the TIA tenant, whose knowledge_fabric
-        customer must match. The first decision recorded in TIA wins: a later one answers 409."""
-        secret = kfinbox.webhook_secret()
-        if not secret:
+    async def kf_review_webhook(request: Request, x_kf_signature: Optional[str] = Header(None),
+                                x_kf_timestamp: Optional[str] = Header(None)):
+        """A decision made on a TIA item in Knowledge Fabric's review screen (docs/plans/KF-PRODUCTION-HARDENING-PLAN.md 1.3). Signed with
+        the TENANT's own secret (python -m tia.kfadmin review-secret) over "<X-KF-Timestamp>." + body; a timestamp more than 5 minutes
+        off is refused, and an event_id is applied once. Only an item TIA sent to Knowledge Fabric (same review id), of the customer this
+        tenant is bound to, can be decided. The first decision recorded in TIA wins: a later one answers 409."""
+        master = kfinbox.webhook_secret()
+        if not master:
             raise HTTPException(503, "Knowledge Fabric's review callbacks are not configured (TIA_KF_REVIEW_WEBHOOK_SECRET)")
         try:
             raw = await authapi.read_capped(request, 1024 * 1024)
         except authapi.AuthError:
             raise HTTPException(413, "payload too large")
-        if not kfinbox.verify(secret, raw, x_kf_signature):
-            raise HTTPException(401, "invalid signature")
         try:
             ev = kfinbox.parse_callback(raw)
-        except ValueError as e:
-            raise HTTPException(400, str(e))
-        authapi.current_tenant.set(kfinbox.scope_of(ev["batch"])[0])
+        except ValueError:
+            raise HTTPException(401, "invalid signature")         # nothing about an unauthenticated body is reported back
+        target = kfinbox.scope_of(ev["batch"])[0]
+        secrets_ok = [kfinbox.tenant_secret(master, target)] + ([master] if kfinbox.shared_secret_allowed() else [])
+        if not any(kfinbox.verify(s, raw, x_kf_signature, x_kf_timestamp) for s in secrets_ok):
+            raise HTTPException(401, "invalid signature")
+        authapi.current_tenant.set(target)
+        try:                                                      # the same lifecycle checks as any request of this tenant
+            await run_in_threadpool(gate.check_active)
+            await run_in_threadpool(lambda: ctx_for(tid()).plan.check_region())
+        except (GateError, PlanError) as e:
+            return JSONResponse({"detail": e.detail, "code": e.code}, status_code=e.status_code, headers={"X-TIA-Code": e.code})
         try:
             out = await run_in_threadpool(kf_inbox_receive, store, ev)
         except LookupError:
@@ -2423,7 +2623,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             raise HTTPException(409, str(e))
         except kfreview.ReviewError as e:
             raise HTTPException(400, str(e))
-        if out["status"] == "decided":
+        if out.get("status") == "decided" and not out.get("already_applied"):
             await run_in_threadpool(kf_trigger, "review decision in Knowledge Fabric")
         return out
 
@@ -2621,6 +2821,10 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         pl = (j or {}).get("payload") or {}
         if j and not job_visible(j, pl):
             raise HTTPException(404, "unknown job")
+        p = current_principal.get()
+        if j and j["kind"] in KF_JOB_KINDS and p is not None and p.kind != "system" and not rbac.allows(p.roles, "repo_write"):
+            raise HTTPException(403, "cancelling a Knowledge Fabric bridge job needs the engineer role (the poll chain is re-created "
+                                     "automatically within 10 minutes)")
         r = jobs.cancel(tid(), job_id)
         if not r:
             raise HTTPException(409, "job is not queued or running")

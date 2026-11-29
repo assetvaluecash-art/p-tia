@@ -93,6 +93,7 @@
       <div><label>Access token (PAT) - needed for private repos; not stored</label><input id="token" type="password" autocomplete="off"></div>
       <div><label>Name (optional)</label><input id="name"></div>
       <div><label>Branch (optional)</label><input id="branch" placeholder="default branch"></div>
+      <div id="kfscopewrap" class="hidden"><label for="kfscopesel">Knowledge Fabric domain &rsaquo; product line</label><select id="kfscopesel"><option value="">none yet (not linked)</option></select></div>
     </div>
     <p><button id="add">Ingest</button> <span id="addmsg"></span></p>
   </div>
@@ -483,10 +484,17 @@ const can = p => PERMS === null || PERMS.includes(p);
 async function api(path, opts) {
   const r = await tfetch(path, opts && {method: opts.method, headers: {"Content-Type":"application/json"}, body: opts.body && JSON.stringify(opts.body)});
   const t = await r.text(); let j; try { j = JSON.parse(t) } catch { j = t }
-  if (!r.ok) throw new Error((j && j.detail) || t || r.statusText);
+  if (!r.ok) throw new Error(detailText(j && j.detail) || (typeof j === "string" ? j : "") || r.statusText);
   return j;
 }
 function busy(btn, on) { btn.disabled = on; btn.classList.toggle("busy", on); }
+// a server answer's detail as text: a sentence, {message, problems}, or a list of validation errors
+function detailText(d) {
+  if (d == null) return "";
+  if (typeof d === "string") return d;
+  if (Array.isArray(d)) return d.map(x => (x && (x.msg || x.message)) ? `${(x.loc || []).slice(1).join(".")}: ${x.msg || x.message}` : String(x)).join("; ");
+  return [d.message, (d.problems || []).join("; ")].filter(Boolean).join(": ") || JSON.stringify(d);
+}
 // ---- configuration (own fetch: a refusal carries a list of problems, not a message)
 async function cfgCall(path, method, body) {
   const r = await tfetch(path, method ? {method, headers: {"Content-Type":"application/json", "X-TIA-Actor":"ui"}, body: JSON.stringify(body)} : undefined);
@@ -657,6 +665,7 @@ $("kfpout").addEventListener("click", async ev => {
   try {
     const out = await api(`/api/v1/kf/products/${encodeURIComponent(repo)}`, {method: "PUT", body: {places, expected_version: KFVER}});
     $("kfpmsg").textContent = out.created ? `Saved as configuration version ${out.version}; the bridge relinks.` : "No change.";
+    kfStatus();
     kfProducts(); kfProductFilter();
   } catch (e) { $("kfpmsg").textContent = String(e.message || e); busy(b, false); }
 });
@@ -664,7 +673,7 @@ $("kfpout").addEventListener("click", async ev => {
 // ---- Knowledge Fabric section: status strip, tabs, setup, links, gaps, decisions, ontology, graph overlay (docs/plans/KF-UI-PLAN.md) ----
 // Knowledge Fabric names come from customer documents: every value goes through esc(), in text and in attributes.
 const KF = {status: null, tab: "status", loaded: {}, links: null, items: {}, page: 0, job: null, overlay: null, names: null, customers: []};
-const KFSTATE = {off: "Off", never_run: "Never run", running: "Running", failed: "Failed", connected: "Connected"};
+const KFSTATE = {off: "Off", never_run: "Never run", running: "Running", failed: "Failed", connected: "Connected", unbound: "Not bound"};
 const KFEV = {source_confirmed: "source-confirmed", contract_confirmed: "contract-confirmed", inferred: "inferred: please confirm"};
 const KFLABEL = {System: "Business system", TestCase: "Test case", FormCapture: "Form", DataEntity: "Data entity", Rule: "Business rule",
   ProductLine: "Product line", Function: "Function", SubFunction: "Sub-function"};
@@ -684,7 +693,7 @@ function kfDetail(r) {
   if (r.status === 503) return "Neo4j is not configured on the TIA server. Set NEO4J_URI, NEO4J_USER and NEO4J_PASSWORD on the API and the worker (Knowledge Fabric's database); see ADMIN-GUIDE section 18e.";
   if (r.status === 403 && typeof d === "string" && /every repository|all of them/.test(d)) return "This view covers every repository of the tenant; your access is limited to some of them.";
   if (d == null) return `The server answered ${r.status}. Try again.`;
-  return typeof d === "string" ? d : (d.message || "") + (d.problems ? ": " + d.problems.join("; ") : "");
+  return detailText(d);
 }
 function kfErr(e) {
   const m = String((e && e.message) || e);
@@ -696,7 +705,8 @@ function kfOffMsg() {
   return `<p class="banner">The Knowledge Fabric bridge is off. ${can("config_write") ? '<button class="sec" type="button" data-kfa="goto" data-to="connect">Connect</button>' : "Ask a release manager or administrator to connect it."}</p>`;
 }
 function kfCsv(rows, cols, name) {
-  const q = v => { const s = String(v ?? ""); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const q = v => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;           // never a formula in a spreadsheet
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const text = [cols.map(c => q(c[0])).join(",")].concat(rows.map(r => cols.map(c => q(c[1](r))).join(","))).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type: "text/csv"})); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -725,8 +735,10 @@ async function kfStatus() {
   $("kft-review").textContent = s.to_review.total ? `Review (${s.to_review.total})` : "Review";
   $("gkfwrap").classList.toggle("hidden", !s.last_run);
   if (s.last_run && !KF.prodLoaded) { KF.prodLoaded = true; kfProductFilter(); }
+  if (s.binding === "confirmed" && !KF.scopeLoaded) { KF.scopeLoaded = true; kfScopeChoices(); }
   if (KF.tab === "status") kfStatusTab();
-  if (running && s.job) kfFollowJob(s.job.id);
+  if (running && s.job && KF.noFollow !== s.job.id) kfFollowJob(s.job.id);
+  KFVER = s.config_version;                         // the version this page edits next (no false "someone else saved")
   return s;
 }
 function kfStatusTab() {
@@ -774,10 +786,11 @@ async function kfFollowJob(id) {
   let last = null;
   while (KF.job === id && Date.now() - t0 < 300000) {
     await new Promise(r => setTimeout(r, 3000));
-    try { last = await api("/api/v1/jobs/" + encodeURIComponent(id)); } catch (e) { last = null; break; }
+    try { last = await api("/api/v1/jobs/" + encodeURIComponent(id)); } catch (e) { last = null; KF.noFollow = id; break; }
     if (!["queued", "running"].includes(last.status)) break;
   }
   if (KF.job !== id) return;
+  if (last && ["queued", "running"].includes(last.status)) KF.noFollow = id;      // stopped after 5 minutes: not restarted for this job
   KF.job = null; KF.overlay = null; KF.names = null;
   await kfStatus();
   if (last && last.status === "failed" && $("kfsmsg")) msg("kfsmsg", "The bridge job failed: " + (last.error || "see the Status tab"), "err");
@@ -913,14 +926,14 @@ async function kfSaveSettings(btn) {
 async function kfTurnOff(btn) {
   if (!confirm("Turn the Knowledge Fabric bridge off? Analyses will stop showing business impact.")) return;
   busy(btn, true);
-  if ($("kfoffrm").checked) {
-    const d = await kfCall("/api/v1/kf/links", "DELETE");
-    if (!d.ok && !confirm("TIA could not remove its links from Knowledge Fabric's graph: " + kfDetail(d) + "\n\nTurn the bridge off anyway?")) { busy(btn, false); return; }
-    if (d.ok) msg("kfcmsg", `Removed ${d.j.removed} link(s) from Knowledge Fabric's graph.`, "ok");
-  }
+  await kfStatus();                                 // the current version, so the change is not refused for a stale one
   const r = await kfCall("/api/v1/kf/settings", "PATCH", {set: {enabled: false}, expected_version: KF.status.config_version, comment: "turn the Knowledge Fabric bridge off"});
+  if (!r.ok) { busy(btn, false); msg("kfcmsg", kfDetail(r), "err"); return; }
+  if ($("kfoffrm").checked) {                       // only once the bridge is off: its links can no longer be written back
+    const d = await kfCall("/api/v1/kf/links", "DELETE");
+    msg("kfcmsg", d.ok ? `Turned off; removed ${d.j.removed} link(s) from Knowledge Fabric's graph.` : "Turned off, but TIA could not remove its links from Knowledge Fabric's graph: " + kfDetail(d), d.ok ? "ok" : "err");
+  }
   busy(btn, false);
-  if (!r.ok) { msg("kfcmsg", kfDetail(r), "err"); return; }
   await kfStatus(); KF.loaded = {}; kfOpen("connect");
 }
 // -- aliases: one entry added or removed at a time, with the version the page loaded (409 when someone saved in between)
@@ -1230,6 +1243,14 @@ async function kfOverlay(on) {
   msg("ginfo", ($("ginfo").textContent.split("  |  Knowledge Fabric")[0]) + `  |  Knowledge Fabric: ${nl ? `${KF.overlay.links.filter(l => by[l.tia_id]).length} link(s) on ${nl} node(s) shown` : "no node in this view has a link (services link at every level; entities and tables at Functions level)"}`);
 }
 $("gkf").onchange = () => kfOverlay($("gkf").checked);
+// the domains and product lines Knowledge Fabric's Ingestion Studio offers this organisation, for registering a repository under one
+async function kfScopeChoices() {
+  let o;
+  try { o = await api("/api/v1/kf/scope-options"); } catch { return; }
+  $("kfscopesel").innerHTML = '<option value="">none yet (not linked)</option>' + o.domains.flatMap(d => d.product_lines.map(p =>
+    `<option value="${esc(JSON.stringify({domain: d.id, product_line_id: p.id}))}">${esc(d.name)} &rsaquo; ${esc(p.name)}</option>`)).join("");
+  $("kfscopewrap").classList.toggle("hidden", !o.domains.length);
+}
 // the graph narrowed to the repositories of one product (their mapped place, or the place inherited through a linked system)
 let KFPROD = {};
 async function kfProductFilter() {
@@ -1314,7 +1335,8 @@ async function delRepo(n) { if (confirm("Remove "+n+"?")) { await api(`/api/v1/r
 
 $("add").onclick = async () => {
   busy($("add"), true); msg("addmsg", "Cloning...");
-  try { const r = await api("/api/v1/repositories", {method:"POST", body:{url:$("url").value.trim(), token:$("token").value||null, name:$("name").value||null, branch:$("branch").value||null}});
+  const sc = $("kfscopesel").value ? JSON.parse($("kfscopesel").value) : null;
+  try { const r = await api("/api/v1/repositories", {method:"POST", body:{url:$("url").value.trim(), token:$("token").value||null, name:$("name").value||null, branch:$("branch").value||null, ...(sc ? {kf_scope: [sc]} : {})}});
         msg("addmsg", `Ingested ${r.name} (${r.branches.length} branches)`, "ok"); $("url").value=""; await loadRepos(); }
   catch(e) { msg("addmsg", e.message, "err") } busy($("add"), false);
 };

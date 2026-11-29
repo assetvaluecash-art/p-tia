@@ -228,7 +228,7 @@ Request body:
 
 ### `POST /api/v1/graph/kf-links`
 
-**Needs:** `repo_write` (`engineer`, `release_manager`, `administrator`).  Mirror the landscape into Neo4j, then link it to Knowledge Fabric's document-derived nodes: API registry rows to the endpoints they describe (confirmed and inferred links, each with its status and the registry row), and Knowledge Fabric test cases to TIA's written test cases with the same id. Labels and key properties are the caller's: TIA does not guess Knowledge Fabric's schema.
+**Needs:** `config_write` (`release_manager`, `administrator`).  Mirror the landscape into Neo4j, then link it to Knowledge Fabric's document-derived nodes: API registry rows to the endpoints they describe (confirmed and inferred links, each with its status and the registry row), and Knowledge Fabric test cases to TIA's written test cases with the same id. Labels and key properties are the caller's: TIA does not guess Knowledge Fabric's schema.
 
 Request body:
 
@@ -242,7 +242,7 @@ Request body:
 | `confirmed_only` | boolean | no |  |
 | `testcase_label` | string (optional) | no | label of Knowledge Fabric's test-case nodes |
 | `testcase_key` | string (optional) | no | property holding the test case id |
-| `kf_customer_id` | string (optional) | no | Knowledge Fabric customer to link within (required for its real labels: its graph holds several customers) |
+| `kf_customer_id` | string (optional) | no | optional: must equal the Knowledge Fabric customer this organisation is bound to (links are always made within the bound customer) |
 
 ### `POST /api/v1/graph/neo4j-sync`
 
@@ -711,7 +711,7 @@ Request body:
 
 ### `GET /api/v1/kf/customers`
 
-**Needs:** `config_write` (`release_manager`, `administrator`).  Knowledge Fabric's customers (its CustomerRoot nodes) with their tenant id, industry and domains: pick the one this TIA tenant maps to and save it as knowledge_fabric.customer_id.
+**Needs:** `config_write` (`release_manager`, `administrator`).  The Knowledge Fabric customer the operator bound this tenant to (python -m tia.tenants kf-bind), with its tenant id, industry and domains as Knowledge Fabric holds them. Other customers in the shared database are never listed.
 
 ### `GET /api/v1/kf/decisions`
 
@@ -736,11 +736,12 @@ Request body:
 
 ### `GET /api/v1/kf/links`
 
-**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  The links of the latest bridge run (service -> System, test case -> TestCase), with their evidence.
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  The links of the latest bridge run (service -> System, test case -> TestCase, screen -> Form, entity -> Data entity, rule -> Rule, service -> product), with their evidence: every link, a page at a time (limit up to 5,000; offset).
 
 | Parameter | In | Type | Required |
 |---|---|---|---|
 | `limit` | query | integer | no |
+| `offset` | query | integer | no |
 
 ### `GET /api/v1/kf/node`
 
@@ -782,6 +783,10 @@ Request body:
 | Parameter | In | Type | Required |
 |---|---|---|---|
 | `async` | query | boolean | no |
+
+### `GET /api/v1/kf/repository-scopes`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  Every readable repository's Knowledge Fabric ingestion scope (or none: such a repository is not linked).
 
 ### `GET /api/v1/kf/review-measures`
 
@@ -866,6 +871,10 @@ Request body:
 |---|---|---|---|
 | `decision` | string | yes |  |
 | `comment` | string (optional) | no |  |
+
+### `GET /api/v1/kf/scope-options`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  The Knowledge Fabric domains and product lines a repository can be scanned under: exactly what Knowledge Fabric's Ingestion Studio offers for this organisation's customer (its ingestion-context endpoint), or the customer's business tree in Neo4j.
 
 ### `PATCH /api/v1/kf/settings`
 
@@ -983,6 +992,8 @@ Request body:
 | `name` | string (optional) | no |  |
 | `token` | string (optional) | no |  |
 | `branch` | string (optional) | no |  |
+| `kf_scope` | array (optional) | no | the Knowledge Fabric domain and product line(s) this repository serves (GET /api/v1/kf/scope-options) |
+| `kf_nature` | string | no |  |
 
 ### `POST /api/v1/repositories/discover`
 
@@ -1007,6 +1018,21 @@ Request body:
 | Parameter | In | Type | Required |
 |---|---|---|---|
 | `name` | path | string | yes |
+
+### `PUT /api/v1/repositories/{name}/kf-scope`
+
+**Needs:** `config_write` (`release_manager`, `administrator`).  Select the Knowledge Fabric domain(s) and product line(s) the repository serves, as Knowledge Fabric ingestion does: its code is linked only inside them on the next bridge run (an empty list: none, and it is not linked). Audited.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `name` | path | string | yes |
+
+Request body:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `kf_scope` | array of KfScopeIn | no |  |
+| `kf_nature` | string | no |  |
 
 ### `GET /api/v1/repositories/{name}/revisions`
 
@@ -1104,6 +1130,7 @@ Request body:
 |---|---|---|---|
 | `config` | object | yes |  |
 | `comment` | string (optional) | no |  |
+| `expected_version` | integer (optional) | no | the version you edited; a newer one answers 409 (nothing is saved) |
 
 ### `GET /api/v1/tenant/config/diff`
 
@@ -1124,6 +1151,7 @@ Request body:
 |---|---|---|---|
 | `config` | object | yes |  |
 | `comment` | string (optional) | no |  |
+| `expected_version` | integer (optional) | no | the version you edited; a newer one answers 409 (nothing is saved) |
 
 ### `GET /api/v1/tenant/config/versions`
 
@@ -1282,7 +1310,7 @@ Request body:
 
 ### `POST /api/v1/webhooks/kf-review`
 
-**Needs:** public.  A decision made on a TIA item in Knowledge Fabric's review screen. Authenticated by an HMAC-SHA256 signature of the body (X-KF-Signature: sha256=..., secret TIA_KF_REVIEW_WEBHOOK_SECRET); the item's batch names the TIA tenant, whose knowledge_fabric customer must match. The first decision recorded in TIA wins: a later one answers 409.
+**Needs:** public.  A decision made on a TIA item in Knowledge Fabric's review screen (docs/plans/KF-PRODUCTION-HARDENING-PLAN.md 1.3). Signed with the TENANT's own secret (python -m tia.kfadmin review-secret) over "<X-KF-Timestamp>." + body; a timestamp more than 5 minutes off is refused, and an event_id is applied once. Only an item TIA sent to Knowledge Fabric (same review id), of the customer this tenant is bound to, can be decided. The first decision recorded in TIA wins: a later one answers 409.
 
 
 ## Who am I

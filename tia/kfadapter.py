@@ -45,16 +45,16 @@ class _Strict(BaseModel):
 
 
 class QueryRequest(_Strict):
-    intent: str = INTENT
-    query: str = ""
-    domain: str = ""
+    intent: str = Field(INTENT, max_length=100)
+    query: str = Field("", max_length=4000)                 # echoed, never parsed: bounded so a request cannot be made huge (plan 4.6)
+    domain: str = Field("", max_length=200)
     top_k_semantic: int = Field(10, ge=1, le=100)
     top_k_graph: int = Field(10, ge=1, le=100)
     # additive selectors for the TIA door (document 5.1 says software_tia is additive); the question text is never parsed
-    analysis_id: Optional[str] = None
-    repository: Optional[str] = None
-    pull_request: Optional[int] = None
-    revision: Optional[str] = None
+    analysis_id: Optional[str] = Field(None, max_length=200)
+    repository: Optional[str] = Field(None, max_length=200)
+    pull_request: Optional[int] = Field(None, ge=1, le=999_999_999)
+    revision: Optional[str] = Field(None, max_length=200)
     issue_key: Optional[str] = Field(None, max_length=40, description="an issue key (PAY-4521) a change named: the newest such analysis")
     customer_id: Optional[str] = Field(None, max_length=300, description="Knowledge Fabric's customer; must be this tenant's")
     product_line: Optional[str] = Field(None, max_length=300, description="keep the business side of this product line only (name or id)")

@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture Speech</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--fg:#1c2333;--mut:#5b6478;--line:#d9dee8;--chip:#f1f4f9;--cue:#eef4ff;--cueb:#2563eb;--hi:#fff4d6;--deep:#f3f0ff;--deepb:#7c3aed;--why:#ecfdf3;--whyb:#16a34a;--lim:#fff1f0;--limb:#dc2626;--code:#eef1f6;--shadow:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.06)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0f141c;--card:#171e29;--fg:#e8ecf3;--mut:#9aa5b8;--line:#2b3546;--chip:#202a39;--cue:#162238;--cueb:#6ea0ff;--hi:#3a3216;--deep:#211a35;--deepb:#a78bfa;--why:#12271c;--whyb:#4ade80;--lim:#2d1716;--limb:#f87171;--code:#222b3a;--shadow:none}}
+:root[data-theme="dark"]{--bg:#0f141c;--card:#171e29;--fg:#e8ecf3;--mut:#9aa5b8;--line:#2b3546;--chip:#202a39;--cue:#162238;--cueb:#6ea0ff;--hi:#3a3216;--deep:#211a35;--deepb:#a78bfa;--why:#12271c;--whyb:#4ade80;--lim:#2d1716;--limb:#f87171;--code:#222b3a;--shadow:none}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{max-width:940px;margin:0 auto;padding:24px 16px 8px}
+header h1{margin:0;font-size:26px;letter-spacing:-.01em}
+header p{margin:6px 0 0;color:var(--mut)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{max-width:940px;margin:0 auto;padding:8px 16px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+nav a{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:4px 10px;font-size:13px;text-decoration:none;display:flex;gap:6px;align-items:center}
+nav a i{width:9px;height:9px;border-radius:50%;display:inline-block}
+nav a.on{border-color:var(--fg);font-weight:600}
+.tools{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tools button{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}
+.tools button[aria-pressed="true"]{border-color:var(--fg);font-weight:600}
+#clock{font-variant-numeric:tabular-nums;font-size:13px;color:var(--mut);min-width:96px;text-align:right}
+main{max-width:940px;margin:0 auto;padding:12px 16px 60px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:20px 22px;margin:16px 0;border-top:6px solid var(--c,var(--fg));scroll-margin-top:64px}
+section h2{margin:0;font-size:21px}
+.meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 14px;color:var(--mut);font-size:13px}
+.meta .t{background:var(--chip);border-radius:6px;padding:2px 8px}
+.cue{background:var(--cue);border-left:4px solid var(--cueb);border-radius:8px;padding:8px 12px;margin:12px 0;font-size:14px}
+.cue b{color:var(--cueb);letter-spacing:.04em;font-size:12px;margin-right:6px}
+.cue a{color:var(--cueb)}
+.say p{margin:0 0 12px;font-size:17px}
+.say strong{background:var(--hi);padding:0 3px;border-radius:3px}
+code{font:13.5px ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--code);padding:1px 5px;border-radius:4px}
+.blk{border-left:4px solid var(--b);background:var(--bgk);border-radius:8px;padding:10px 14px;margin:12px 0}
+.blk>b{display:block;font-size:12px;letter-spacing:.05em;color:var(--b);margin-bottom:4px}
+.blk p{margin:0 0 10px;font-size:16.5px}.blk p:last-child{margin:0}
+.deep{--b:var(--deepb);--bgk:var(--deep)}
+.why{--b:var(--whyb);--bgk:var(--why)}
+.lim{--b:var(--limb);--bgk:var(--lim)}
+.pause{color:var(--mut);font-size:13px;font-style:italic}
+.point{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.point span{background:var(--chip);border-radius:8px;padding:3px 10px;font-size:13px}
+.bridge{color:var(--mut);font-style:italic;margin:6px 0 0}
+details{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mut)}
+.qa p{margin:8px 0;font-size:15px}.qa b{display:block}
+.how{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;font-size:14px;color:var(--mut)}
+.how ul{margin:6px 0 0;padding-left:20px}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.legend span{border-left:4px solid var(--b);background:var(--bgk);padding:2px 8px;border-radius:4px;font-size:13px;color:var(--fg)}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:12px;background:var(--chip)}
+body.short .deep,body.short .why,body.short .lim{display:none}
+body.present .say p,body.present .blk p{font-size:21px;line-height:1.55}
+body.present details,body.present .how{display:none}
+body.present section:not(.cur){opacity:.35}
+@media print{nav,.how,.cue a{display:none}section{box-shadow:none;page-break-inside:avoid}body{background:#fff;color:#000}}
+@media (max-width:640px){.say p,.blk p{font-size:16px}section{padding:16px}.tools{margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Change Impact Platform: architecture speech (technical)</h1>
+  <p>Script for presenting <b>1-Architecture-Mindmaps.html</b> to architects, engineering leads and senior testers. About 24 minutes plus questions (about 9 with “Short version”).
+     One running example: a bank removes the field <code>disputed</code> from the payments API.</p>
+</header>
+<nav><div class="in" id="nav">
+  <span class="tools"><span id="clock">00:00</span><button id="timer">Start timer</button><button id="short" aria-pressed="false">Short version</button><button id="mode">Presenter mode</button></span>
+</div></nav>
+<main>
+
+<div class="how">
+  <b>How to use this page</b>
+  <ul>
+    <li>Each part has four layers. Say the plain speech first, then go as deep as the room wants:</li>
+  </ul>
+  <div class="legend"><span style="--b:var(--fg);--bgk:var(--chip)">Speech: what it does</span><span class="deep" style="--b:var(--deepb);--bgk:var(--deep)">Under the hood: how the code does it</span><span style="--b:var(--whyb);--bgk:var(--why)">Design choice: why this way</span><span style="--b:var(--limb);--bgk:var(--lim)">Honest limit: where it stops</span></div>
+  <ul>
+    <li><b>Short version</b> hides the three deep layers, which gives a 9-minute talk for a mixed or business room.</li>
+    <li><b>ON SCREEN</b> links open the matching mindmap tab in a second window. <kbd>→</kbd> / <kbd>←</kbd> move between parts. Double-click the timer to reset it.</li>
+    <li>Saying the honest limits out loud is deliberate: it is what makes an expert room trust everything else you say.</li>
+  </ul>
+</div>
+
+<!-- 0 -->
+<section id="s-overview" data-page="overview" data-title="Opening" data-min="2" data-short="1" style="--c:#1c2333">
+  <h2>Opening: the problem, and the three properties</h2>
+  <div class="meta"><span class="t">2 min</span><span>Overview tab</span></div>
+  <div class="cue"><b>ON SCREEN</b>The Overview: eight parts around one question. <a data-open="overview">Open in mindmap</a></div>
+  <div class="say">
+    <p>A bank's payments team removes one field, <code>disputed</code>, from a payment API response. It's a one-line pull request, and their tests pass. Two other teams consume that field: the statements service prints it, and a portal screen shows it. Neither team is a reviewer on the pull request. <span class="pause">(pause)</span> That is the structural problem: <strong>impact crosses repository and team boundaries, and code review doesn't</strong>.</p>
+    <p>The Change Impact Platform answers two questions for every change, before it merges: <strong>what does this affect, and what must we test?</strong> I'll walk through it as eight parts, but I want you to judge it on three properties, because they decide every design choice you'll see.</p>
+    <p><strong>One: it is deterministic.</strong> There is no language model anywhere in the decision path. The same commits, configuration and evidence give the same findings, the same severities and the same unknowns, and any old report can be reproduced.</p>
+    <p><strong>Two: it is evidence-graded.</strong> Every connection carries how it is known: proven in code, declared in a contract, observed at runtime, or inferred by a named rule. Those grades flow all the way into severity.</p>
+    <p><strong>Three: it is honest about gaps.</strong> What it can't establish becomes a listed unknown with a reason, never a silent "no impact". For an impact tool, a false "all clear" is the most dangerous output there is.</p>
+  </div>
+  <div class="blk deep"><b>UNDER THE HOOD</b>
+    <p>Technically it is one Python service with a PostgreSQL database. The work is a fixed pipeline: <strong>resolve</strong> the revisions, <strong>extract</strong> facts from code, build the <strong>graph</strong>, <strong>diff</strong> the change, <strong>walk</strong> the graph, <strong>score</strong> the findings. The first three parts of the map bring information in; parts four to six turn it into answers; the last two keep it secure and deployable.</p>
+  </div>
+  <p class="bridge">Bridge: “Let's follow our one-line change through the pipeline, starting with how information gets in.”</p>
+</section>
+
+<!-- 1 -->
+<section id="s-connect" data-page="connect" data-title="1. Connect" data-min="2.5" data-short="0.75" style="--c:#2563eb">
+  <h2>1. Connect your code: ingestion</h2>
+  <div class="meta"><span class="t">2½ min</span><span>Code, delivery evidence, business knowledge</span></div>
+  <div class="cue"><b>ON SCREEN</b>Click <i>1. Connect your code</i>. <a data-open="connect">Open in mindmap</a></div>
+  <div class="say">
+    <p>To see the statements service and the portal at all, the platform has to hold <strong>the whole estate</strong>, not just the repository being changed. Code arrives from GitHub, GitLab, Bitbucket or Azure DevOps through pull-request webhooks, from a repository address or a whole organisation, or as a zip upload when there's no source-control access.</p>
+    <p>Then there's <strong>delivery evidence</strong>, which your pipelines already produce: test results, coverage, runtime traces, builds and deployments. That's what upgrades a connection from "the code says so" to "we saw it happen".</p>
+  </div>
+  <div class="blk deep"><b>UNDER THE HOOD</b>
+    <p>A webhook is <strong>authenticated before anything is queued</strong>: GitHub signatures are verified, Azure DevOps uses basic auth, and the repository must already be registered. Each pull request becomes <strong>one job</strong> in a PostgreSQL-backed queue, and a newer push replaces the older queued job. Workers claim jobs with <code>FOR UPDATE SKIP LOCKED</code> under a lease, so a crashed worker's job is picked up again, with retries and backoff. Repositories are kept as bare clones, read-only.</p>
+    <p>Evidence is <strong>pushed, never pulled</strong>. CI posts JUnit or JSON, coverage, OpenTelemetry traces, builds and deployments to <code>/api/v1/evidence/*</code>. Parsers are defensive: a size limit, no XML DTDs or entities, and secrets scrubbed. A deployment record says which commit runs in which environment. If production runs an older statements service than the one we analysed, the finding gets a caveat saying so.</p>
+  </div>
+  <div class="blk why"><b>DESIGN CHOICE</b>
+    <p>We <strong>ingest first and analyse second</strong>. An analysis never calls GitHub, CI or a tracing system. It reads stored records and <strong>pins their IDs</strong> in an evidence snapshot. That's what makes a report reproducible, and it's why an outage of your CI server can't change an answer.</p>
+  </div>
+  <div class="blk lim"><b>HONEST LIMIT</b>
+    <p>Evidence is only as fresh as your last push. If a pipeline never posts deployments, the report says "no deployment evidence". It doesn't assume production equals main. GitLab, Bitbucket, Azure DevOps and ServiceNow have been verified against stand-in services, not the live products. The GitHub pull-request comment has been verified live.</p>
+  </div>
+  <div class="point"><span>Source control</span><span>Other ways in</span><span>Delivery evidence</span><span>Business knowledge (optional)</span></div>
+  <p class="bridge">Bridge: “Now we hold the code. Next: turning bytes into facts, without ever running anything.”</p>
+  <details class="qa"><summary>Hard questions</summary>
+    <p><b>Two pushes arrive seconds apart. Do we get two comments?</b>No. One queued job per pull request; the newer push replaces the older job, and the comment is updated in place.</p>
+    <p><b>Why not pull from CI on demand?</b>Then a report would depend on whether CI was reachable at that moment, and could never be reproduced. Push-then-pin keeps answers stable.</p>
+    <p><b>Does it need all evidence sources?</b>No. Code alone gives a full report. Each source raises confidence, and missing sources are named in the report.</p>
+  </details>
+</section>
+
+<!-- 2 -->
+<section id="s-understand" data-page="understand" data-title="2. Understand" data-min="2.5" data-short="0.75" style="--c:#7c3aed">
+  <h2>2. Understand the code: extraction</h2>
+  <div class="meta"><span class="t">2½ min</span><span>From bytes to typed facts</span></div>
+  <div class="cue"><b>ON SCREEN</b>Click <i>2. Understand the code</i>. <a data-open="understand">Open in mindmap</a></div>
+  <div class="say">
+    <p>Extraction turns source files into <strong>typed facts</strong>: endpoints a service exposes, outgoing call sites and the configuration key or host they use, functions, tables and columns, SQL, event topics, UI screens, elements and locators, configuration keys, and tests. In our story it records that payments' response schema has <code>disputed</code>, that statements makes an HTTP call whose base URL comes from <code>payments.url</code>, and that a portal component binds the field.</p>
+  </div>
+  <div class="blk deep"><b>UNDER THE HOOD</b>
+    <p>Code is <strong>parsed, never imported or executed</strong>. Python uses its own syntax tree; Java, Go, C#, Kotlin and TypeScript have dedicated adapters; <strong>39 more languages</strong> go through a structural adapter built on a pinned tree-sitter grammar pack. Adapters plug into a registry, so adding a language doesn't touch the core.</p>
+    <p>Facts are <strong>cached per git blob</strong>. The cache key includes the repository, the file path, the blob hash, the exclude rules and the extractor version. An unchanged file is never parsed twice, and upgrading an extractor invalidates exactly what it should. A pull request touching five files re-parses five files, not the estate. Credential-shaped values are scrubbed before a fact is stored.</p>
+  </div>
+  <div class="blk why"><b>DESIGN CHOICE</b>
+    <p>We read code <strong>statically</strong> because running customer code means building it, holding its secrets and trusting it. Static parsing works on any branch, needs no build environment, and is safe on untrusted pull requests. Caching by blob, not by commit, is what keeps a 500-repository estate fast.</p>
+  </div>
+  <div class="blk lim"><b>HONEST LIMIT</b>
+    <p>Static reading can't see a URL assembled at runtime from three variables. Those calls aren't guessed: they're kept as <strong>unresolved call sites</strong> with file and line, and counted in the report. The 39 structural languages give functions, classes and calls, not framework-level endpoints. COBOL, Groovy and hardware languages are not covered.</p>
+  </div>
+  <div class="point"><span>Languages</span><span>What it recognises</span><span>Safe by design</span></div>
+  <p class="bridge">Bridge: “Facts per repository are local truths. Impact lives between repositories, so next we join them.”</p>
+  <details class="qa"><summary>Hard questions</summary>
+    <p><b>What about reflection, dependency injection, dynamic dispatch?</b>Framework conventions the adapters know (Spring, FastAPI, Flask, Django and their HTTP clients) are understood; arbitrary reflection isn't. What can't be resolved is reported as unresolved, not dropped.</p>
+    <p><b>Is the cache safe if we rewrite history?</b>Yes. It's keyed by blob content, so the same bytes give the same facts whatever commit they're in.</p>
+  </details>
+</section>
+
+<!-- 3 -->
+<section id="s-map" data-page="map" data-title="3. Map" data-min="3" data-short="1" style="--c:#0891b2">
+  <h2>3. Map the connections: the graph and resolution</h2>
+  <div class="meta"><span class="t">3 min</span><span>The part an architect should push hardest on</span></div>
+  <div class="cue"><b>ON SCREEN</b>Click <i>3. Map the connections</i>. Point at “How a connection is proven”. <a data-open="map">Open in mindmap</a></div>
+  <div class="say">
+    <p>Facts from every repository are joined into <strong>one typed graph</strong>: services, endpoints, functions, tables, topics, screens and tests as nodes; calls, handles, reads, writes, publishes and tests as edges. The hard problem is one question: <strong>this HTTP call in statements, which endpoint in which service does it actually hit?</strong></p>
+  </div>
+  <div class="blk deep"><b>UNDER THE HOOD</b>
+    <p>That question is answered by <strong>resolution strategies, in a fixed order</strong>:</p>
+    <p><strong>R1</strong>: the caller uses a client library generated from the provider's contract, the strongest proof. <strong>R2</strong>: the call's base URL comes from a configuration key or host that maps to a service. Our statements call is R2, because <code>payments.url</code> points at payments. <strong>R3</strong>: the caller declares the contract it consumes. When R2 and R3 agree, the edge is <strong>corroborated</strong>. <strong>R5</strong>, a last resort: exactly one endpoint in the whole estate matches the normalised path, excluding the caller's own service. That edge is kept but labelled <strong>inferred</strong>, with the rule ID <code>INF-PATH-UNIQUE</code>.</p>
+    <p>Every edge carries one of seven statuses: <strong>source-confirmed, contract-confirmed, runtime-observed, corroborated</strong>, which together count as confirmed, then <strong>inferred, unknown and stale</strong>. Runtime traces from part one can upgrade an edge. A graph is <strong>content-addressed and immutable</strong>: the same facts give the same graph ID, and a version is written once, never edited.</p>
+  </div>
+  <div class="blk why"><b>DESIGN CHOICE</b>
+    <p>Rules are ordered <strong>so a weak rule can never override a strong one</strong>. If R2 positively says "this call goes to a host outside our estate", R5 isn't allowed to path-match it to something inside. Ambiguity is never resolved by guessing: a function name defined twice in a repository gives an <strong>inferred</strong> edge with its own rule ID, never a silent pick. And PostgreSQL is the store of record because the graph is rebuilt from cached facts per analysis. We don't need a graph database to answer our own questions.</p>
+  </div>
+  <div class="blk lim"><b>HONEST LIMIT</b>
+    <p>The graph is only as good as what static reading and your evidence can prove. That's exactly why the label is on every edge: you can always see <em>how much</em> of a finding rests on inference.</p>
+  </div>
+  <div class="point"><span>One map</span><span>How a connection is proven</span><span>Confidence labels</span></div>
+  <p class="bridge">Bridge: “With a graded map, we can finally analyse the pull request.”</p>
+  <details class="qa"><summary>Hard questions</summary>
+    <p><b>Do similar names ever create an edge?</b>Never. Name similarity is not a rule. The closest thing, R5, demands a unique normalised path match across the estate, and is labelled inferred.</p>
+    <p><b>What's “stale”?</b>An edge whose supporting evidence has aged out or changed. It's shown as stale and capped in severity, never silently kept as confirmed.</p>
+    <p><b>Why not just use production traces?</b>Traces only show paths that ran. Code shows paths that can run. We use both, and when they agree, that's the strongest grade.</p>
+  </details>
+</section>
+
+<!-- 4 -->
+<section id="s-analyse" data-page="analyse" data-title="4. Analyse" data-min="3.5" data-short="1.25" style="--c:#dc2626">
+  <h2>4. Analyse a change: the impact engine</h2>
+  <div class="meta"><span class="t">3½ min</span><span>Diff, walk, score, decide</span></div>
+  <div class="cue"><b>ON SCREEN</b>Click <i>4. Analyse a change</i>. Slow down here. <a data-open="analyse">Open in mindmap</a></div>
+  <div class="say">
+    <p>The engine runs four steps: <strong>diff, walk, score, decide</strong>.</p>
+  </div>
+  <div class="blk deep"><b>UNDER THE HOOD</b>
+    <p><strong>Diff.</strong> It compares base and head and classifies each change: code, API contract, configuration key, database column, event schema. Removing <code>disputed</code> from a response is classified by the contract rules as <strong>breaking</strong>; adding an optional field would be non-breaking.</p>
+    <p><strong>Walk.</strong> From each changed node it walks the graph <strong>against the direction of dependency</strong>: who depends on me. Each edge type declares its impact direction, and structural edges are never walked. The walk runs in <strong>two passes, confirmed edges first</strong>, so the strongest path to a node is the one reported. It's bounded: by default depth 8, 200 results, 60 seconds. Hitting a bound makes the result <strong>partial</strong>, and the report names which bound.</p>
+    <p><strong>Score.</strong> A path is as strong as its <strong>weakest edge</strong>. Severity comes from a versioned rule table with named rules: a breaking change reaching a confirmed consumer is <code>SEV-BREAKING-CONFIRMED</code>, or <code>SEV-BREAKING-CRITICAL</code> if the consumer is marked critical. Our statements finding is one of those. Then the caps: <code>SEV-INFERRED-CAP</code> and <code>SEV-STALE-CAP</code> mean <strong>a finding resting on inferred or stale edges is never above medium</strong>. A tenant can override severities, and the override is recorded on the finding.</p>
+    <p><strong>Decide.</strong> Release rules return <strong>pass, fail, not evaluated or requires review</strong>, in advisory or enforcing mode. A missing data source <strong>never yields pass</strong>: with no CI results, a test rule is "not evaluated".</p>
+  </div>
+  <div class="blk why"><b>DESIGN CHOICE</b>
+    <p>The engine sits in a layer that is <strong>not allowed to import any connector</strong>. That's enforced by a test on every build. It physically cannot call GitHub or a database outside its stores. With the snapshot ID pinning the graph version, configuration and evidence records, the <strong>same inputs give the same report</strong>, and "reproduce analysis" re-runs it months later for an auditor.</p>
+  </div>
+  <div class="blk lim"><b>HONEST LIMIT</b>
+    <p>Bounds are a trade-off. A 60-second budget can stop a walk in a huge estate, and that's reported as partial, never as complete. The status is always one of <strong>complete, complete with gaps, partial or failed</strong>. Unknowns are listed with their reason.</p>
+  </div>
+  <div class="point"><span>What changed</span><span>Follow the ripple</span><span>Rate and decide</span><span>Honest results</span></div>
+  <p class="bridge">Bridge: “The finding exists. Now it has to land in front of the right people.”</p>
+  <details class="qa"><summary>Hard questions</summary>
+    <p><b>Is there AI in the scoring?</b>No. Named, versioned rules. Every finding records the rule ID and rule version that produced it.</p>
+    <p><b>Why two passes?</b>So a node reachable by both a confirmed and an inferred path is reported via the confirmed one. One pass could report a weaker path that was found first.</p>
+    <p><b>Can we make an inferred finding critical?</b>Not through the caps. Inference is capped at medium by design. Confirm the edge (a contract, a trace) and it scores in full.</p>
+  </details>
+</section>
+
+<!-- 5 -->
+<section id="s-deliver" data-page="deliver" data-title="5. Deliver" data-min="2.5" data-short="0.75" style="--c:#ea580c">
+  <h2>5. Deliver the answer: surfaces and tester views</h2>
+  <div class="meta"><span class="t">2½ min</span><span>Pull request, report, tester views, API, agents</span></div>
+  <div class="cue"><b>ON SCREEN</b>Click <i>5. Deliver the answer</i>. <a data-open="deliver">Open in mindmap</a></div>
+  <div class="say">
+    <p>The payments developer gets <strong>one comment and one check run</strong> on the pull request, updated in place on every push. The comment says <code>disputed</code> breaks the statements service and a portal screen, with the path. Reviewers get the full report with every path and its evidence. And testers get the part they usually never get: <strong>which tests to run, and why</strong>.</p>
+  </div>
+  <div class="blk deep"><b>UNDER THE HOOD</b>
+    <p>Test scope uses test edges built <strong>four ways</strong>, so tests are found even when naming conventions differ. From the affected nodes it selects the automated tests that exercise them, and the <strong>written test cases</strong> testers keep, each with the reason it was selected. The tester pack adds a coverage gate, an API test matrix and screen locators. A generated browser test can be produced for a user journey.</p>
+    <p>Machines get the same answers: a REST API (143 documented operations, an OpenAPI document generated from the code and the test suite), a Python SDK, an <strong>MCP server</strong> with read-only tools for coding and testing assistants, and direct graph questions: who consumes this, what does it depend on, which tests cover it. An ambiguous name returns <strong>the candidates, never a guess</strong>.</p>
+  </div>
+  <div class="blk why"><b>DESIGN CHOICE</b>
+    <p>Every surface goes through the <strong>same API layer</strong>, so a bot has the same sign-in, permissions and tenant binding as a person. Visibility follows source control: repository permissions are mirrored from the host, and a pull-request comment <strong>leaves out findings in repositories its readers can't see</strong>.</p>
+  </div>
+  <div class="blk lim"><b>HONEST LIMIT</b>
+    <p>Test selection is only as good as the test edges. A test that reaches the code through a path we can't see statically is found via coverage evidence, if you send coverage. Without it, the report says the coverage source is missing.</p>
+  </div>
+  <div class="point"><span>For developers and reviewers</span><span>For testers</span><span>For systems</span></div>
+  <p class="bridge">Bridge: “All of this is technical. The business thinks in systems, requirements and business test cases.”</p>
+  <details class="qa"><summary>Hard questions</summary>
+    <p><b>Can an AI assistant change anything?</b>No. MCP tools are read-only, and every call carries the caller's permissions.</p>
+    <p><b>Who can see a report?</b>Only people who can read every repository involved. Findings elsewhere are hidden from them.</p>
+  </details>
+</section>
+
+<!-- 6 -->
+<section id="s-business" data-page="business" data-title="6. Business" data-min="3" data-short="1" style="--c:#16a34a">
+  <h2>6. Link to the business: the Knowledge Fabric bridge</h2>
+  <div class="meta"><span class="t">3 min</span><span>Software graph ↔ business graph</span></div>
+  <div class="cue"><b>ON SCREEN</b>Click <i>6. Link to the business</i>. <a data-open="business">Open in mindmap</a></div>
+  <div class="say">
+    <p>The business knowledge graph holds what the documents say: systems, requirements, user stories, business rules, business test cases. The bridge connects <strong>our software graph to that business graph</strong>. Our finding stops being "statements service" and becomes "the customer-statement requirement, and these business test cases", including tests that live in no repository.</p>
+  </div>
+  <div class="blk deep"><b>UNDER THE HOOD</b>
+    <p>The link lives in <strong>Neo4j</strong>, next to the business graph. The software graph is mirrored there as nodes such as <code>TiaService</code> and <code>TiaScreen</code>, and typed bridge relationships join the two worlds: <code>REALIZES</code> (service to business system, screen to form), <code>STORES</code> (table or entity to business data), <code>SAME_AS</code> (our test case to theirs), <code>ENFORCES</code> (code rule to business rule), <code>PLACED_IN</code>, and <code>IMPLEMENTS_CHANGE</code> (a story key in a commit links the change to its user story).</p>
+    <p>Links are made by <strong>declaration or exact identity</strong>, never by fuzzy matching, and each carries its strategy and confidence like any other edge. An uncertain pair, notably a code rule that may enforce a business rule, becomes a <strong>review item</strong>: a person accepts or rejects it, and the decision is stored and replayed on every refresh.</p>
+    <p>An analysis <strong>does not query Neo4j live</strong>. The bridge job saves the business context per service as evidence, and the analysis pins it, exactly like test results. Knowledge Fabric can then call us at <code>/query/tia</code> and get the report back in its own answer format.</p>
+  </div>
+  <div class="blk why"><b>DESIGN CHOICE</b>
+    <p>PostgreSQL stays the <strong>source of truth</strong> for the software graph. Neo4j is where cross-graph questions run, because that's where the business graph already lives. Pinning the business context keeps a report reproducible even after the business graph changes.</p>
+  </div>
+  <div class="blk lim"><b>HONEST LIMIT</b>
+    <p>Say this plainly: the bridge is built and tested end to end <strong>against a simulated Knowledge Fabric</strong>, not yet against the real one. Combined retrieval inside Knowledge Fabric's own retriever, and "if system X changes, what do I test" without a named change, are next steps, not shipped.</p>
+  </div>
+  <div class="point"><span>What gets linked</span><span>What you get</span><span>Kept current</span></div>
+  <p class="bridge">Bridge: “Everything so far touches source code, so security can't be an afterthought.”</p>
+  <details class="qa"><summary>Hard questions</summary>
+    <p><b>So is Neo4j optional?</b>For technical impact, yes. For the business link, no: the bridge relationships live there.</p>
+    <p><b>Who decides that code enforces a business rule?</b>A person. The platform proposes; nothing is linked until someone confirms, and every decision is audited.</p>
+    <p><b>Can links cross customers?</b>No. Identity is scoped per tenant on both sides.</p>
+  </details>
+</section>
+
+<!-- 7 -->
+<section id="s-secure" data-page="secure" data-title="7. Secure" data-min="2.5" data-short="0.75" style="--c:#475569">
+  <h2>7. Keep it secure: tenancy, identity, audit</h2>
+  <div class="meta"><span class="t">2½ min</span><span>Isolation enforced by the database</span></div>
+  <div class="cue"><b>ON SCREEN</b>Click <i>7. Keep it secure</i>. <a data-open="secure">Open in mindmap</a></div>
+  <div class="say">
+    <p>Sign-in is through <strong>your identity provider</strong> (OpenID Connect or SAML), plus scoped service tokens for pipelines. <strong>Five roles</strong> (viewer, engineer, release manager, auditor, administrator) combine as a union of permissions.</p>
+  </div>
+  <div class="blk deep"><b>UNDER THE HOOD</b>
+    <p>Tenant isolation is <strong>enforced by PostgreSQL itself</strong>, with forced row-level security. Every transaction is bound to one tenant before its first query. A bug in application code still can't read another tenant's rows. The server and worker run as separate, non-owner database roles, and schema migration runs with a third, admin credential the runtime never holds.</p>
+    <p>Every route is classified in a permission table, and <strong>a route with no entry is refused</strong>, so a new endpoint is closed by default. Credentials are stored with <strong>per-tenant envelope encryption</strong>, and the key can live in your vault or cloud key service. Every ingestion, analysis, export and setting change is appended to a <strong>hash-chained audit log</strong>, keyed with a secret held outside the database, so tampering is detectable. Outbound connections pass a safety guard, and an air-gap mode blocks all of them.</p>
+  </div>
+  <div class="blk why"><b>DESIGN CHOICE</b>
+    <p>We put isolation <strong>in the database rather than in code</strong> because code has bugs. Defence in depth: the API binds the tenant, and the database refuses anything else.</p>
+  </div>
+  <div class="blk lim"><b>HONEST LIMIT</b>
+    <p>Customer-managed key services have been verified against stand-ins, not each cloud provider live. Encryption at rest of the database itself is your platform's job.</p>
+  </div>
+  <div class="point"><span>Who can do what</span><span>Protecting data</span><span>Accountability</span></div>
+  <p class="bridge">Bridge: “Last part: how this runs in your environment.”</p>
+  <details class="qa"><summary>Hard questions</summary>
+    <p><b>What if someone forgets a permission check on a new endpoint?</b>The endpoint is refused: no entry in the permission table means no access.</p>
+    <p><b>Does our code leave our network?</b>Not if you self-host. It runs fully offline in air-gap mode.</p>
+  </details>
+</section>
+
+<!-- 8 -->
+<section id="s-run" data-page="run" data-title="8. Run" data-min="2" data-short="0.75" style="--c:#b45309">
+  <h2>8. Run it anywhere: processes and layering</h2>
+  <div class="meta"><span class="t">2 min</span><span>One image, one database, ten layers</span></div>
+  <div class="cue"><b>ON SCREEN</b>Click <i>8. Run it anywhere</i>. <a data-open="run">Open in mindmap</a></div>
+  <div class="say">
+    <p><strong>One container image, one PostgreSQL</strong>, and Neo4j only for the business link. The image runs as the API server, as queue workers, or as the one-off migration. Deploy with Docker Compose, the Helm chart on Kubernetes, or the Azure Terraform templates.</p>
+    <p>Measured on <strong>500 repositories</strong>: 95% of pull-request analyses under <strong>9 seconds</strong>, reports open under <strong>0.2 seconds</strong>.</p>
+  </div>
+  <div class="blk deep"><b>UNDER THE HOOD</b>
+    <p>Inside, about 114 modules sit in <strong>ten layers</strong>: entry points, then the API surface, orchestration, connectors, the impact engine, the graph, extraction, tenancy and storage, rules, and foundations. A module may import <strong>only its own layer or lower</strong>, and a test fails the build on any violation. Only two documented exceptions exist, both type-only imports. Scaling is horizontal: add workers. Per-tenant caps mean one customer's backlog never starves another. Health, readiness, Prometheus metrics, JSON logs and OpenTelemetry traces come built in.</p>
+  </div>
+  <div class="blk why"><b>DESIGN CHOICE</b>
+    <p>No separate gateway, object store or message broker. Every extra moving part is something a regulated customer must approve and operate. A PostgreSQL queue and tables are enough at this scale, and keep self-hosting simple.</p>
+  </div>
+  <div class="blk lim"><b>HONEST LIMIT</b>
+    <p>Docker Compose runs are verified. The Helm chart and Terraform are written but not yet applied to a live cluster or subscription.</p>
+  </div>
+  <div class="point"><span>Deployment</span><span>Operations</span><span>Measured speed</span></div>
+  <p class="bridge">Bridge: “Let me close by putting it back together.”</p>
+  <details class="qa"><summary>Hard questions</summary>
+    <p><b>Why PostgreSQL for a graph product?</b>Our graph is rebuilt per analysis from cached facts in memory; PostgreSQL stores facts, versions and evidence transactionally with row-level security. A graph database is used where cross-graph questions need it: the business link.</p>
+    <p><b>How do you stop the architecture eroding?</b>The layer rule is a test. A forbidden import fails the build.</p>
+  </details>
+</section>
+
+<!-- 9 -->
+<section id="s-journey" data-page="journey" data-title="Close" data-min="2" data-short="1" style="--c:#5b6478">
+  <h2>How a change flows, and closing</h2>
+  <div class="meta"><span class="t">2 min</span><span>Journey tab</span></div>
+  <div class="cue"><b>ON SCREEN</b>Click <i>How a change flows</i>. Walk the six steps. <a data-open="journey">Open in mindmap</a></div>
+  <div class="say">
+    <p>End to end: the pull request arrives and is <strong>queued once</strong>. Only changed blobs are <strong>parsed</strong>. The graph is <strong>rebuilt and versioned</strong> with a grade on every edge. The engine <strong>walks against dependency</strong>, confirmed paths first, within bounds. <strong>Named rules</strong> score and decide. The answer lands on the pull request, the report, the tester views and the API.</p>
+    <p>Note the line between step three and four. <strong>Everything before it brings information in; everything after it reads only what is pinned.</strong> That line is the whole reason the answer is reproducible.</p>
+    <p><span class="pause">(pause)</span> Back to <code>disputed</code>. The field still goes. But the payments team knows before merging that statements and the portal depend on it, the severity is confirmed and not guessed, the testers know exactly what to rerun, and an auditor can reproduce that report a year from now.</p>
+    <p>Deterministic, evidence-graded, honest about gaps. <strong>What does this change affect, and what must we test?</strong> Thank you. I'd welcome the hard questions.</p>
+  </div>
+  <div class="point"><span>Confidence labels on every connection</span><span>Result status: complete · with gaps · partial · failed</span></div>
+  <details class="qa"><summary>Closing questions you will likely get</summary>
+    <p><b>What's not done yet?</b>Live runs against the real Knowledge Fabric, change-free “what if system X changes” queries, Helm/Terraform applied in a live environment, and live verification of the non-GitHub hosts.</p>
+    <p><b>How is this different from code search or a dependency scanner?</b>Those answer “where is X used”. This answers “what does <em>this change</em> break, how sure are we, how serious is it, and what do we test”, with a graded path for every finding, across repositories.</p>
+  </details>
+</section>
+
+</main>
+<script>
+(function () {
+  var MINDMAP = "1-Architecture-Mindmaps.html";
+  var secs = Array.prototype.slice.call(document.querySelectorAll("section[data-page]"));
+  var nav = document.getElementById("nav"), tools = nav.querySelector(".tools");
+  var short = false;
+  function mins(s) { return parseFloat(short ? s.dataset.short : s.dataset.min); }
+  function total() { return secs.reduce(function (a, s) { return a + mins(s); }, 0); }
+  var links = secs.map(function (s) {
+    var a = document.createElement("a");
+    a.href = "#" + s.id;
+    a.innerHTML = '<i style="background:' + getComputedStyle(s).getPropertyValue("--c") + '"></i>' + s.dataset.title;
+    nav.insertBefore(a, tools);
+    return a;
+  });
+  // a different query per link forces a fresh load, so the mindmap opens the tab named in the hash
+  document.querySelectorAll("a[data-open]").forEach(function (a, i) {
+    a.href = MINDMAP + "?v=" + i + "#" + a.dataset.open;
+    a.target = "mindmap";
+  });
+  function setTimes() {
+    secs.forEach(function (s) {
+      var m = mins(s), t = s.querySelector(".meta .t");
+      if (t) t.textContent = (m % 1 ? m.toFixed(2).replace(/0$/, "") : m) + " min";
+    });
+  }
+  var cur = 0;
+  function mark(i) {
+    cur = i;
+    secs.forEach(function (s, k) { s.classList.toggle("cur", k === i); });
+    links.forEach(function (l, k) { l.classList.toggle("on", k === i); });
+  }
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) mark(secs.indexOf(e.target)); });
+  }, {rootMargin: "-30% 0px -60% 0px"});
+  secs.forEach(function (s) { io.observe(s); });
+  mark(0);
+  function go(i) { i = Math.max(0, Math.min(secs.length - 1, i)); secs[i].scrollIntoView({behavior: "smooth"}); mark(i); }
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); go(cur + 1); }
+    if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(cur - 1); }
+  });
+  document.getElementById("mode").onclick = function () {
+    var on = document.body.classList.toggle("present");
+    this.textContent = on ? "Normal view" : "Presenter mode";
+  };
+  document.getElementById("short").onclick = function () {
+    short = document.body.classList.toggle("short");
+    this.setAttribute("aria-pressed", String(short));
+    try { localStorage.setItem("speech-short", short ? "1" : ""); } catch (e) {}
+    setTimes(); tick();
+  };
+  try { if (localStorage.getItem("speech-short")) document.getElementById("short").click(); } catch (e) {}
+  var clock = document.getElementById("clock"), btn = document.getElementById("timer"), t0 = null, acc = 0, h = null;
+  function fmt(s) { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
+  function tick() {
+    var el = acc + (t0 ? (Date.now() - t0) / 1000 : 0);
+    var planEnd = secs.reduce(function (a, s, k) { return k <= cur ? a + mins(s) * 60 : a; }, 0);
+    var late = el - planEnd;
+    clock.textContent = fmt(el) + " / " + fmt(total() * 60);
+    clock.style.color = late > 0 ? "#dc2626" : "";
+    clock.title = late > 0 ? "Behind plan by " + fmt(late) : "On plan";
+  }
+  btn.onclick = function () {
+    if (t0) { acc += (Date.now() - t0) / 1000; t0 = null; clearInterval(h); btn.textContent = "Resume"; }
+    else { t0 = Date.now(); h = setInterval(tick, 500); btn.textContent = "Pause"; }
+    tick();
+  };
+  btn.ondblclick = function () { acc = 0; t0 = null; clearInterval(h); btn.textContent = "Start timer"; tick(); };
+  setTimes(); tick();
+})();
+</script>
+</body>
+</html>

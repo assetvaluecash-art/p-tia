@@ -162,7 +162,7 @@ def execute(svc: RepoService, store: Store, c: dict, secrets=None) -> dict:
                                   exclude_patterns=tuple(c.get("exclude_patterns", cfg.exclude_patterns or ())),
                                   test_naming=c.get("test_naming", True),
                                   freshness=freshness_of(svc, c["scope"], repos), stale_relationships=stale, config=cfg,
-                                  evidence=EvidenceStore(store.db, store.tenant_id).for_analysis(paths, c["target"], c["head"])), store)
+                                  evidence=_current_evidence(store, paths, c)), store)
     if rep["status"] != "failed":
         pin_analysis(svc, rep, repos)
         if cfg.coordination.get("auto_notify") and rep.get("findings"):
@@ -171,6 +171,17 @@ def execute(svc: RepoService, store: Store, c: dict, secrets=None) -> dict:
             except Exception as e:                       # noqa: BLE001 - a notification problem never fails the analysis
                 store.audit("team_notification_failed", analysis=rep["analysis_id"], error=str(e)[:200])
     return rep
+
+
+def _current_evidence(store: Store, paths: dict, c: dict) -> dict:
+    """The evidence a NEW analysis pins. Knowledge Fabric context captured for a customer this tenant is no longer bound to is left out
+    (hardening plan 1.1); a reproduction reads the records the original pinned, so it is not affected."""
+    ev = EvidenceStore(store.db, store.tenant_id).for_analysis(paths, c["target"], c["head"])
+    if ev.get("kf_context"):
+        b = store.kf_binding()
+        if b["state"] != "confirmed" or (ev["kf_context"][0].get("data") or {}).get("customer_id") != b["customer_id"]:
+            ev["kf_context"] = []
+    return ev
 
 
 def pin_analysis(svc: RepoService, rep: dict, repos: Optional[dict] = None):
@@ -489,54 +500,75 @@ def make_handlers(db, allow_local: bool = False, allowed_hosts: Optional[list] =
             raise RuntimeError(str(e))                            # unreachable: retried with backoff
 
     def kf_bridge(job):
-        """Link the tenant's software graph to its Knowledge Fabric customer and capture the business context (docs/KF-BRIDGE.md)."""
+        """Link the tenant's software graph to its Knowledge Fabric customer and capture the business context (docs/KF-BRIDGE.md). One run
+        per tenant at a time; the next poll is scheduled whatever happens (hardening plan 2.1, 2.3)."""
         if cancelled(job):
             return {"skipped": "superseded by a newer run"}
         store = Store(db, job.tenant_id, audit_key)
         svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts)
-        drv, database = _kf_driver()
+        ok = False
         try:
-            out = kf_bridge_run(store, svc, drv, database, reason=(job.payload or {}).get("reason", "job"))
+            drv, database = _kf_driver()
+            try:
+                out = kf_bridge_run(store, svc, drv, database, reason=(job.payload or {}).get("reason", "job"))
+            finally:
+                drv.close()
+            ok = True
+        except KfBridgeBusy:
+            kf_enqueue(queue, store.tenant_id, "kf_bridge", (job.payload or {}).get("reason", "job"), delay_s=60)
+            return {"skipped": "another bridge run of this organisation is in progress: queued again in 60 s"}
         except KfBridgeError as e:
-            store.audit("kf_bridge_failed", reason=str(e)[:300])
+            store.audit("kf_bridge_failed", reason=safe_reason(e))
             raise PermanentError(str(e))
+        except Exception as e:
+            store.audit("kf_bridge_failed", reason=safe_reason(e))
+            raise                                                  # retried with backoff
         finally:
-            drv.close()
-        kf_next_poll(queue, store)
+            kf_next_poll(queue, store, failures=0 if ok else 1)
         inbox = kf_inbox_run(store)
         return {"links": out["links_total"], "added": out["written"]["added"], "removed": out["written"]["removed"], "gaps": out["summary"]["gaps"],
                 "review": out["review_sync"], **({"inbox": inbox} if inbox else {})}
 
     def kf_poll(job):
-        """Run the bridge when either graph moved: Knowledge Fabric's customer graph (fingerprint), TIA's landscape (graph head), or a
-        mirror wiped by Knowledge Fabric's reset script. Then schedule the next poll (the chain ends when the setting is turned off)."""
+        """Run the bridge when either graph moved: Knowledge Fabric's customer graph (fingerprint), TIA's landscape (the graph version of
+        the current configuration), or a mirror wiped by Knowledge Fabric's reset script. Then schedule the next poll, ALWAYS: a failure
+        backs off (up to 4x the period) but never ends the chain; the chain ends only when the bridge or automatic relink is turned off."""
         from . import neo4jgraph
         store = Store(db, job.tenant_id, audit_key)
         s = kf_settings(store)
-        if not s["enabled"]:
-            return {"skipped": "the Knowledge Fabric bridge is disabled"}
-        last = kf_last_run(store) or {}
-        drv, database = _kf_driver()
+        if not (s["enabled"] and s["auto_relink"] and s["customer_id"]):
+            return {"skipped": "the Knowledge Fabric bridge, its automatic relink or its customer binding is off"}
+        failures = int((job.payload or {}).get("failures") or 0)
+        why, out, failed = None, {}, False
         try:
-            head = (store.get_head(LANDSCAPE) or {}).get("graph_id")
-            mirrored = neo4jgraph.mirror_version(drv, store.tenant_id, database)
-            cust = neo4jgraph.kf_customer(drv, s["customer_id"], database) if s["customer_id"] else None
-            fp = neo4jgraph.kf_fingerprint(drv, s["customer_id"], s["kf_tenant_id"] or (cust or {}).get("tenant_id"), database) if cust else None
-            why = ("mirror missing" if mirrored is None else "TIA graph changed" if head and head != last.get("graph_version")
-                   else "Knowledge Fabric changed" if fp and fp != last.get("kf_fingerprint") else None)
-            if why:
+            last = kf_last_run(store) or {}
+            drv, database = _kf_driver()
+            try:
                 svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts)
-                try:
-                    out = kf_bridge_run(store, svc, drv, database, reason=f"poll: {why}")
-                except KfBridgeError as e:
-                    store.audit("kf_bridge_failed", reason=str(e)[:300])
-                    out = {"error": str(e)}
+                head = kf_current_graph_version(store, svc)
+                mirrored = neo4jgraph.mirror_version(drv, store.tenant_id, database)
+                cust = neo4jgraph.kf_customer(drv, s["customer_id"], database)
+                fp = neo4jgraph.kf_fingerprint(drv, s["customer_id"], s["kf_tenant_id"] or (cust or {}).get("tenant_id"), database) if cust else None
+                why = ("mirror missing" if mirrored is None else "TIA graph changed" if head and head != last.get("graph_version")
+                       else "Knowledge Fabric changed" if fp and fp != last.get("kf_fingerprint") else None)
+                if why:
+                    try:
+                        out = kf_bridge_run(store, svc, drv, database, reason=f"poll: {why}")
+                    except KfBridgeBusy:
+                        out = {"skipped": "another bridge run of this organisation is in progress"}
+                    except KfBridgeError as e:
+                        store.audit("kf_bridge_failed", reason=safe_reason(e))
+                        out, failed = {"error": str(e)}, True
+            finally:
+                drv.close()
+        except Exception as e:                                     # Neo4j down, a database error: recorded, and the chain goes on
+            store.audit("kf_bridge_failed", reason=safe_reason(e))
+            out, failed = {"error": safe_reason(e)}, True
         finally:
-            drv.close()
-        kf_next_poll(queue, store)
+            kf_next_poll(queue, store, failures=failures + 1 if failed else 0)
         inbox = kf_inbox_run(store)
-        return {"ran": bool(why), "why": why, **({"links": out.get("links_total"), "error": out.get("error")} if why else {}),
-                **({"inbox": inbox} if inbox else {})}
+        return {"ran": bool(why), "why": why, **({"links": out.get("links_total"), "error": out.get("error"), "skipped": out.get("skipped")}
+                                                 if why or failed else {}), **({"inbox": inbox} if inbox else {})}
 
     return {"impact_analysis": impact_analysis, "github_pull_request": github_pull_request, "ado_pull_request": ado_pull_request,
             "kf_bridge": kf_bridge, "kf_poll": kf_poll,
@@ -544,16 +576,49 @@ def make_handlers(db, allow_local: bool = False, allowed_hosts: Optional[list] =
 
 
 # ---- the Knowledge Fabric bridge (docs/KF-BRIDGE.md) -----------------------------------------------------------------
+_ADDRESS = __import__("re").compile(r"(bolt|neo4j|bolt\+s|neo4j\+s|bolt\+ssc|neo4j\+ssc|https?)://[^\s'\")]+", 0)
+
+
+def safe_reason(e: BaseException) -> str:
+    """An error as recorded for people to read (audit, job error, status): its type and message, without connection addresses
+    (hardening plan, review finding L1)."""
+    msg = f"{type(e).__name__}: {e}" if not isinstance(e, (KfBridgeError,)) else str(e)
+    return _ADDRESS.sub("<address withheld>", msg)[:300]
+
+
+def kf_current_graph_version(store: Store, svc: RepoService) -> Optional[str]:
+    """The landscape graph version for the CURRENT configuration (strip prefixes, test naming): what a bridge run would link. Comparing
+    the stored head instead re-ran the bridge on every poll when only the configuration changed (hardening plan 4.5)."""
+    head = (store.get_head(LANDSCAPE) or {}).get("graph_id")
+    ex = landscape_extracts(svc, store)
+    if not ex:
+        return head
+    cfg = store.effective_config()
+    return graph_id(graph_inputs(ex, tuple(cfg.strip_prefixes), cfg.test_naming))
+
+
 class KfBridgeError(Exception):
     """The bridge cannot run: disabled, misconfigured, or Knowledge Fabric has no such customer. Not retried."""
+
+
+class KfBridgeBusy(Exception):
+    """Another bridge run of this tenant is in progress (hardening plan 2.1): runs never overlap, so this one waits its turn."""
 
 
 KF_SOURCE = "tia-kf-bridge"
 
 
 def kf_settings(store: Store) -> dict:
+    """The effective knowledge_fabric setting: the tenant's configuration, with the Knowledge Fabric customer and tenant id taken from the
+    operator's binding (tia.tenants kf-bind), never from the configuration (docs/plans/KF-PRODUCTION-HARDENING-PLAN.md 1.1). Without a
+    confirmed binding there is no customer, so the bridge cannot run."""
     from .kfsettings import canonical
-    return canonical(store.effective_config().knowledge_fabric)
+    s = canonical(store.effective_config().knowledge_fabric)
+    b = store.kf_binding()
+    ok = b["state"] == "confirmed"
+    s["customer_id"], s["kf_tenant_id"] = (b["customer_id"], b["kf_tenant_id"]) if ok else (None, None)
+    s["binding"] = b["state"]
+    return s
 
 
 def kf_items(tenant: str, ex: dict, g) -> tuple[dict, list]:
@@ -581,16 +646,21 @@ def kf_items(tenant: str, ex: dict, g) -> tuple[dict, list]:
 
 
 def kf_link(driver, database: Optional[str], tenant: str, ex: dict, g, gid: str, s: dict, decisions: Optional[dict] = None,
-            recent_keys: Optional[dict] = None, hot: Optional[set] = None) -> dict:
+            recent_keys: Optional[dict] = None, hot: Optional[set] = None, scopes: Optional[dict] = None) -> dict:
     """The bridge without TIA's database (also used by the command line): make sure the tenant's mirror is current (re-sync it when it is
     missing, e.g. after Knowledge Fabric's reset script), resolve the customer, domains and product places, plan and write the links, capture
     the business context, and turn what is uncertain into review items. s: the canonical knowledge_fabric setting; decisions: the review
     decisions (kf_decisions); recent_keys: issue keys recent analyses named ({key: [{analysis_id, repo, service}]}); hot: services a recent
-    change touched."""
+    change touched; scopes: every repository's ingestion scope (store.kf_repo_scopes()).
+    With knowledge_fabric.scope_policy "required" (the default; hardening plan step 5) only repositories with a selected domain and product
+    line are linked, only to Knowledge Fabric nodes ingested under that product line, and a QE-assets repository contributes test cases only.
+    "legacy" keeps the older linking in every domain of the customer, for moving existing tenants."""
     from . import kfbridge, kfreview, neo4jgraph
     from .kfsettings import place as normal_place
     if not s["customer_id"]:
-        raise KfBridgeError("knowledge_fabric.customer_id is not set (pick it from GET /api/v1/kf/customers)")
+        raise KfBridgeError("this organisation is not bound to a Knowledge Fabric customer: the operator binds it with "
+                            "python -m tia.tenants kf-bind" + (" (a binding copied from the configuration waits for confirmation: kf-confirm)"
+                                                              if s.get("binding") == "unconfirmed" else ""))
     decisions = decisions or {}
     mirrored = neo4jgraph.mirror_version(driver, tenant, database)
     restored = mirrored is None
@@ -607,8 +677,26 @@ def kf_link(driver, database: Optional[str], tenant: str, ex: dict, g, gid: str,
     if s["kf_tenant_id"] and cust.get("tenant_id") and s["kf_tenant_id"] != cust["tenant_id"] and not cust.get("ambiguous_tenant"):
         warnings.append(f"knowledge_fabric.kf_tenant_id {s['kf_tenant_id']!r} differs from the customer's CustomerRoot tenant {cust['tenant_id']!r}")
     available = neo4jgraph.kf_domains(driver, s["customer_id"], kf_tenant, database)
-    domains, unknown = kfbridge.resolve_domains(s["domains"], available)
     catalog = neo4jgraph.kf_catalog(driver, s["customer_id"], kf_tenant, database)
+    strict = s.get("scope_policy", "required") == "required"
+    scopes = {r: v for r, v in (scopes or {}).items() if r in ex and v.get("scope")}
+    all_ex = ex
+    if strict:
+        # the scope a person selected for each repository, as Knowledge Fabric ingestion does: an unscoped repository is not linked
+        pl_name = {p["product_line_id"]: p["name"] for d in catalog.get("domains") or [] for p in d.get("product_lines") or []
+                   if p.get("product_line_id")}
+        s = {**s, "repository_products": {r: [{"domain": e["domain"], "product_line": pl_name.get(e["product_line_id"], e["product_line"]),
+                                               **({"function": e["function"]} if e.get("function") else {})} for e in v["scope"]]
+                                          for r, v in scopes.items()}}
+        ex = {r: e for r, e in all_ex.items() if r in scopes}
+        domains = sorted({e["domain"] for v in scopes.values() for e in v["scope"]} & set(available))
+        unknown = sorted({e["domain"] for v in scopes.values() for e in v["scope"]} - set(available))
+        missing_pl = [{"repo": r, "domain": e["domain"], "product_line_id": e["product_line_id"], "product_line": e["product_line"]}
+                      for r, v in sorted(scopes.items()) for e in v["scope"] if e["product_line_id"] not in pl_name]
+    else:
+        domains, unknown = kfbridge.resolve_domains(s["domains"], available)
+        missing_pl = []
+    qe = {r for r, v in scopes.items() if v.get("nature") == "qe_assets"}
 
     def declared(e):
         b = (e.service_map or {}).get("business_systems")
@@ -619,7 +707,10 @@ def kf_link(driver, database: Optional[str], tenant: str, ex: dict, g, gid: str,
         b = [b] if isinstance(b, dict) else b
         return [p for p in (normal_place(x) for x in b) if p] if isinstance(b, list) else []
     services = [{"key": f"{tenant}|svc:{e.service}", "service": e.service, "repo": repo, "declared": declared(e),
-                 "declared_products": declared_products(e)} for repo, e in sorted(ex.items())]
+                 "declared_products": [] if strict else declared_products(e)} for repo, e in sorted(ex.items())]
+    if strict:                                    # a QE-assets repository holds test cases, not services, screens, data or rules:
+        qe_svc = [x for x in services if x["repo"] in qe]       # its service only carries the places that scope its test cases
+        services = [x for x in services if x["repo"] not in qe] + [{**x, "tests_only": True} for x in qe_svc]
     products, pgaps = kfbridge.resolve_products(services, s, catalog, decisions)
     mapped = sorted({p["domain"] for ps in products.values() for p in ps} & set(available))
     index = neo4jgraph.kf_index(driver, s["customer_id"], kf_tenant, sorted(set(domains) | set(mapped)),
@@ -627,15 +718,31 @@ def kf_link(driver, database: Optional[str], tenant: str, ex: dict, g, gid: str,
     cases = [{"key": f"{tenant}|testcase:{repo}:{tc['id']}", "id": tc["id"], "repo": repo}
              for repo, e in sorted(ex.items()) for tc in e.manual_tests if tc.get("id")]
     items, rules = kf_items(tenant, ex, g)
-    planned = kfbridge.plan(services, cases, index, s, kf_tenant, domains, items=items, rules=rules, decisions=decisions, products=products)
+    if strict:
+        items = {k: [x for x in v if x.get("repo") in ex and x.get("repo") not in qe] for k, v in items.items()}
+        rules = [x for x in rules if x.get("repo") in ex and x.get("repo") not in qe]
+
+    loaded = {r["entity_id"] for rows in index.values() for r in rows}
+    decided_elsewhere = {t for (_, t), d in decisions.items() if d.get("kind", "link") in ("link", "rule") and t and t not in loaded}
+    existing = neo4jgraph.kf_existing(driver, s["customer_id"], decided_elsewhere, database) if decided_elsewhere else set()
+    planned = kfbridge.plan(services, cases, index, s, kf_tenant, domains, items=items, rules=rules, decisions=decisions, products=products,
+                            existing_ids=existing)
     planned["gaps"]["unknown_domains"] = [{"domain": d} for d in sorted(set(unknown) | set(pgaps["unknown_domains"]))]
     planned["gaps"]["product_not_found"] = pgaps["product_not_found"]
     in_use = bool(products or pgaps["product_not_found"] or s["repository_products"] or s["service_products"]
                   or any(x["declared_products"] for x in services))
-    planned["gaps"]["unmapped_repositories"] = pgaps["unmapped_repositories"] if in_use else []
+    planned["gaps"]["unmapped_repositories"] = pgaps["unmapped_repositories"] if in_use and not strict else []
+    planned["gaps"]["unscoped_repositories"] = ([{"repo": r, "reason": "select the domain and product line this repository serves "
+                                                  "(PUT /api/v1/repositories/{name}/kf-scope): it is not linked until then"}
+                                                 for r in sorted(set(all_ex) - set(ex))] if strict else [])
+    planned["gaps"]["scope_not_found"] = missing_pl
+    if strict:
+        planned["product_suggestions"] = []       # places come only from a person's selection, never inherited from linked systems
     fp = neo4jgraph.kf_fingerprint(driver, s["customer_id"], kf_tenant, database)
     written = neo4jgraph.write_bridge(driver, tenant, s["customer_id"], kf_tenant, planned["links"], {"tia_graph_version": gid, "kf_fingerprint": fp},
                                       database)
+    if strict:                                    # TIA's nodes carry the same scope properties as Knowledge Fabric's own (plan 5.5)
+        neo4jgraph.stamp_scope(driver, tenant, s["customer_id"], kf_tenant, scopes, database)
     ctx = neo4jgraph.read_context(driver, tenant, s["customer_id"], s["max_context_items"], database)
     item_ctx = neo4jgraph.read_item_context(driver, tenant, s["customer_id"], {repo: e.service for repo, e in ex.items()}, s["max_context_items"],
                                             database)
@@ -680,7 +787,15 @@ def kf_link(driver, database: Optional[str], tenant: str, ex: dict, g, gid: str,
 def kf_bridge_run(store: Store, svc: RepoService, driver, database: Optional[str] = None, reason: str = "manual",
                   ex: Optional[dict] = None) -> dict:
     """One bridge run for a tenant (kf_link), recorded as evidence: the run (links, gaps, fingerprints, the business tree) and the business
-    context that analyses pin (docs/KF-BRIDGE.md); then the review queue is brought up to date."""
+    context that analyses pin (docs/KF-BRIDGE.md); then the review queue is brought up to date. One run per tenant at a time: a run that
+    finds another in progress raises KfBridgeBusy (overlapping runs would delete each other's links and parts of the mirror)."""
+    with store.db.session_lock(f"kf_bridge:{store.tenant_id}") as got:
+        if not got:
+            raise KfBridgeBusy("a Knowledge Fabric bridge run of this organisation is in progress")
+        return _kf_bridge_run(store, svc, driver, database, reason, ex)
+
+
+def _kf_bridge_run(store: Store, svc: RepoService, driver, database: Optional[str], reason: str, ex: Optional[dict]) -> dict:
     import time
     from .kfontology import BRIDGE_VERSION
     t0 = time.monotonic()
@@ -694,40 +809,188 @@ def kf_bridge_run(store: Store, svc: RepoService, driver, database: Optional[str
     g, gid, _ = get_or_build(store, ex, tuple(cfg.strip_prefixes), cfg.test_naming)
     es = EvidenceStore(store.db, store.tenant_id)
     out = kf_link(driver, database, store.tenant_id, ex, g, gid, s, kf_decisions(store),
-                  recent_keys=store.recent_issue_keys() if s["link_issue_keys"] else {}, hot=store.recent_services())
+                  recent_keys=store.recent_issue_keys() if s["link_issue_keys"] else {}, hot=store.recent_services(),
+                  scopes=store.kf_repo_scopes())
     if out["mirror_synced"]:
         store.audit("kf_mirror_restored" if out["mirror_restored"] else "neo4j_synced", graph=gid, reason="kf_bridge")
     now = datetime.now(timezone.utc)
-    ctx_rec = es.put("kf_context", KF_SOURCE, {"customer_id": out["customer_id"], "tenant_id": out["kf_tenant_id"], "fingerprint": out["kf_fingerprint"],
-                                               "pulled_at": now.isoformat(timespec="seconds"), "bridge_version": BRIDGE_VERSION,
-                                               "graph_version": gid, "domains": out["domains"], "services": out["context"],
-                                               "items": out["items"], "stories": out["stories"], "products": out["products"]}, observed_to=now)
+    ctx_data = {"customer_id": out["customer_id"], "tenant_id": out["kf_tenant_id"], "fingerprint": out["kf_fingerprint"],
+                "pulled_at": now.isoformat(timespec="seconds"), "bridge_version": BRIDGE_VERSION, "graph_version": gid, "domains": out["domains"],
+                "services": out["context"], "items": out["items"], "stories": out["stories"], "products": out["products"]}
     planned, written = out["planned"], out["written"]
     items = out["review_items"]
+    repo_of = {e.service: r for r, e in sorted(ex.items())}
     run = {"reason": reason, "at": now.isoformat(timespec="seconds"), "customer_id": out["customer_id"], "kf_tenant_id": out["kf_tenant_id"],
            "domains": out["domains"], "domain_mode": out["domain_mode"], "available_domains": out["available_domains"],
            "graph_version": gid, "kf_fingerprint": out["kf_fingerprint"], "bridge_version": BRIDGE_VERSION, "mirror_restored": out["mirror_restored"],
            "summary": out["summary"], "written": {k: v for k, v in written.items() if k != "not_written"}, "not_written": written["not_written"][:200],
            "links": planned["links"][:5000], "links_total": len(planned["links"]), "gaps": {k: v[:500] for k, v in planned["gaps"].items()},
            "rule_proposals": planned["proposals"][:2000], "products": out["products"], "catalog": out["catalog"],
-           "service_repos": {e.service: r for r, e in sorted(ex.items())},
+           "service_repos": repo_of,
            "product_suggestions": planned["product_suggestions"][:2000], "link_suggestions": planned["link_suggestions"][:2000],
            "review": {"items": len(items), "by_kind": {k: sum(1 for i in items if i["kind"] == k) for k in sorted({i["kind"] for i in items})}},
-           "context_evidence_id": ctx_rec["id"], "warnings": out["warnings"], "duration_s": round(time.monotonic() - t0, 3)}
-    rec = es.put("kf_bridge_run", KF_SOURCE, run, observed_to=now)
+           "warnings": out["warnings"]}
+    # a run that found exactly what the previous one found records nothing new (hardening plan 4.2): 15-minute polls no longer add
+    # several MB of evidence each; the check time is in the audit log
+    digest = hashlib.sha256(json.dumps({"run": {k: v for k, v in run.items() if k not in ("reason", "at", "written", "not_written")},
+                                        "links": planned["links"], "context": {k: v for k, v in ctx_data.items() if k != "pulled_at"},
+                                        "items": items}, sort_keys=True, default=str).encode()).hexdigest()
+    last = kf_last_run(store)
+    if last and last.get("content_digest") == digest and not out["mirror_synced"]:
+        store.audit("kf_bridge_completed", reason=reason, unchanged=True, links=len(planned["links"]), customer=out["customer_id"], graph=gid,
+                    fingerprint=out["kf_fingerprint"])
+        return {**last, "unchanged": True, "checked_at": now.isoformat(timespec="seconds"),
+                "review_sync": {"unchanged": True, "open": sum((kf_status_counts(store) or {}).values())}}
+    run["content_digest"] = digest
+    with store.db.tx(store.tenant_id) as c:                      # context, run and every link: together or not at all
+        ctx_rec = es.put("kf_context", KF_SOURCE, ctx_data, observed_to=now, conn=c)
+        run["context_evidence_id"] = ctx_rec["id"]
+        run["duration_s"] = round(time.monotonic() - t0, 3)
+        rec = es.put("kf_bridge_run", KF_SOURCE, run, observed_to=now, conn=c)
+        _store_run_links(c, store.tenant_id, rec["id"], planned["links"], repo_of)
+        _prune_runs(c)
     synced = kf_review_sync(store, items, rec["id"], inbox=s["review_inbox"] == "tia_and_kf")
     store.audit("kf_bridge_completed", reason=reason, links=len(planned["links"]), added=written["added"], removed=written["removed"],
                 customer=out["customer_id"], graph=gid, fingerprint=out["kf_fingerprint"], review_open=synced["open"])
     return {**run, "run_evidence_id": rec["id"], "review_sync": synced}
 
 
+KF_RUNS_KEPT = 50
+
+
+def _store_run_links(c, tenant: str, run_id, links: list, repo_of: dict) -> None:
+    """Every link of the run as a row of kf_bridge_links (no 5,000 cap); the previous run's rows go (hardening plan 4.3)."""
+    from psycopg.types.json import Jsonb
+    c.execute("delete from kf_bridge_links")
+    rows = []
+    for i, ln in enumerate(links):
+        tid = ln["from"].split("|", 1)[-1]
+        repo = repo_of.get(ln["service"]) if ln.get("service") else (tid.split(":", 2)[1] if tid.startswith("testcase:") else None)
+        rows.append((tenant, run_id, i, ln["from"], tid, ln["rel"], ln["to"], ln["to_label"], ln.get("to_name"), ln.get("domain"), ln["status"],
+                     ln.get("source"), ln.get("strategy"), ln.get("service"), repo, Jsonb(ln)))
+    with c.cursor() as cur:
+        cur.executemany("insert into kf_bridge_links (tenant_id, run_id, seq, from_key, tia_id, rel, to_id, to_label, to_name, domain, status, "
+                        "source, strategy, service, repo, link) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)", rows)
+
+
+def _prune_runs(c) -> None:
+    """Keep the newest KF_RUNS_KEPT bridge runs and contexts, and every context an analysis pinned (its reproduction reads it)."""
+    c.execute("delete from evidence_records where kind = 'kf_bridge_run' and id not in "
+              "(select id from evidence_records where kind = 'kf_bridge_run' order by id desc limit %s)", (KF_RUNS_KEPT,))
+    c.execute("delete from evidence_records where kind = 'kf_context' and id not in "
+              "(select id from evidence_records where kind = 'kf_context' order by id desc limit %s) and id not in "
+              "(select (jsonb_array_elements_text(coalesce(data -> 'evidence_ids' -> 'kf_context', '[]'::jsonb)))::bigint "
+              " from evidence_snapshots)", (KF_RUNS_KEPT,))
+
+
+def kf_status_counts(store: Store) -> dict:
+    with store.db.tx(store.tenant_id) as c:
+        return dict(c.execute("select kind, count(*) from kf_review_items where status in ('open', 'awaiting_second') group by kind").fetchall())
+
+
+def kf_run_links(store: Store, last: Optional[dict] = None, readable: Optional[set] = None, rels: Optional[tuple] = None,
+                 tia_id: Optional[str] = None, limit: int = 5000, offset: int = 0) -> tuple:
+    """The latest run's links -> (links with their repository, total): from kf_bridge_links (every link), or, for a run recorded before
+    that table existed, from the run record's own list. readable: only links whose code is in these repositories (None: all)."""
+    last = last if last is not None else (kf_last_run(store) or {})
+    with store.db.tx(store.tenant_id) as c:
+        in_table = c.execute("select 1 from kf_bridge_links where run_id = %s limit 1", (last.get("run_evidence_id"),)).fetchone()
+    if not in_table:
+        rows = []
+        for ln in last.get("links") or []:
+            repo = kf_link_repo(last, ln)
+            if (readable is not None and repo not in readable) or (rels and ln["rel"] not in rels) or \
+                    (tia_id and ln["from"].split("|", 1)[-1] != tia_id):
+                continue
+            rows.append({**ln, "repo": repo})
+        return rows[offset: offset + limit], len(rows)
+    where, args = ["run_id = %s"], [last.get("run_evidence_id")]
+    if readable is not None:
+        where.append("repo = any(%s)")
+        args.append(sorted(readable))
+    if rels:
+        where.append("rel = any(%s)")
+        args.append(list(rels))
+    if tia_id:
+        where.append("tia_id = %s")
+        args.append(tia_id)
+    w = (" where " + " and ".join(where)) if where else ""
+    with store.db.tx(store.tenant_id) as c:
+        total = c.execute("select count(*) from kf_bridge_links" + w, args).fetchone()[0]
+        rows = c.execute("select link, repo from kf_bridge_links" + w + " order by seq limit %s offset %s", (*args, limit, offset)).fetchall()
+    return [{**r[0], "repo": r[1]} for r in rows], total
+
+
 def kf_decisions(store: Store) -> dict:
-    """The review decisions, newest per pair (links, rules, products, stories); with knowledge_fabric.review_policy two_person a positive
-    decision counts only once two different people made it."""
-    from .kfbridge import latest_decisions
-    s = kf_settings(store)
-    return latest_decisions(EvidenceStore(store.db, store.tenant_id).list("kf_link_decision", limit=20000),
-                            two_person=s["review_policy"] == "two_person")
+    """The review decisions, the current one per pair (links, rules, products, stories), from kf_decisions_current (every decision ever
+    made counts, not only the newest 20,000 records: hardening plan 2.6). With knowledge_fabric.review_policy two_person a positive decision
+    counts only once two different people made it (until then: awaiting_second)."""
+    from .kfbridge import POSITIVE_ANY
+    _kf_decisions_backfill(store)
+    two = kf_settings(store)["review_policy"] == "two_person"
+    with store.db.tx(store.tenant_id) as c:
+        rows = c.execute("select tia_id, target, kind, decision, approvals, by_actor, at, comment, label, kf_name, rel, place, item_id, expr "
+                         "from kf_decisions_current").fetchall()
+    out = {}
+    for tid, target, kind, dec, approvals, by, at, comment, label, kf_name, rel, place, item_id, expr in rows:
+        approvals = list(approvals or [])
+        decision = "awaiting_second" if two and dec in POSITIVE_ANY and len(approvals) < 2 else dec
+        out[(tid, target)] = {"decision": decision, "by": by, "at": at, "comment": comment, "kind": kind,
+                              "label": label or ("Rule" if kind == "rule" else None), "kf_name": kf_name, "rel": rel, "approvals": approvals,
+                              **({"place": place} if place else {}), **({"item_id": item_id} if item_id else {}),
+                              **({"expr": expr} if expr else {})}
+    return out
+
+
+def _decision_apply(conn, tenant: str, d: dict, record_id) -> None:
+    """Fold one kf_link_decision record into kf_decisions_current (same rules as kfbridge.latest_decisions: the newest decision on a pair
+    wins; reset and defer leave no decision; repeated positive decisions collect approvals from different people)."""
+    from .kfbridge import decision_target
+    t, target, kind = decision_target(d)
+    if t is None or target is None:
+        return
+    dec = d.get("decision")
+    if dec in ("reset", "defer", None):
+        conn.execute("delete from kf_decisions_current where tia_id = %s and target = %s", (t, target))
+        return
+    cur = conn.execute("select decision, approvals from kf_decisions_current where tia_id = %s and target = %s for update", (t, target)).fetchone()
+    approvals = (list(dict.fromkeys(d["approvals"])) if d.get("approvals") else
+                 list(dict.fromkeys(((cur[1] or []) if cur and cur[0] == dec else []) + ([d["actor"]] if d.get("actor") else []))))
+    from psycopg.types.json import Jsonb
+    conn.execute(
+        "insert into kf_decisions_current (tenant_id, tia_id, target, kind, decision, approvals, by_actor, at, comment, label, kf_name, rel, "
+        "place, item_id, record_id, expr, updated_at) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now()) "
+        "on conflict (tenant_id, tia_id, target) do update set kind = excluded.kind, decision = excluded.decision, "
+        "approvals = excluded.approvals, by_actor = excluded.by_actor, at = excluded.at, comment = excluded.comment, label = excluded.label, "
+        "kf_name = excluded.kf_name, rel = excluded.rel, place = excluded.place, item_id = excluded.item_id, record_id = excluded.record_id, "
+        "expr = coalesce(excluded.expr, kf_decisions_current.expr), updated_at = now()",
+        (tenant, t, target, kind, dec, Jsonb(approvals), d.get("actor"), d.get("at"), d.get("comment"), d.get("label"),
+         d.get("kf_name") or d.get("kf_rule"), d.get("rel"), Jsonb(d["place"]) if d.get("place") else None, d.get("item_id"), record_id,
+         d.get("expr")))
+
+
+def kf_decisions_record(conn, records: list, actor, at, comment, source, ids: list, approvals: Optional[list] = None) -> None:
+    """The decision records just written (ids), folded into kf_decisions_current in the same transaction. approvals: the people who approved
+    a two-person decision (all of them)."""
+    tenant = conn.execute("select current_setting('tia.tenant_id')").fetchone()[0]
+    for rec, rid in zip(records, ids):
+        _decision_apply(conn, tenant, {**rec, "actor": actor, "at": at, "comment": (comment or "")[:1000] or None, "source": source,
+                                       **({"approvals": approvals} if approvals else {})}, rid)
+
+
+def _kf_decisions_backfill(store: Store) -> None:
+    """Once per tenant: fold every existing decision record (oldest first) into kf_decisions_current."""
+    with store.db.tx(store.tenant_id) as c:
+        if c.execute("select 1 from kf_decisions_backfill").fetchone():
+            return
+        c.execute("select pg_advisory_xact_lock(hashtextextended(%s, 25))", (store.tenant_id,))
+        if c.execute("select 1 from kf_decisions_backfill").fetchone():
+            return
+        recs = c.execute("select id, data from evidence_records where kind = 'kf_link_decision' "
+                         "order by observed_to asc nulls first, id asc").fetchall()
+        for rid, data in recs:
+            _decision_apply(c, store.tenant_id, data or {}, rid)
+        c.execute("insert into kf_decisions_backfill (tenant_id, records) values (%s, %s)", (store.tenant_id, len(recs)))
 
 
 def kf_decide(store: Store, proposal: dict, decision: str, actor: Optional[str], comment: Optional[str] = None) -> dict:
@@ -747,7 +1010,11 @@ def kf_decide(store: Store, proposal: dict, decision: str, actor: Optional[str],
             "service": proposal.get("service"), "kf_entity_id": proposal["kf_entity_id"], "kf_rule": proposal.get("kf_rule"),
             "kf_name": proposal.get("kf_rule"), "label": "Rule", "rel": "ENFORCES", "domain": proposal.get("domain"),
             "decision": decision, "actor": actor, "comment": (comment or "")[:1000] or None, "at": now.isoformat(timespec="seconds")}
-    rec = EvidenceStore(store.db, store.tenant_id).put("kf_link_decision", KF_SOURCE, data, repo=proposal.get("repo"), observed_to=now)
+    _kf_decisions_backfill(store)
+    with store.db.tx(store.tenant_id) as c:
+        rec = EvidenceStore(store.db, store.tenant_id).put("kf_link_decision", KF_SOURCE, data, repo=proposal.get("repo"), observed_to=now,
+                                                            conn=c)
+        _decision_apply(c, store.tenant_id, data, rec["id"])
     store.audit("kf_rule_link_decided", proposal=proposal["id"], decision=decision, tia_rule=proposal["tia_rule"], kf_rule=proposal.get("kf_rule"),
                 actor=actor)
     return {**data, "evidence_id": rec["id"]}
@@ -776,7 +1043,10 @@ def kf_review_sync(store: Store, items: list, run_id, inbox: bool = False) -> di
     now = datetime.now(timezone.utc)
     counts = {"new": 0, "refreshed": 0, "reopened": 0, "superseded": 0}
     with store.db.tx(store.tenant_id) as c:
-        have = {r[0]: {"status": r[1], "kf_review_id": r[2]} for r in c.execute("select item_id, status, kf_review_id from kf_review_items")}
+        # FOR UPDATE: a decision made while this run syncs waits for it (or this sync sees the decision), so a decided item is never
+        # reopened or superseded by a run that read it before the decision (hardening plan 2.4)
+        have = {r[0]: {"status": r[1], "kf_review_id": r[2]} for r in c.execute("select item_id, status, kf_review_id from kf_review_items "
+                                                                                 "for update")}
         seen = set()
         for it in items:
             iid = it["item_id"]
@@ -809,7 +1079,7 @@ def kf_review_sync(store: Store, items: list, run_id, inbox: bool = False) -> di
 
 def kf_reviews(store: Store, status: Optional[str] = "open", kind: Optional[str] = None, domain: Optional[str] = None,
                product_line: Optional[str] = None, repo: Optional[str] = None, readable: Optional[set] = None, limit: int = 100,
-               offset: int = 0) -> dict:
+               offset: int = 0, unscoped_ok: bool = True) -> dict:
     """The queue, filtered (status `all` for every status; product_line matches the id or the name). Items of a repository the caller
     cannot read are left out; items without a repository (an issue key, a decision whose node is gone) are shown."""
     where, args = [], []
@@ -827,9 +1097,22 @@ def kf_reviews(store: Store, status: Optional[str] = "open", kind: Optional[str]
     with store.db.tx(store.tenant_id) as c:
         rows = [_row(r) for r in c.execute(sql + " order by (priority = 'high') desc, (status = 'awaiting_second') desc, kind, item_id", args)]
         counts = dict(c.execute("select status, count(*) from kf_review_items group by status").fetchall())
-    if readable is not None:
-        rows = [r for r in rows if not r["repo"] or r["repo"] in readable]
+    if readable is not None:                        # an item naming no repository only for a caller who may read every repository
+        rows = [kf_item_for(r, readable) for r in rows if (r["repo"] in readable if r["repo"] else unscoped_ok)]
     return {"total": len(rows), "items": rows[offset: offset + limit], "limit": limit, "offset": offset, "by_status": counts}
+
+
+def kf_item_for(row: dict, readable: Optional[set]) -> dict:
+    """A review item as a reader may see it: the analyses an issue-key item lists are only those of readable repositories (hardening
+    plan 1.4). readable None = every repository."""
+    ev = (row.get("item") or {}).get("evidence") or {}
+    if readable is None or not isinstance(ev.get("analyses"), list):
+        return row
+    kept = [a for a in ev["analyses"] if isinstance(a, dict) and a.get("repo") in readable]
+    if len(kept) == len(ev["analyses"]):
+        return row
+    item = {**row["item"], "evidence": {**ev, "analyses": kept, "analyses_withheld": len(ev["analyses"]) - len(kept)}}
+    return {**row, "item": item}
 
 
 def kf_review_get(store: Store, iid: str) -> Optional[dict]:
@@ -840,8 +1123,8 @@ def kf_review_get(store: Store, iid: str) -> Optional[dict]:
 
 def kf_review_history(store: Store, iid: str) -> list:
     """Every decision recorded on the item (evidence kf_link_decision), newest first."""
-    return [{"evidence_id": r["id"], **r["data"]} for r in EvidenceStore(store.db, store.tenant_id).list("kf_link_decision", limit=20000)
-            if (r.get("data") or {}).get("item_id") == iid]
+    rows = EvidenceStore(store.db, store.tenant_id)._rows("kind = 'kf_link_decision' and data ->> 'item_id' = %s", (iid,), 1000)
+    return [{"evidence_id": r["id"], **r["data"]} for r in rows]
 
 
 class ReviewConflict(Exception):
@@ -889,31 +1172,42 @@ def kf_review_decide(store: Store, iid: str, action: str, actor: Optional[str], 
                     and prev.get("place") == place)
             if same and actor in (prev.get("approvals") or []):
                 raise ReviewConflict("the second approval must come from another person (review_policy two_person)")
+            if same and str(actor).startswith("kf:") and any(str(a).startswith("kf:") for a in prev.get("approvals") or []):
+                # TIA cannot verify Knowledge Fabric's reviewer ids: Knowledge Fabric's screen counts as one approval at most
+                raise ReviewConflict("the second approval must come from a person in TIA (review_policy two_person): Knowledge Fabric's "
+                                     "review screen counts as one approval")
             approvals = (prev.get("approvals") or []) + [actor] if same else [actor]
             status = "decided" if len(set(approvals)) >= 2 else "awaiting_second"
         decision = None if action == "reset" else {"action": action, "kf_entity_id": kf_entity_id, "place": place, "by": actor, "at": at,
                                                    "comment": (comment or "")[:1000] or None, "approvals": approvals, "source": source,
-                                                   "targets": kfreview.targets_of(out["records"]) or (row["decision"] or {}).get("targets") or []}
+                                                   "targets": kfreview.targets_of(out["records"]) or (row["decision"] or {}).get("targets") or [],
+                                                   **({"config": out["config"]} if out["config"] else {})}
         kf_sync = row["kf_sync"]
         if row["kf_review_id"] and status == "decided":
             kf_sync = "closed" if source == "kf" else "closing"
         c.execute("update kf_review_items set status = %s, decision = %s, decided_at = %s, deferred_at = %s, kf_sync = %s, updated_at = %s "
                   "where item_id = %s", (status, Jsonb(decision) if decision is not None else None, now if status == "decided" else None,
                                          now if status == "deferred" else None, kf_sync, now, iid))
-    es = EvidenceStore(store.db, store.tenant_id)
-    ids = []
-    try:
-        for rec in out["records"]:
-            data = {**rec, "actor": actor, "comment": (comment or "")[:1000] or None, "at": at, "source": source}
-            ids.append(es.put("kf_link_decision", KF_SOURCE, data, repo=row["repo"], observed_to=now)["id"])
-        config_version = None
-        if out["config"] and status == "decided":
-            config_version = _kf_config_merge(store, out["config"], actor, f"review {iid}: {action}" + (f" ({comment})" if comment else ""))
-    except Exception:
-        with store.db.tx(store.tenant_id) as c:           # the decision did not take: the item goes back to where it was
-            c.execute("update kf_review_items set status = %s, decision = %s, decided_at = null, kf_sync = %s, updated_at = %s where item_id = %s",
-                      (row["status"], Jsonb(row["decision"]) if row["decision"] is not None else None, row["kf_sync"], now, iid))
-        raise
+        # in the SAME transaction: every decision record and the configuration change. Either all of it is saved or none of it
+        # (hardening plan 2.4: a failure used to leave half the records, a crash a decided item with no record)
+        # Under two_person, a first approval is kept on the item only: nothing reaches the bridge until the second, different person
+        # approves, and then the records carry both approvals (one source of truth, hardening plan 3.7)
+        es = EvidenceStore(store.db, store.tenant_id)
+        ids = []
+        config_version, cfg_result = None, None
+        if status != "awaiting_second":
+            final = approvals if positive and status == "decided" else None
+            for rec in out["records"]:
+                data = {**rec, "actor": actor, "comment": (comment or "")[:1000] or None, "at": at, "source": source,
+                        **({"approvals": final} if final else {})}
+                ids.append(es.put("kf_link_decision", KF_SOURCE, data, repo=row["repo"], observed_to=now, conn=c)["id"])
+            if out["config"] and (status == "decided" or action == "reset"):
+                cfg_result = _kf_config_merge(store, out["config"], actor, f"review {iid}: {action}" + (f" ({comment})" if comment else ""), conn=c)
+                config_version = cfg_result["version"] if cfg_result and cfg_result["created"] else None
+            kf_decisions_record(c, out["records"], actor, at, comment, source, ids, approvals=final)
+    if cfg_result and cfg_result["created"]:
+        store.audit("tenant_config_changed", version=cfg_result["version"], id=cfg_result["id"], actor=actor,
+                    comment=f"review {iid}: {action}", changes=[x["path"] for x in cfg_result["changes"]])
     store.audit("kf_review_decided", item=iid, kind=row["kind"], action=action, status=status, actor=actor, source=source,
                 evidence=ids, config_version=config_version)
     return {"item_id": iid, "kind": row["kind"], "action": action, "status": status, "approvals": approvals if status != "open" else [],
@@ -935,8 +1229,9 @@ def kf_inbox_push(store: Store, client, limit: int = 200) -> dict:
 
     def mark(iid, sync, rid=None, err=None):
         with store.db.tx(store.tenant_id) as c:
-            c.execute("update kf_review_items set kf_sync = %s, kf_review_id = coalesce(%s, kf_review_id), kf_sync_error = %s, kf_sync_at = %s "
-                      "where item_id = %s", (sync, rid, err, now, iid))
+            c.execute("update kf_review_items set kf_review_id = coalesce(%s, kf_review_id), kf_sync_error = %s, kf_sync_at = %s, "
+                      "kf_sync = case when %s = 'sent' and status not in ('open', 'deferred', 'awaiting_second') then 'closing' else %s end "
+                      "where item_id = %s", (rid, err, now, sync, sync, iid))
     for row in rows:
         it, iid = row["item"], row["item_id"]
         scope = {"ingestion_batch_id": f"tia-links:{store.tenant_id}:{row['product_line_id']}", "domain_id": it.get("scope_domain"),
@@ -988,42 +1283,75 @@ def kf_inbox_receive(store: Store, ev: dict) -> dict:
     s = kf_settings(store)
     if s["review_inbox"] != "tia_and_kf":
         raise ReviewConflict("this tenant does not use Knowledge Fabric's review screen (knowledge_fabric.review_inbox is tia)")
-    if ev.get("customer_id") and ev["customer_id"] != s["customer_id"]:
+    if not s["customer_id"] or ev.get("customer_id") != s["customer_id"]:
         raise LookupError("the decision names another Knowledge Fabric customer")
+    with store.db.tx(store.tenant_id) as c:
+        c.execute("delete from kf_webhook_events where received_at < now() - interval '7 days'")
+        seen = c.execute("select 1 from kf_webhook_events where event_id = %s", (ev["event_id"],)).fetchone()
     row = kf_review_get(store, ev["plan_id"])
-    if row is None or (row["kf_review_id"] and row["kf_review_id"] != ev["review_id"]):
+    # only an item TIA itself sent to Knowledge Fabric, under the same review id, can be decided there (never product items, which stay
+    # in TIA, and never an item TIA did not send)
+    if row is None or row["kind"] not in INBOX_KINDS or not row["kf_review_id"] or row["kf_review_id"] != ev["review_id"]:
         raise LookupError(ev["plan_id"])
+    if seen:
+        return {"item_id": row["item_id"], "kind": row["kind"], "status": row["status"], "already_applied": True,
+                "kf_review_id": ev["review_id"], "event_id": ev["event_id"]}
     action, eid = kfreview.kf_to_tia(row["item"], ev["action"], ev.get("selected_entity_id"))
     if action == "confirm_with_alias":
         action, eid = ("confirm", None) if "confirm" in row["item"]["actions"] else ("choose", eid)
-    if not row["kf_review_id"]:
-        with store.db.tx(store.tenant_id) as c:
-            c.execute("update kf_review_items set kf_review_id = %s, kf_sync = 'sent' where item_id = %s and kf_review_id is null",
-                      (ev["review_id"], row["item_id"]))
     out = kf_review_decide(store, row["item_id"], action, f"kf:{ev['reviewer_id']}", ev.get("notes"), kf_entity_id=eid, source="kf",
                            can_change_config=False)
-    return {**out, "kf_review_id": ev["review_id"], "event_id": ev.get("event_id")}
+    with store.db.tx(store.tenant_id) as c:
+        c.execute("insert into kf_webhook_events (tenant_id, event_id) values (%s, %s) on conflict do nothing", (store.tenant_id, ev["event_id"]))
+    return {**out, "kf_review_id": ev["review_id"], "event_id": ev["event_id"]}
 
 
-def _kf_config_merge(store: Store, change: dict, actor: Optional[str], comment: str) -> Optional[int]:
-    """A review decision's change to the knowledge_fabric setting (aliases added, or a service's product places replaced), saved as a new
-    configuration version. -> the version, or None when nothing changed."""
-    cfg = store.effective_config().to_dict()
+def _kf_config_merge(store: Store, change: dict, actor: Optional[str], comment: str, conn=None):
+    """A review decision's change to the knowledge_fabric setting (aliases added or removed, a service's product places replaced), saved as
+    a new configuration version. With conn: read and written under the configuration lock in the caller's transaction, so a settings save
+    at the same moment is never lost (hardening plan 2.4) -> the put_version result. Without: its own transaction -> the version or None."""
+    from . import tenantconfig
+    if conn is None:
+        with store.db.tx(store.tenant_id) as c:
+            r = _kf_config_merge(store, change, actor, comment, conn=c)
+        if r["created"]:
+            store.audit("tenant_config_changed", version=r["version"], id=r["id"], actor=actor, comment=comment[:500],
+                        changes=[x["path"] for x in r["changes"]])
+            return r["version"]
+        return None
+    tenantconfig.lock(conn, store.tenant_id)
+    _, stored = tenantconfig.latest_raw(conn, store.tenant_id)
+    cfg = dict(stored or {})
     kf = cfg.setdefault("knowledge_fabric", {})
     for setting, entries in change.items():
         cur = dict(kf.get(setting) or {})
         for name, vals in entries.items():
             if setting.endswith("_aliases"):
-                cur[name] = sorted(set(cur.get(name) or []) | set(vals))
+                if isinstance(vals, dict) and "remove" in vals:          # an undo removes exactly the alias the decision added
+                    left = [v for v in (cur.get(name) or []) if v not in vals["remove"]]
+                    if left:
+                        cur[name] = left
+                    else:
+                        cur.pop(name, None)
+                else:
+                    cur[name] = sorted(set(cur.get(name) or []) | set(vals))
             else:
-                cur[name] = vals
+                if vals is None:
+                    cur.pop(name, None)
+                elif isinstance(vals, dict):                        # places added by a decision, or removed by its undo
+                    have = list(cur.get(name) or [])
+                    for p in vals.get("add") or []:
+                        if p not in have:
+                            have.append(p)
+                    have = [p for p in have if p not in (vals.get("remove") or [])]
+                    if have:
+                        cur[name] = have
+                    else:
+                        cur.pop(name, None)
+                else:
+                    cur[name] = vals
         kf[setting] = cur
-    r = store.put_config(cfg, comment[:500], actor)
-    if r["created"]:
-        store.audit("tenant_config_changed", version=r["version"], id=r["id"], actor=actor, comment=comment[:500],
-                    changes=[x["path"] for x in r["changes"]])
-        return r["version"]
-    return None
+    return store.put_config(cfg, comment[:500], actor, conn=conn)
 
 
 def kf_last_run(store: Store) -> Optional[dict]:
@@ -1031,20 +1359,50 @@ def kf_last_run(store: Store) -> Optional[dict]:
     return {**rows[0]["data"], "run_evidence_id": rows[0]["id"]} if rows else None
 
 
-def kf_enqueue(queue, tenant: str, kind: str, reason: str, delay_s: float = 0, bucket: Optional[str] = None) -> dict:
+def kf_enqueue(queue, tenant: str, kind: str, reason: str, delay_s: float = 0, bucket: Optional[str] = None,
+               extra: Optional[dict] = None) -> dict:
     """Queue a bridge job. kf_bridge: newest wins per tenant; kf_poll: one per time bucket, so several workers keep one chain."""
     key = f"{kind}:{tenant}:{bucket or datetime.now(timezone.utc).isoformat(timespec='microseconds')}"
-    return queue.enqueue(tenant, kind, {"reason": reason}, hashlib.sha256(key.encode()).hexdigest(),
+    return queue.enqueue(tenant, kind, {"reason": reason, **(extra or {})}, hashlib.sha256(key.encode()).hexdigest(),
                          group_key=f"{kind}:{tenant}", delay_s=delay_s)
 
 
-def kf_next_poll(queue, store: Store) -> Optional[dict]:
+def kf_next_poll(queue, store: Store, failures: int = 0) -> Optional[dict]:
+    """Schedule the next poll (one per period bucket). After failures the period doubles each time, up to 4x (hardening plan 2.3)."""
     s = kf_settings(store)
-    if not (s["enabled"] and s["auto_relink"]):
+    if not (s["enabled"] and s["auto_relink"] and s["customer_id"]):
         return None
     period = s["poll_minutes"] * 60
-    bucket = str(int(datetime.now(timezone.utc).timestamp() // period) + 1)
-    return kf_enqueue(queue, store.tenant_id, "kf_poll", "poll", delay_s=period, bucket=bucket)
+    factor = min(4, 2 ** max(0, failures)) if failures else 1
+    bucket = f"{int(datetime.now(timezone.utc).timestamp() // period) + factor}"
+    return kf_enqueue(queue, store.tenant_id, "kf_poll", "poll", delay_s=period * factor, bucket=bucket,
+                      extra={"failures": failures} if failures else None)
+
+
+def kf_watchdog(db, queue, audit_key: Optional[bytes] = None) -> int:
+    """Re-create a missing poll chain (hardening plan 2.3): every tenant that used the bridge, whose bridge and automatic relink are on and
+    which is bound to a customer, gets a poll queued when none is queued or running. Run by the worker every 10 minutes. -> polls created."""
+    with db.pool.connection() as conn:
+        tenants = [str(r[0]) for r in conn.execute(
+            "select distinct tenant_id from jobs where kind in ('kf_bridge', 'kf_poll') and created_at > now() - interval '30 days'")]
+        busy = {str(r[0]) for r in conn.execute(
+            "select distinct tenant_id from jobs where kind in ('kf_bridge', 'kf_poll') and status in ('queued', 'running')")}
+        try:                                                       # finished bridge and poll jobs are not kept for ever (plan 4.6)
+            with conn.transaction():
+                conn.execute("delete from jobs where kind in ('kf_bridge', 'kf_poll') and status in ('succeeded', 'failed', 'cancelled', "
+                             "'superseded') and updated_at < now() - interval '30 days'")
+        except Exception:                                          # noqa: BLE001 - a role without delete keeps them; never fatal
+            pass
+    made = 0
+    for tid in tenants:
+        if tid in busy:
+            continue
+        try:
+            if kf_next_poll(queue, Store(db, tid, audit_key)):
+                made += 1
+        except Exception:                                          # noqa: BLE001 - one tenant's problem never stops the others
+            continue
+    return made
 
 
 # ---- the Knowledge Fabric section of the web UI (docs/plans/KF-UI-PLAN.md section 7) ------------------------------------------------
@@ -1090,12 +1448,16 @@ def kf_status(store: Store, queue, all_readable: bool, neo4j_configured: bool) -
     if poll["job"] and poll["job"]["status"] == "running":
         job = poll["job"]
     failure = store.last_audit(("kf_bridge_failed",))
+    if job and job["status"] == "failed":                      # the newest failure wins: an audit entry or a failed job
+        jf = {"at": job["updated_at"], "reason": job["error"]}
+        if failure is None or (_when(jf["at"]) or datetime.min.replace(tzinfo=timezone.utc)) > (_when(failure["at"]) or datetime.min.replace(tzinfo=timezone.utc)):
+            failure = jf
     last_at = _when((last or {}).get("at"))
     failed_after = failure is not None and (last_at is None or (_when(failure["at"]) or last_at) > last_at)
-    if job and job["status"] == "failed" and (last_at is None or (_when(job["updated_at"]) or last_at) > last_at):
-        failed_after, failure = True, failure or {"at": job["updated_at"], "reason": job["error"]}
     if not s["enabled"]:
         state = "off"
+    elif not s["customer_id"]:
+        state = "unbound"
     elif job and job["status"] in ("queued", "running") and (job["kind"] == "kf_bridge" or job["status"] == "running"):
         state = "running"
     elif failed_after:
@@ -1112,7 +1474,11 @@ def kf_status(store: Store, queue, all_readable: bool, neo4j_configured: bool) -
            "config_version": cfg.version or 0, "to_review": {"total": sum(review.values()), "by_kind": review}, "gaps": gaps,
            "job": job and {k: job[k] for k in ("id", "kind", "status", "created_at", "updated_at")} | {"error": job["error"] if all_readable else None},
            "next_poll_at": poll["next_run_at"] if s["enabled"] and s["auto_relink"] else None, "last_run": None, "last_failure": None,
-           "details_withheld": not all_readable}
+           "poll_scheduled": bool(poll["next_run_at"]) or bool(job and job["status"] in ("queued", "running")),
+           "details_withheld": not all_readable, "binding": s["binding"],
+           **({"message": "this organisation is not bound to a Knowledge Fabric customer yet: the operator binds it (python -m tia.tenants "
+                          "kf-bind)" + (" - a binding copied from the configuration waits for confirmation" if s["binding"] == "unconfirmed" else "")}
+              if s["enabled"] and not s["customer_id"] else {})}
     if last:
         out["last_run"] = {k: last.get(k) for k in ("at", "reason", "duration_s", "customer_id", "kf_tenant_id", "domains", "domain_mode",
                                                      "available_domains", "graph_version", "kf_fingerprint", "bridge_version", "mirror_restored",
@@ -1123,26 +1489,24 @@ def kf_status(store: Store, queue, all_readable: bool, neo4j_configured: bool) -
     return out
 
 
-def kf_overlay(last: dict, readable: Optional[set]) -> dict:
+def _overlay_row(ln: dict) -> dict:
+    return {"tia_id": ln["from"].split("|", 1)[-1], "rel": ln["rel"], "kf_label": ln["to_label"], "kf_name": ln.get("to_name"),
+            "entity_id": ln["to"], "domain": ln.get("domain"), "status": ln["status"], "source": ln.get("source"),
+            "strategy": ln.get("strategy"), "repo": ln.get("repo")}
+
+
+def kf_overlay(store: Store, last: dict, readable: Optional[set], limit: int = 20000) -> dict:
     """GET /api/v1/kf/overlay: the latest run's links as the graph view draws them (tia_id = the graph's node id), only those whose code is
-    in a repository the caller may read."""
-    rows = []
-    for ln in last.get("links") or []:
-        if ln["rel"] not in OVERLAY_RELS:
-            continue
-        repo = kf_link_repo(last, ln)
-        if readable is not None and repo not in readable:
-            continue
-        rows.append({"tia_id": ln["from"].split("|", 1)[-1], "rel": ln["rel"], "kf_label": ln["to_label"], "kf_name": ln.get("to_name"),
-                     "entity_id": ln["to"], "domain": ln.get("domain"), "status": ln["status"], "source": ln.get("source"),
-                     "strategy": ln.get("strategy"), "repo": repo})
-    return {"run_evidence_id": last.get("run_evidence_id"), "at": last.get("at"), "links": rows, "links_total": len(rows)}
+    in a repository the caller may read (every link, not only the first 5,000)."""
+    links, total = kf_run_links(store, last, readable, OVERLAY_RELS, limit=limit)
+    return {"run_evidence_id": last.get("run_evidence_id"), "at": last.get("at"), "links": [_overlay_row(ln) for ln in links],
+            "links_total": total, "truncated": total > len(links)}
 
 
 def kf_node(store: Store, last: dict, node_id: str, readable: Optional[set]) -> Optional[dict]:
     """GET /api/v1/kf/node: one graph node's links and the business context the run captured for it (the System entry for a service, the
     item entry for a screen, entity, table or rule). None when it has none or its repository is not readable."""
-    links = [x for x in kf_overlay(last, readable)["links"] if x["tia_id"] == node_id]
+    links = [_overlay_row(ln) for ln in kf_run_links(store, last, readable, OVERLAY_RELS, tia_id=node_id)[0]]
     if not links:
         return None
     ctx = EvidenceStore(store.db, store.tenant_id).get_many([last["context_evidence_id"]]) if last.get("context_evidence_id") else []
@@ -1163,15 +1527,18 @@ def kf_settings_patch(store: Store, set_: dict, add_aliases: list, remove_aliase
     Raises VersionConflict (the configuration changed since expected_version), ConfigError (invalid)."""
     from .kfsettings import merge
     from .tenantconfig import ConfigError
+    from .tenantconfig import ConfigConflict
     cfg = store.effective_config()
-    if expected_version is not None and expected_version != (cfg.version or 0):
-        raise VersionConflict(cfg.version or 0)
     raw = cfg.to_dict()
     new, problems = merge(raw.get("knowledge_fabric") or {}, set_, add_aliases, remove_aliases)
     if problems:
         raise ConfigError(problems)
     raw["knowledge_fabric"] = new
-    r = store.put_config(raw, (comment or "Knowledge Fabric settings")[:500], actor)
+    try:
+        r = store.put_config(raw, (comment or "Knowledge Fabric settings")[:500], actor,
+                             expected_version=expected_version if expected_version is not None else (cfg.version or 0))
+    except ConfigConflict as e:
+        raise VersionConflict(e.version)
     if r["created"]:
         store.audit("tenant_config_changed", version=r["version"], id=r["id"], actor=actor, comment=comment, changes=[c["path"] for c in r["changes"]])
         store.audit("kf_settings_changed", version=r["version"], actor=actor, set=sorted(set_ or {}),
@@ -1218,9 +1585,8 @@ def kf_review_measures(store: Store, readable: Optional[set] = None) -> dict:
     rate = round(rejected / (rejected + confirmed), 3) if rejected + confirmed else None
     last = kf_last_run(store) or {}
     by_status: dict = {}
-    for ln in last.get("links") or []:
-        if readable is None or kf_link_repo(last, ln) in readable:
-            by_status[ln["status"]] = by_status.get(ln["status"], 0) + 1
+    for ln in kf_run_links(store, last, readable, limit=10 ** 7)[0]:
+        by_status[ln["status"]] = by_status.get(ln["status"], 0) + 1
     total = sum(by_status.values())
     guessed = by_status.get("inferred", 0)
     return {"open_by_kind_and_age": open_by, "open_total": sum(sum(v.values()) for v in open_by.values()),
@@ -1237,17 +1603,59 @@ def kf_decision_list(store: Store, readable: Optional[set], kind: Optional[str] 
     """GET /api/v1/kf/decisions: every recorded decision (links, rules, products, stories), newest first, with who, when and why; only those
     whose code is in a readable repository (or that name none)."""
     out = []
-    for r in EvidenceStore(store.db, store.tenant_id).list("kf_link_decision", limit=20000):
+    where, args = "kind = 'kf_link_decision'", []
+    if kind:
+        where += " and coalesce(data ->> 'kind', case when data ? 'tia_rule' then 'rule' else 'link' end) = %s"
+        args.append(kind)
+    if readable is not None:
+        where += " and (repo is null or repo = any(%s))"
+        args.append(sorted(readable))
+    for r in EvidenceStore(store.db, store.tenant_id)._rows(where, tuple(args), limit):
         d = r.get("data") or {}
         k = d.get("kind") or ("rule" if d.get("tia_rule") else "link")
-        if kind and k != kind:
-            continue
-        if readable is not None and r.get("repo") and r["repo"] not in readable:
-            continue
         out.append({"evidence_id": r["id"], "kind": k, "decision": d.get("decision"), "tia_id": d.get("tia_id") or d.get("tia_rule"),
                     "kf_entity_id": d.get("kf_entity_id"), "kf_name": d.get("kf_name") or d.get("kf_rule"), "label": d.get("label"),
                     "rel": d.get("rel"), "domain": d.get("domain"), "place": d.get("place"), "item_id": d.get("item_id"),
                     "actor": d.get("actor"), "at": d.get("at"), "comment": d.get("comment"), "source": d.get("source", "tia"), "repo": r.get("repo")})
         if len(out) >= limit:
             break
+    return out
+
+
+def kf_scope_migrate(store: Store, repos: list, catalog: dict, dry_run: bool = True, actor: str = "operator") -> dict:
+    """Move a tenant from product mapping to ingestion scopes (hardening plan 5.8): each repository's scope from its repository_products
+    entry, else the places of its services (service_products). A product line is matched to Knowledge Fabric's business tree by name
+    (Knowledge Fabric's normalisation) within its domain and stored by id; anything not matched is reported, never guessed. dry_run: report
+    only. -> {"migrated": [...], "unmatched": [...], "unscoped": [...], "already": [...]}."""
+    from . import kfidentity as kid
+    s = kf_settings(store)
+    have = store.kf_repo_scopes()
+    repo_of = (kf_last_run(store) or {}).get("service_repos") or {}
+    by_name = {(d["domain"], kid.key("ProductLine", p["name"] or "")): p for d in (catalog or {}).get("domains") or []
+               for p in d.get("product_lines") or [] if p.get("product_line_id")}
+    out = {"migrated": [], "unmatched": [], "unscoped": [], "already": [], "dry_run": dry_run}
+    for repo in sorted(repos):
+        if (have.get(repo) or {}).get("scope"):
+            out["already"].append(repo)
+            continue
+        places = list(s["repository_products"].get(repo) or [])
+        places += [p for sv, ps in s["service_products"].items() if repo_of.get(sv) == repo for p in ps]
+        scope, missing = [], []
+        for p in places:
+            hit = by_name.get((p["domain"], kid.key("ProductLine", p["product_line"])))
+            if hit is None:
+                missing.append(p)
+                continue
+            e = {"domain": p["domain"], "product_line_id": hit["product_line_id"], "product_line": hit["name"],
+                 **({"function": p["function"]} if p.get("function") else {})}
+            if e not in scope:
+                scope.append(e)
+        if missing:
+            out["unmatched"].append({"repo": repo, "places": missing})
+        if scope:
+            out["migrated"].append({"repo": repo, "scope": scope[:5]})
+            if not dry_run:
+                store.kf_set_repo_scope(repo, scope[:5], "technology_artifacts", True, actor)
+        elif not missing:
+            out["unscoped"].append(repo)
     return out

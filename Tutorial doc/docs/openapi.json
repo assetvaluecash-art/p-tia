@@ -341,6 +341,18 @@
       "additionalProperties": true,
       "title": "Config",
       "type": "object"
+     },
+     "expected_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the version you edited; a newer one answers 409 (nothing is saved)",
+      "title": "Expected Version"
      }
     },
     "required": [
@@ -631,7 +643,7 @@
         "type": "null"
        }
       ],
-      "description": "Knowledge Fabric customer to link within (required for its real labels: its graph holds several customers)",
+      "description": "optional: must equal the Knowledge Fabric customer this organisation is bound to (links are always made within the bound customer)",
       "title": "Kf Customer Id"
      },
      "registry": {
@@ -905,6 +917,55 @@
     "title": "KfReviewDecisionIn",
     "type": "object"
    },
+   "KfScopeIn": {
+    "additionalProperties": false,
+    "description": "One domain and product line a repository serves, as Knowledge Fabric's Ingestion Studio offers them (GET /api/v1/kf/scope-options).",
+    "properties": {
+     "domain": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Domain",
+      "type": "string"
+     },
+     "function": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Function"
+     },
+     "product_line": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Product Line"
+     },
+     "product_line_id": {
+      "description": "Knowledge Fabric's id: DOMAIN:<domain>|PRODUCT_LINE:<name>",
+      "maxLength": 400,
+      "minLength": 1,
+      "title": "Product Line Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain",
+     "product_line_id"
+    ],
+    "title": "KfScopeIn",
+    "type": "object"
+   },
    "KfSettingsPatchIn": {
     "additionalProperties": false,
     "description": "PATCH /api/v1/kf/settings: a partial change to the knowledge_fabric setting, saved as a new configuration version.",
@@ -1149,6 +1210,7 @@
      "analysis_id": {
       "anyOf": [
        {
+        "maxLength": 200,
         "type": "string"
        },
        {
@@ -1172,6 +1234,7 @@
      },
      "domain": {
       "default": "",
+      "maxLength": 200,
       "title": "Domain",
       "type": "string"
      },
@@ -1182,6 +1245,7 @@
      },
      "intent": {
       "default": "software_tia",
+      "maxLength": 100,
       "title": "Intent",
       "type": "string"
      },
@@ -1214,6 +1278,8 @@
      "pull_request": {
       "anyOf": [
        {
+        "maximum": 999999999.0,
+        "minimum": 1.0,
         "type": "integer"
        },
        {
@@ -1224,12 +1290,14 @@
      },
      "query": {
       "default": "",
+      "maxLength": 4000,
       "title": "Query",
       "type": "string"
      },
      "repository": {
       "anyOf": [
        {
+        "maxLength": 200,
         "type": "string"
        },
        {
@@ -1241,6 +1309,7 @@
      "revision": {
       "anyOf": [
        {
+        "maxLength": 200,
         "type": "string"
        },
        {
@@ -1384,6 +1453,31 @@
       ],
       "title": "Branch"
      },
+     "kf_nature": {
+      "default": "technology_artifacts",
+      "enum": [
+       "technology_artifacts",
+       "qe_assets"
+      ],
+      "title": "Kf Nature",
+      "type": "string"
+     },
+     "kf_scope": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/KfScopeIn"
+        },
+        "maxItems": 5,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the Knowledge Fabric domain and product line(s) this repository serves (GET /api/v1/kf/scope-options)",
+      "title": "Kf Scope"
+     },
      "name": {
       "anyOf": [
        {
@@ -1430,6 +1524,31 @@
      }
     },
     "title": "RepoIn",
+    "type": "object"
+   },
+   "RepoScopeIn": {
+    "additionalProperties": false,
+    "description": "PUT /api/v1/repositories/{name}/kf-scope: the Knowledge Fabric ingestion scope the repository is scanned under (empty: none).",
+    "properties": {
+     "kf_nature": {
+      "default": "technology_artifacts",
+      "enum": [
+       "technology_artifacts",
+       "qe_assets"
+      ],
+      "title": "Kf Nature",
+      "type": "string"
+     },
+     "kf_scope": {
+      "items": {
+       "$ref": "#/components/schemas/KfScopeIn"
+      },
+      "maxItems": 5,
+      "title": "Kf Scope",
+      "type": "array"
+     }
+    },
+    "title": "RepoScopeIn",
     "type": "object"
    },
    "ResolveAnchor": {
@@ -1483,7 +1602,7 @@
       "items": {
        "$ref": "#/components/schemas/ResolveAnchor"
       },
-      "maxItems": 50,
+      "maxItems": 20,
       "minItems": 1,
       "title": "Anchors",
       "type": "array"
@@ -3693,7 +3812,7 @@
      }
     },
     "summary": "Graph Kf Links",
-    "x-tia-permission": "repo_write"
+    "x-tia-permission": "config_write"
    }
   },
   "/api/v1/graph/neo4j-sync": {
@@ -5584,7 +5703,7 @@
   },
   "/api/v1/kf/customers": {
    "get": {
-    "description": "Knowledge Fabric's customers (its CustomerRoot nodes) with their tenant id, industry and domains: pick the one this TIA tenant maps to\nand save it as knowledge_fabric.customer_id.",
+    "description": "The Knowledge Fabric customer the operator bound this tenant to (python -m tia.tenants kf-bind), with its tenant id, industry and\ndomains as Knowledge Fabric holds them. Other customers in the shared database are never listed.",
     "operationId": "kf_customers_api_v1_kf_customers_get",
     "responses": {
      "200": {
@@ -5714,7 +5833,7 @@
     "x-tia-permission": "config_write"
    },
    "get": {
-    "description": "The links of the latest bridge run (service -> System, test case -> TestCase), with their evidence.",
+    "description": "The links of the latest bridge run (service -> System, test case -> TestCase, screen -> Form, entity -> Data entity, rule -> Rule,\nservice -> product), with their evidence: every link, a page at a time (limit up to 5,000; offset).",
     "operationId": "kf_links_now_api_v1_kf_links_get",
     "parameters": [
      {
@@ -5724,6 +5843,16 @@
       "schema": {
        "default": 500,
        "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "title": "Offset",
        "type": "integer"
       }
      }
@@ -5932,6 +6061,24 @@
     },
     "summary": "Kf Relink",
     "x-tia-permission": "repo_write"
+   }
+  },
+  "/api/v1/kf/repository-scopes": {
+   "get": {
+    "description": "Every readable repository's Knowledge Fabric ingestion scope (or none: such a repository is not linked).",
+    "operationId": "kf_repository_scopes_view_api_v1_kf_repository_scopes_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Kf Repository Scopes View",
+    "x-tia-permission": "read"
    }
   },
   "/api/v1/kf/review-measures": {
@@ -6385,6 +6532,24 @@
     "x-tia-permission": "repo_write"
    }
   },
+  "/api/v1/kf/scope-options": {
+   "get": {
+    "description": "The Knowledge Fabric domains and product lines a repository can be scanned under: exactly what Knowledge Fabric's Ingestion\nStudio offers for this organisation's customer (its ingestion-context endpoint), or the customer's business tree in Neo4j.",
+    "operationId": "kf_scope_options_view_api_v1_kf_scope_options_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Kf Scope Options View",
+    "x-tia-permission": "read"
+   }
+  },
   "/api/v1/kf/settings": {
    "patch": {
     "description": "Change part of the knowledge_fabric setting (turn on, customer, domains, options) and add or remove single aliases, as a new\nconfiguration version with your comment. expected_version protects against two people editing at once (409 with the current\nversion). The bridge relinks when auto_relink is on.",
@@ -6717,6 +6882,24 @@
    },
    "post": {
     "operationId": "add_repo_api_v1_repositories_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-tia-actor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Tia-Actor"
+      }
+     }
+    ],
     "requestBody": {
      "content": {
       "application/json": {
@@ -6824,6 +7007,71 @@
     },
     "summary": "Delete",
     "x-tia-permission": "repo_delete"
+   }
+  },
+  "/api/v1/repositories/{name}/kf-scope": {
+   "put": {
+    "description": "Select the Knowledge Fabric domain(s) and product line(s) the repository serves, as Knowledge Fabric ingestion does: its code is\nlinked only inside them on the next bridge run (an empty list: none, and it is not linked). Audited.",
+    "operationId": "put_repo_scope_api_v1_repositories__name__kf_scope_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-tia-actor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Tia-Actor"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RepoScopeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Repo Scope",
+    "x-tia-permission": "config_write"
    }
   },
   "/api/v1/repositories/{name}/revisions": {
@@ -7746,7 +7994,7 @@
   },
   "/api/v1/webhooks/kf-review": {
    "post": {
-    "description": "A decision made on a TIA item in Knowledge Fabric's review screen. Authenticated by an HMAC-SHA256 signature of the body\n(X-KF-Signature: sha256=..., secret TIA_KF_REVIEW_WEBHOOK_SECRET); the item's batch names the TIA tenant, whose knowledge_fabric\ncustomer must match. The first decision recorded in TIA wins: a later one answers 409.",
+    "description": "A decision made on a TIA item in Knowledge Fabric's review screen (docs/plans/KF-PRODUCTION-HARDENING-PLAN.md 1.3). Signed with\nthe TENANT's own secret (python -m tia.kfadmin review-secret) over \"<X-KF-Timestamp>.\" + body; a timestamp more than 5 minutes\noff is refused, and an event_id is applied once. Only an item TIA sent to Knowledge Fabric (same review id), of the customer this\ntenant is bound to, can be decided. The first decision recorded in TIA wins: a later one answers 409.",
     "operationId": "kf_review_webhook_api_v1_webhooks_kf_review_post",
     "parameters": [
      {
@@ -7763,6 +8011,22 @@
         }
        ],
        "title": "X-Kf-Signature"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-kf-timestamp",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Kf-Timestamp"
       }
      }
     ],

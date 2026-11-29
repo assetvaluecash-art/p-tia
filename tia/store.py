@@ -131,9 +131,13 @@ class Store:
         with self.db.tx(self.tenant_id) as c:
             return tenantconfig.latest(c, self.tenant_id)
 
-    def put_config(self, raw: dict, comment=None, actor=None) -> dict:
+    def put_config(self, raw: dict, comment=None, actor=None, expected_version: Optional[int] = None, conn=None) -> dict:
+        """A new configuration version. expected_version: refuse (tenantconfig.ConfigConflict) when someone saved since; conn: write in
+        the caller's open transaction."""
+        if conn is not None:
+            return tenantconfig.put_version(conn, self.tenant_id, raw, comment, actor, expected_version)
         with self.db.tx(self.tenant_id) as c:
-            return tenantconfig.put_version(c, self.tenant_id, raw, comment, actor)
+            return tenantconfig.put_version(c, self.tenant_id, raw, comment, actor, expected_version)
 
     def get_config_version(self, version: int):
         with self.db.tx(self.tenant_id) as c:
@@ -338,6 +342,38 @@ class Store:
         with self.db.tx(self.tenant_id) as c:
             rows = c.execute("select seq, ts, event, payload from audit_log where tenant_id = %s order by seq desc limit %s", (self.tenant_id, limit)).fetchall()
         return [{"seq": s, "ts": t, "event": e, **json.loads(p)} for s, t, e, p in rows]
+
+    def kf_repo_scopes(self) -> dict:
+        """Every repository's Knowledge Fabric ingestion scope: {repo: {"scope", "nature", "verified", "set_by", "set_at"}}."""
+        with self.db.tx(self.tenant_id) as c:
+            rows = c.execute("select repo, scope, nature, verified, set_by, set_at from kf_repository_scope").fetchall()
+        return {r[0]: {"scope": r[1] or [], "nature": r[2], "verified": r[3], "set_by": r[4], "set_at": r[5].isoformat() if r[5] else None}
+                for r in rows}
+
+    def kf_set_repo_scope(self, repo: str, scope: list, nature: str, verified: bool, actor: Optional[str]) -> dict:
+        """Set (or, with an empty scope, clear) a repository's ingestion scope; audited as repository_kf_scope_changed."""
+        from psycopg.types.json import Jsonb
+        with self.db.tx(self.tenant_id) as c:
+            before = c.execute("select scope, nature from kf_repository_scope where repo = %s", (repo,)).fetchone()
+            if scope:
+                c.execute("insert into kf_repository_scope (tenant_id, repo, scope, nature, verified, set_by, set_at) values "
+                          "(%s, %s, %s, %s, %s, %s, now()) on conflict (tenant_id, repo) do update set scope = excluded.scope, "
+                          "nature = excluded.nature, verified = excluded.verified, set_by = excluded.set_by, set_at = now()",
+                          (self.tenant_id, repo, Jsonb(scope), nature, verified, (actor or "")[:64] or None))
+            else:
+                c.execute("delete from kf_repository_scope where repo = %s", (repo,))
+        self.audit("repository_kf_scope_changed", repo=repo, scope=scope, nature=nature, verified=verified, actor=actor,
+                   before=(before[0] if before else None))
+        return {"repo": repo, "scope": scope, "nature": nature, "verified": verified}
+
+    def kf_binding(self) -> dict:
+        """The Knowledge Fabric customer the operator bound this tenant to (tia.tenants kf-bind): {"customer_id", "kf_tenant_id", "state"}
+        with state confirmed | unconfirmed | none. Only a confirmed binding is used."""
+        with self.db.tx(self.tenant_id) as c:
+            r = c.execute("select customer_id, kf_tenant_id, state from tia_tenant_kf_binding()").fetchone()
+        if not r or not r[0]:
+            return {"customer_id": None, "kf_tenant_id": None, "state": "none"}
+        return {"customer_id": r[0], "kf_tenant_id": r[1], "state": r[2] or "unconfirmed"}
 
     def last_audit(self, events: tuple) -> Optional[dict]:
         """The newest audit entry among these events, or None (the Knowledge Fabric status shows the last bridge failure this way)."""

@@ -14,6 +14,15 @@ MARKER = "<!-- tia-analysis -->"
 SEV_ICON = {"critical": "CRITICAL", "high": "HIGH", "medium": "MEDIUM", "low": "LOW", "unknown": "UNKNOWN"}
 
 
+# Knowledge Fabric unknowns whose reason names services: rewritten for a reader who cannot read every repository (hardening plan 1.4)
+KF_SERVICE_UNKNOWNS = {
+    "kf_systems_unmapped": "{n} affected service(s) you can see are linked to no Knowledge Fabric System ({names}), and {hidden} more in "
+                           "repositories you cannot access: their business requirements and test cases are not shown.",
+    "kf_services_without_product": "{n} affected service(s) you can see have no place in Knowledge Fabric's business tree ({names}), and "
+                                   "{hidden} more in repositories you cannot access: the products they serve are not shown.",
+}
+
+
 def redact(report: dict, readable_repos) -> dict:
     """Hide findings/evidence from repositories the audience cannot read (AC-016).
 
@@ -38,12 +47,13 @@ def redact(report: dict, readable_repos) -> dict:
         if n:
             r["business_impact"]["withheld"] = {"items": n, "note": f"{n} system(s) or test case(s) reached through repositories you cannot "
                                                                     "access are not shown."}
-        bi = r["business_impact"]
-        bi["summary"].update(systems=len(bi["systems"]), test_cases=len(bi["test_cases"]),
-                             test_cases_not_in_repository_suite=sum(1 for c in bi["test_cases"] if not c["also_in_repository_suite"]))
     if r.get("test_scope"):
         ts = redact_scope(r["test_scope"], readable)
         more = 0
+        if ts.get("regression") and ts["regression"].get("knowledge_fabric") and r.get("business_impact"):
+            s = r["business_impact"]["summary"]                   # the business line from what the reader may see (hardening plan 1.4)
+            ts["regression"]["knowledge_fabric"] = {"business_test_cases": s["test_cases"], "not_in_repository_suite":
+                                                    s["test_cases_not_in_repository_suite"], "headline": s["headline"]}
         if ts.get("regression"):                                  # hidden test cases are counted in the regression block itself
             withheld = regression_redact(ts["regression"], readable)
             if withheld:
@@ -95,6 +105,11 @@ def redact(report: dict, readable_repos) -> dict:
                 if u.get("area") in ("repository_freshness", "stale_relationships"):      # free text names repositories
                     u["reason"] = f"{u['redacted_items']} item(s) concerning repositories you cannot access were omitted."
                     u.pop("count", None)
+                elif u.get("area") in KF_SERVICE_UNKNOWNS:                                  # free text names services
+                    shown = [i.get("service") for i in u["items"] if i.get("service")]
+                    u["reason"] = KF_SERVICE_UNKNOWNS[u["area"]].format(
+                        n=len(shown), names=", ".join(shown[:10]) or "none you can see", hidden=u["redacted_items"])
+                    u["count"] = len(shown)
         if "files_by_repo" in u:
             u["files_by_repo"] = {k: v for k, v in u["files_by_repo"].items() if k in readable}
     for c in r["change"]["changed_components"]:

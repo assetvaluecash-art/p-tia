@@ -109,6 +109,9 @@ def main(argv=None) -> int:
     n4.add_argument("--confirmed-only", action="store_true", help="write only confirmed registry links, not inferred ones")
     n4.add_argument("--testcase-label", help="label of Knowledge Fabric's test-case nodes, to join them to TIA's test cases on the id")
     n4.add_argument("--testcase-key", help="property of those nodes that holds the test case id")
+    n4.add_argument("--kf-customer", help="Knowledge Fabric customer_id the links are made within (required with --kf-links, registry and "
+                                          "test case links: the graph holds several customers)")
+    n4.add_argument("--kf-tenant", help="Knowledge Fabric tenant id, when the customer has several")
     _registry_args(n4)
 
     kc = sub.add_parser("kf-customers", help="Knowledge Fabric's customers (its CustomerRoot nodes) with tenant id, industry and domains; "
@@ -125,8 +128,8 @@ def main(argv=None) -> int:
     kl.add_argument("--alias", action="append", default=[], metavar="SERVICE=SYSTEM", help="declare the Knowledge Fabric System a service realises (repeatable)")
     kl.add_argument("--no-name-matches", action="store_true", help="only declared and id links, no inferred exact-name links")
     kl.add_argument("--product", action="append", default=[], metavar="REPO=DOMAIN/PRODUCT LINE[/FUNCTION[/SUB-FUNCTION]]",
-                    help="place a repository in the customer's business tree (repeatable; see tia kf-catalog): its services are linked only in "
-                         "that domain and a change rolls up to that product line")
+                    help="the repository's Knowledge Fabric ingestion scope (repeatable; see tia kf-catalog): with any --product, only these "
+                         "repositories are linked, only to nodes ingested under that product line; without, every domain (legacy)")
 
     kg = sub.add_parser("kf-catalog", help="the Knowledge Fabric customer's business tree (domains > product lines > functions > "
                                            "sub-functions): the places a repository can be mapped to")
@@ -242,13 +245,17 @@ def main(argv=None) -> int:
             problems = []
             setting = kf_validate({"enabled": True, "customer_id": args.customer, **({"kf_tenant_id": args.kf_tenant} if args.kf_tenant else {}),
                                    "domains": args.domain or "auto", "system_aliases": aliases, "link_name_matches": not args.no_name_matches,
-                                   "repository_products": products}, problems)
+                                   "repository_products": products, "scope_policy": "required" if products else "legacy"}, problems)
             if problems:
                 raise SystemExit("; ".join(problems))
+            # --product is the repository's ingestion scope (hardening plan step 5); without it, the older linking in every domain
+            scopes = {r: {"scope": [{"domain": p["domain"], "product_line_id": f"DOMAIN:{p['domain']}|PRODUCT_LINE:{p['product_line']}",
+                                     "product_line": p["product_line"], **({"function": p["function"]} if p.get("function") else {})}
+                                    for p in ps], "nature": "technology_artifacts"} for r, ps in products.items()}
             ex = {n: _extract(n, p, "HEAD", None, ()) for n, p in sorted(_repos(args.repo).items())}
             g, gid = build_graph(ex), graph_id(graph_inputs(ex))
             try:
-                out = kf_link(drv, cfg4j["database"], args.tenant_id, ex, g, gid, setting)
+                out = kf_link(drv, cfg4j["database"], args.tenant_id, ex, g, gid, setting, scopes=scopes)
             except KfBridgeError as e:
                 raise SystemExit(f"Knowledge Fabric bridge: {e}")
         finally:
@@ -330,12 +337,18 @@ def main(argv=None) -> int:
             raise SystemExit(f"Neo4j: {e}")
         ex = {n: _extract(n, p, "HEAD", None, ()) for n, p in sorted(_repos(args.repo).items())}
         g, gid = build_graph(ex), graph_id(graph_inputs(ex))
+        if (args.kf_links or args.registry or args.registry_path_prop or args.testcase_label) and not args.kf_customer:
+            raise SystemExit("--kf-customer is required for links into Knowledge Fabric: its graph holds several customers")
+        for lab in (args.kf_label if args.kf_links else None, args.registry_label, args.testcase_label):
+            if lab and lab not in neo4jgraph.KF_LINK_LABELS:
+                raise SystemExit(f"{lab!r} is not a Knowledge Fabric content label TIA may read or link to")
         try:
             out = neo4jgraph.sync(drv, neo4jgraph.project(g, args.tenant_id, gid, ex), args.tenant_id, gid, cfg["database"])
             if args.kf_links:
                 with open(args.kf_links, encoding="utf-8-sig", newline="") as f:
                     rows = [{"tia": r.get("tia"), "kf": r.get("kf")} for r in csv.DictReader(f)]
-                out["ontology_links"] = neo4jgraph.link_ontology(drv, args.tenant_id, rows, args.kf_label, args.kf_key, args.kf_rel, cfg["database"])
+                out["ontology_links"] = neo4jgraph.link_ontology(drv, args.tenant_id, rows, args.kf_label, args.kf_key, args.kf_rel, cfg["database"],
+                                                                 customer_id=args.kf_customer)
             if args.registry or args.registry_path_prop:
                 if args.registry:
                     from .kflinks import RegistryError, read_table
@@ -345,14 +358,15 @@ def main(argv=None) -> int:
                         raise SystemExit(f"registry: {e}")
                 else:
                     reg_rows = neo4jgraph.registry_from_neo4j(drv, args.registry_label, args.registry_key, args.registry_path_prop,
-                                                              args.registry_method_prop, args.registry_service_prop, cfg["database"])
+                                                              args.registry_method_prop, args.registry_service_prop, cfg["database"],
+                                                              customer_id=args.kf_customer, kf_tenant_id=args.kf_tenant)
                 matched = _match_registry(args, ex, reg_rows)
                 out["registry"] = {"summary": matched["summary"], "rows": matched["rows"], "unregistered": matched["unregistered"],
                                    "links": neo4jgraph.link_registry(drv, args.tenant_id, matched, args.registry_label, args.registry_key,
-                                                                     args.kf_rel, not args.confirmed_only, cfg["database"])}
+                                                                     args.kf_rel, not args.confirmed_only, cfg["database"], args.kf_customer)}
             if args.testcase_label:
                 out["test_case_links"] = neo4jgraph.link_test_cases(drv, args.tenant_id, args.testcase_label, args.testcase_key,
-                                                                    database=cfg["database"])
+                                                                    database=cfg["database"], customer_id=args.kf_customer)
         finally:
             drv.close()
         sys.stdout.buffer.write((to_json(out) + "\n").encode("utf-8"))

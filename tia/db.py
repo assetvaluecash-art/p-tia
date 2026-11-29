@@ -20,7 +20,7 @@ from psycopg_pool import ConnectionPool
 # Tenant-owned tables the runtime role may read (the tenant registry tables are admin-only). tests/test_tenants.py checks this list
 # against the catalog, so a migration that adds a tenant table cannot be forgotten here.
 RUNTIME_TABLES = ("analyses", "audit_anchors", "audit_log", "auth_login_states", "auth_sessions", "evidence_records", "evidence_snapshots", "extractions", "file_extracts",
-                  "graph_heads", "graph_versions", "jobs", "kf_review_items", "relationships", "repo_access", "repo_grants", "repositories", "saml_assertions_seen",
+                  "graph_heads", "graph_versions", "jobs", "kf_bridge_links", "kf_decisions_backfill", "kf_decisions_current", "kf_repository_scope", "kf_review_items", "kf_webhook_events", "relationships", "repo_access", "repo_grants", "repositories", "saml_assertions_seen",
                   "scm_permissions", "scm_sync_status", "service_tokens", "tenant_config_versions", "tenant_idps", "tenant_keys", "tenant_secrets",
                   "tenant_users")
 APP_ROLE = "tia_app"
@@ -50,6 +50,24 @@ class Database:
             with conn.transaction():
                 conn.execute("select set_config('tia.tenant_id', '', true)")
                 yield conn
+
+    @contextmanager
+    def session_lock(self, key: str):
+        """A PostgreSQL advisory lock held for the duration of the block, on its own connection in autocommit mode (never idle in a
+        transaction): yields True when this caller holds it, False when someone else does. Released when the block ends, or when the
+        connection closes if the process dies. Used to run one Knowledge Fabric bridge run per tenant at a time (hardening plan 2.1)."""
+        with self.pool.connection() as conn:
+            was = conn.autocommit
+            conn.autocommit = True
+            try:
+                got = bool(conn.execute("select pg_try_advisory_lock(hashtextextended(%s, 0))", (key,)).fetchone()[0])
+                try:
+                    yield got
+                finally:
+                    if got:
+                        conn.execute("select pg_advisory_unlock(hashtextextended(%s, 0))", (key,))
+            finally:
+                conn.autocommit = was
 
     def close(self):
         self.pool.close()

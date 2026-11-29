@@ -397,16 +397,40 @@ def _meta(r, with_config: bool = True) -> dict:
     return {**d, "config": r[1]} if with_config else d
 
 
-def put_version(conn, tenant_id: str, raw: dict, comment: Optional[str] = None, actor: Optional[str] = None) -> dict:
-    """Validate and store a new version. Identical to the current version -> no new version (created False). Raises ConfigError."""
+class ConfigConflict(Exception):
+    """The configuration changed since the version the caller edited (expected_version): the change is not saved."""
+
+    def __init__(self, version: int):
+        super().__init__("the configuration changed since you read it: reload and apply your change again")
+        self.version = version
+
+
+def latest_raw(conn, tenant_id: str) -> tuple:
+    """(version, stored settings) of the newest version, read in the caller's transaction; (0, {}) when none. Take the configuration lock
+    first (put_version's advisory lock) for a read-modify-write that cannot lose another save."""
+    r = conn.execute("select version, config from tenant_config_versions where tenant_id = %s order by version desc limit 1", (tenant_id,)).fetchone()
+    return (r[0], r[1]) if r else (0, {})
+
+
+def lock(conn, tenant_id: str) -> None:
+    conn.execute("select pg_advisory_xact_lock(hashtextextended(%s, 11))", (str(tenant_id),))
+
+
+def put_version(conn, tenant_id: str, raw: dict, comment: Optional[str] = None, actor: Optional[str] = None,
+                expected_version: Optional[int] = None) -> dict:
+    """Validate and store a new version. Identical to the current version -> no new version (created False). Raises ConfigError, and
+    ConfigConflict when expected_version is given and is not the current version (checked under the configuration lock, so two saves of the
+    same version can never both succeed)."""
     cfg = parse(raw)
     from .scrub import scrub_text
     from psycopg.types.json import Jsonb
     settings, digest = cfg.to_dict(), cfg.settings_digest()
     comment = scrub_text((comment or "").strip()[:MAX_COMMENT], True)[0] or None
-    conn.execute("select pg_advisory_xact_lock(hashtextextended(%s, 11))", (str(tenant_id),))
+    lock(conn, tenant_id)
     last = conn.execute("select version, config, config_hash from tenant_config_versions where tenant_id = %s order by version desc limit 1",
                         (tenant_id,)).fetchone()
+    if expected_version is not None and expected_version != (last[0] if last else 0):
+        raise ConfigConflict(last[0] if last else 0)
     if last and last[2] == digest:
         return {"version": last[0], "created": False, "id": f"tenant-v{last[0]}:{digest[:8]}", "changes": []}
     changes = diff(last[1] if last else DEFAULT.to_dict(), settings)

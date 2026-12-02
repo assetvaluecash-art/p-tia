@@ -1,9 +1,8 @@
 """Ask TIA: a question in plain words, answered from the code graph the caller may read (docs/plans/CHAT-PLAN.md).
 
-Deterministic by default: phrase rules read the question, a name index finds the component, TIA's own views answer it and a fixed formula
-ranks the rows. Every answer says how the question was read, which components it could also have meant and what TIA could not see.
-An optional language model (tia.chat.llm) can help read a question and word the summary; it is off unless the operator configures a
-gateway and the organisation switches it on, and a failure always falls back to the rules.
+Phrase rules, a name index and TIA's own views answer every question. When the operator configures a gateway, Ask TIA uses it by default
+to help read questions and word summaries; any gateway failure or `chat.llm: false` falls back to rules-only. Every answer still says how
+the question was read, which components it could also have meant and what TIA could not see.
 """
 from __future__ import annotations
 

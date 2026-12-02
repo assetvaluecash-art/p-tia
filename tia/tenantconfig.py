@@ -78,7 +78,7 @@ class TenantConfig:
     incident_window_hours: float = 72                      # how far before an incident a deployment counts as time-correlated (FR-031)
     coordination: dict = field(default_factory=lambda: {"auto_notify": False, "channels": {}, "default": None})   # FR-045
     knowledge_fabric: dict = field(default_factory=dict)   # the Knowledge Fabric bridge (tia.kfbridge; docs/KF-BRIDGE.md section 7)
-    chat_llm: bool = False                                # Ask TIA may use the operator's language-model gateway (tia.chat.llm); off by default
+    chat_llm: bool = True                                 # Ask TIA uses the operator gateway when configured; rules-only is the fallback if it is off or unreachable
     version: int = 0                                      # 0 = nothing stored: the built-in defaults
     digest: str = "default"
 
@@ -117,8 +117,7 @@ class TenantConfig:
                 "coordination": {"auto_notify": bool(self.coordination.get("auto_notify")), "channels": dict(sorted((self.coordination.get("channels") or {}).items())),
                                  "default": self.coordination.get("default")},
                 "knowledge_fabric": kf_canonical(self.knowledge_fabric),
-                # only when switched on: a configuration that never mentions the chat keeps exactly the identity it had before
-                **({"chat": {"llm": True}} if self.chat_llm else {})}
+                "chat": {"llm": bool(self.chat_llm)}}
 
     def settings_digest(self) -> str:
         return hashlib.sha256(json.dumps(self.to_dict(), sort_keys=True, separators=(",", ":")).encode()).hexdigest()

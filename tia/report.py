@@ -215,12 +215,13 @@ def render_comment(report: dict, max_rows: int = 12, link: str | None = None) ->
     L.append(f"`{ch['repository']}` {_short(ch['base_revision'])} -> {_short(ch['proposed_revision'])}"
              f" - change type: **{ch['change_type']}**")
     if st != "complete":
-        why = {"complete_with_gaps": "the analysis ran to completion but has unknowns that limit confidence",
-               "partial": "the analysis is INCOMPLETE (limit reached, stale data, or a source failed)",
+        why = {"complete_with_gaps": "the analysis finished, but some gaps mean you should not treat every path as fully checked",
+               "partial": "the analysis stopped early (a limit, old data, or a source that failed); findings may miss some impact",
                "running": "the analysis is still running"}[st]
-        L += ["", f"> **Warning:** {why}. This is not a clean impact assessment."]
+        L += ["", f"> **Warning:** {why}."]
     sev = s["by_severity"]
-    L += ["", f"**{s['findings']} finding(s), {s['material_findings']} material** - "
+    L += ["", f"**{s['findings']} finding(s)"
+          + (f", {s['material_findings']} need attention" if s.get("material_findings") else "") + "** - "
           + " / ".join(f"{sev[k]} {k}" for k in ("critical", "high", "medium", "low", "unknown") if sev.get(k)) if s["findings"]
           else "", ""]
     withheld = report.get("redacted", {}).get("findings", 0)
@@ -228,7 +229,7 @@ def render_comment(report: dict, max_rows: int = 12, link: str | None = None) ->
         L += [s.get("message", "No findings."), ""]
     elif not s["findings"]:
         L += [f"**{withheld} finding(s) in other repositories are withheld from this comment** (visibility policy). "
-              "This is not a clean result: open the TIA report for the full impact.", ""]
+              "Open the TIA report for the full picture.", ""]
     L += _test_scope_md(report.get("test_scope"), max_rows, report)
     L += _business_md(report.get("business_impact"), max_rows)
     L += mermaid_markdown(report.get("architecture_diagram"))
@@ -239,7 +240,7 @@ def render_comment(report: dict, max_rows: int = 12, link: str | None = None) ->
             ev = f["evidence_status"] + (f" ({f['resolution_strategy']})" if f.get("resolution_strategy") else "")
             L.append(f"| {SEV_ICON[f['severity']]} | {f['component']} | {ev} | {f['reason'].split('. Change:')[0]} |")
         if len(mat) > max_rows:
-            L.append(f"| | _+{len(mat) - max_rows} more material findings in the full report_ | | |")
+            L.append(f"| | _+{len(mat) - max_rows} more findings that need attention in the full report_ | | |")
         L.append("")
         L.append("<details><summary>Required verification</summary>\n")
         seen = set()
@@ -267,7 +268,7 @@ def render_comment(report: dict, max_rows: int = 12, link: str | None = None) ->
             L.append(f"- {summ['layer_violations_on_change']} layer-direction violation(s) on changed paths")
     low = [f for f in report["findings"] if not f["material"]]
     if low:
-        L += ["", f"_{len(low)} non-material finding(s) collapsed; see the full report._"]
+        L += ["", f"_{len(low)} lower-priority finding(s) collapsed; see the full report._"]
     cc = [c for c in ch["changed_components"] if c["type"].startswith("api")]
     if cc:
         L += ["", "**Contract changes**"]
@@ -287,11 +288,11 @@ def render_comment(report: dict, max_rows: int = 12, link: str | None = None) ->
     cov = report["coverage"]
     if cov.get("outbound_call_sites"):
         L += ["", f"**Coverage:** {len(cov['repositories_analysed'])} repo(s) analysed; "
-              f"{cov['outbound_call_sites_resolved']}/{cov['outbound_call_sites']} outbound calls resolved"
+              f"{cov['outbound_call_sites_resolved']}/{cov['outbound_call_sites']} external calls identified"
               f" ({round(100 * (cov['resolution_rate'] or 0))}%)."]
     unk = [u for u in report["unknowns"] if u["affects_confidence"]]
     if unk:
-        L += ["", "**Unknowns that affect confidence**"]
+        L += ["", "**What we could not fully check**"]
         for u in unk:
             L.append(f"- {u['reason']}")
     if withheld and s["findings"]:

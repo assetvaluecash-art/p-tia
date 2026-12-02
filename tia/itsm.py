@@ -40,8 +40,8 @@ def summary(report: dict, link: Optional[str]) -> str:
     lines = []
     if st != "complete":
         lines.append(f"WARNING: this impact analysis is {st.upper()} - " + {
-            "complete_with_gaps": "it finished but has unknowns that limit confidence.",
-            "partial": "it is incomplete (a limit was reached, data was stale, or a source failed).",
+            "complete_with_gaps": "it finished, but some gaps mean not every path was fully checked.",
+            "partial": "it stopped early (a limit, old data, or a source that failed).",
             "failed": "it failed; no impact conclusions can be drawn.", "running": "it is still running."}.get(st, "it is not complete."))
     lines += [f"TIA impact analysis {report['analysis_id']} ({st})", "",
               f"Repository: {ch['repository']}", f"Revisions: {ch.get('base_revision', '')[:12]} -> {ch.get('proposed_revision', '')[:12]}",
@@ -60,7 +60,7 @@ def summary(report: dict, link: Optional[str]) -> str:
             lines.append(f"- {r['outcome']} {r['id']}{'' if r['mandatory'] else ' (optional)'}: {r['reason']}")
     unk = report.get("unknowns") or []
     if unk:
-        lines += ["", "Unknowns:"] + [f"- {u['area']}: {u['reason']}" for u in unk if u.get("affects_confidence")][:20]
+        lines += ["", "What could not be fully checked:"] + [f"- {u['area']}: {u['reason']}" for u in unk if u.get("affects_confidence")][:20]
     lines += ["", "Advisory evidence produced by TIA. This attachment does not approve or change the change record."]
     return "\n".join(lines)
 

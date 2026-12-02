@@ -114,7 +114,7 @@ def _summary(report: dict, details_url: Optional[str]) -> str:
     ch = report["change"]
     lines = [f"`{ch['repository']}` change type: **{ch.get('change_type', 'unknown')}** - analysis status `{report['status']}`."]
     if report["status"] not in ("complete", "failed"):
-        lines.append("> This is not a clean impact assessment: see the unknowns that affect confidence.")
+        lines.append("> This report is not a full check: see what TIA could not fully verify.")
     for f in [x for x in report.get("findings", []) if x["material"]][:5]:
         lines.append(f"- **{f['severity']}** {f['component']}: {f['reason'].split('. Change:')[0]}")
     unk = [u for u in report.get("unknowns", []) if u.get("affects_confidence")]

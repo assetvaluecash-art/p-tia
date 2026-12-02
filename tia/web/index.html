@@ -65,6 +65,7 @@
   textarea.json{width:100%;height:200px;font:12px ui-monospace,Consolas,monospace;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px}
   /* Ask TIA: a side panel over the page */
   #chatpanel{position:fixed;top:0;right:0;width:min(480px,100vw);height:100vh;background:var(--card);border-left:1px solid var(--line);box-shadow:-4px 0 18px rgba(0,0,0,.18);display:flex;flex-direction:column;z-index:50}
+  #chatpanel.hidden{display:none}
   #chathead{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap} #chathead strong{margin-right:auto}
   #chatlog{flex:1;overflow:auto;padding:10px 14px} #chatform{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:6px}
   .chatq{font-weight:600;margin:14px 0 4px} .chata{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:4px 0}
@@ -222,13 +223,13 @@
   </div>
   <table id="findings"><thead><tr><th style="width:8%">Severity</th><th style="width:13%">Component</th><th style="width:11%">Evidence</th><th style="width:29%">Why</th><th style="width:17%">What to do</th><th style="width:14%">Tests</th><th style="width:8%">Graph</th></tr></thead><tbody></tbody></table>
   <h2 style="margin-top:16px">Architecture and structure</h2>
-  <p class="mut" style="margin:0 0 6px">Derived context computed from the graph, not extracted evidence: it never adds or removes a finding.</p>
+  <p class="mut" style="margin:0 0 6px">Extra context from how services connect. It explains the change; it does not add or remove findings.</p>
   <div id="archwrap"><div id="archcy" role="img" aria-label="Architecture diagram: services involved in this change and the evidence links between them"></div></div>
   <div id="archnote" class="mut"></div>
   <div id="structure"></div>
-  <h2 style="margin-top:16px">Unknowns</h2><ul id="unknowns"></ul>
+  <h2 style="margin-top:16px">What we could not fully check</h2><ul id="unknowns"></ul>
   <h2 style="margin-top:16px">Team coordination</h2>
-  <p class="mut" style="margin:0">Teams owning materially affected components: who was told and who has acknowledged.</p>
+  <p class="mut" style="margin:0">Teams that own components this change reaches: who was told and who has acknowledged.</p>
   <table id="coordtable"><thead><tr><th>Team</th><th>Components</th><th>Notification</th><th>Acknowledged</th><th>Status</th></tr></thead><tbody></tbody></table>
   <div class="ctl">
     <div><button class="sec" id="coordnotify" type="button">Notify the teams</button></div>
@@ -475,7 +476,7 @@
 </main>
 
 <aside id="chatpanel" class="hidden" aria-label="Ask TIA">
-  <div id="chathead"><strong>Ask TIA</strong><span id="chatllm" class="pill mut"></span>
+  <div id="chathead"><strong>Ask TIA</strong>
     <button class="sec" id="chatnew" type="button">New conversation</button><button class="sec" id="chatclose" type="button">Close</button></div>
   <div id="chatlog"></div>
   <form id="chatform"><input id="chatq" maxlength="1000" autocomplete="off" placeholder="Ask about the code you can read" aria-label="Question">
@@ -1582,7 +1583,7 @@ async function loadCoordination() {
       <td>${t.notification ? `${esc(t.notification.channel || "none")}: ${esc(t.notification.status)}<br><span class="mut">${esc(t.notification.detail || "")}</span>` : '<span class="mut">not yet</span>'}</td>
       <td>${t.acknowledged ? `${esc(t.acknowledged.by)}<br><span class="mut">${esc(t.acknowledged.at)}${t.acknowledged.comment ? " - " + esc(t.acknowledged.comment) : ""}</span>` : '<span class="mut">no</span>'}</td>
       <td><span class="pill ${t.status === "acknowledged" ? "covered" : t.status === "notification_failed" ? "missing" : "partial"}">${esc(t.status.replace("_", " "))}</span></td></tr>`).join("")
-      || `<tr><td colspan="5" class="mut">No other team owns a materially affected component (owners come from the configuration's ownership or tia-services.yaml).</td></tr>`;
+      || `<tr><td colspan="5" class="mut">No other team owns a component this change reaches (owners come from configuration ownership or tia-services.yaml).</td></tr>`;
     $("ackteam").innerHTML = st.teams.map(t => `<option>${esc(t.team)}</option>`).join("");
     $("coordnotify").disabled = $("ackbtn").disabled = !st.teams.length;
   } catch (e) { msg("coordmsg", e.message, "err") }
@@ -1745,10 +1746,24 @@ $("cmd").onclick = () => setCommentView("md");
 function show(rep, comment, opts) {
   opts = opts || {};
   $("result").classList.remove("hidden");
-  $("status").textContent = rep.status;
-  $("warn").innerHTML = rep.status === "complete" ? "" : `<div class="banner">${rep.status === "failed" ? "The analysis failed: " + esc(rep.failure_reason) : "This is not a clean impact assessment: see the unknowns below."}</div>`;
+  const STATUS_LABEL = {
+    complete: "complete",
+    complete_with_gaps: "finished with gaps",
+    partial: "incomplete",
+    failed: "failed",
+    running: "still running",
+  };
+  const WARN_COPY = {
+    complete_with_gaps: "The analysis finished, but some gaps mean you should not treat every path as fully checked. See \"What we could not fully check\" below.",
+    partial: "The analysis stopped early (a limit, old data, or a source that failed). Findings below may miss some impact. See \"What we could not fully check\" below.",
+    running: "The analysis is still running; this page shows what exists so far.",
+    failed: null,
+  };
+  $("status").textContent = STATUS_LABEL[rep.status] || rep.status;
+  $("warn").innerHTML = rep.status === "complete" ? "" : `<div class="banner">${rep.status === "failed" ? "The analysis failed: " + esc(rep.failure_reason) : esc(WARN_COPY[rep.status] || "The analysis did not finish a full check. See \"What we could not fully check\" below.")}</div>`;
   const s = rep.summary || {};
-  $("summary").textContent = rep.status === "failed" ? "" : `${rep.change.repository} ${rep.change.base_revision.slice(0,7)} -> ${rep.change.proposed_revision.slice(0,7)}  |  change type: ${rep.change.change_type}  |  ${s.findings} finding(s), ${s.material_findings} material` + (rep.coverage && rep.coverage.outbound_call_sites ? `  |  ${rep.coverage.outbound_call_sites_resolved}/${rep.coverage.outbound_call_sites} outbound calls resolved` : "") + (s.message ? "  |  " + s.message : "") + (rep.redacted && rep.redacted.note ? "  |  " + rep.redacted.note : "");
+  const CHANGE_TYPE = {api_change: "API change", data_change: "data change", behaviour_change: "behaviour change", unknown: "unknown change type"};
+  $("summary").textContent = rep.status === "failed" ? "" : `${rep.change.repository} ${rep.change.base_revision.slice(0,7)} → ${rep.change.proposed_revision.slice(0,7)}  ·  ${CHANGE_TYPE[rep.change.change_type] || rep.change.change_type}  ·  ${s.findings} finding(s)${s.material_findings ? `, ${s.material_findings} need attention` : ""}` + (rep.coverage && rep.coverage.outbound_call_sites ? `  ·  ${rep.coverage.outbound_call_sites_resolved}/${rep.coverage.outbound_call_sites} external calls identified` : "") + (s.message ? "  ·  " + s.message : "") + (rep.redacted && rep.redacted.note ? "  ·  " + rep.redacted.note : "");
   CUR_AID = rep.analysis_id;
   FILTERS.forEach(k => { $("f_" + k).value = "" }); $("fcount").textContent = "";
   $("findings").querySelector("tbody").innerHTML = findingRows(rep.findings || []) || `<tr><td colspan="7" class="mut">No findings.</td></tr>`;
@@ -2364,21 +2379,12 @@ let CHAT_CTX = null, CHAT_LAST = "";
 const CHAT_HELP = `<p class="mut">Ask about the code you can read. For example: <i>who uses fetch_payments?</i> &middot; <i>which tests cover list_payments?</i>
   &middot; <i>show the flow of GET /statements/{account_id}/pdf</i> &middot; <i>what is not tested?</i> &middot; <i>which components are most shared?</i>
   &middot; <i>what does PR 12 break?</i> A follow-up such as <i>and its tests?</i> asks about the same component.</p>`;
-async function chatStatus() {
-  try {
-    const l = (await api("/api/v1/chat/status")).llm || {};
-    $("chatllm").textContent = l.active ? "language model on" : "rules only";
-    $("chatllm").title = l.active ? `The language model ${l.model || ""} may help read questions and word summaries; TIA's rules stay the source of truth.`
-      : l.available ? "A language model is available; this organisation has not switched it on (configuration chat.llm)."
-      : "Answers come from TIA's rules only; nothing is sent to a language model.";
-  } catch { $("chatllm").textContent = ""; }
-}
+async function chatStatus() { /* Ask TIA uses the gateway when available; rules-only is silent fallback — no status pill. */ }
 const chatWhere = a => a.file ? `${a.file}${a.line ? ":" + a.line : ""}` : "";
 function chatAnswer(o) {
   const out = [`<p>${esc(o.summary)}</p>`], it = o.intent || {};
-  if (o.summary_by === "llm") out.push(`<p class="why">Worded by the language model. TIA's own summary: ${esc(o.summary_rules)}</p>`);
   const how = it.how === "rule" && it.matched ? ` (from "${esc(it.matched)}")` : it.how === "default" ? " (no question type recognised)"
-    : it.how === "llm" ? " (suggested by the language model)" : it.how === "anchor" ? ` (${esc(it.matched)})` : "";
+    : it.how === "anchor" ? ` (${esc(it.matched)})` : "";
   if (it.value) out.push(`<p class="why">Read as <b>${esc(it.value)}</b>${how}` + (o.resolved || []).map(r =>
     ` &middot; about <code>${esc(r.name)}</code> <span class="mut">${esc(r.type)}${r.repo ? ", " + esc(r.repo) : ""}</span>`).join("") + "</p>");
   if ((o.answers || []).length) out.push("<ol>" + o.answers.map(a => `<li><code>${esc(a.name)}</code> <span class="pill">${esc(a.type || "")}</span>` +
@@ -2389,8 +2395,6 @@ function chatAnswer(o) {
     o.alternatives.map(a => `<button type="button" class="sec" data-chatnode="${esc(a.node)}" title="${esc(chatWhere(a))}">${esc(a.name)} <span class="mut">(${esc(a.type)})</span></button>`).join("") + "</div>");
   const extra = [...(o.notes || []).map(n => `<li>${esc(n)}</li>`), ...(o.limits || []).map(n => `<li class="mut">limit: ${esc(n)}</li>`)];
   if (extra.length) out.push(`<details><summary>${extra.length} note(s) and limit(s)</summary><ul>${extra.join("")}</ul></details>`);
-  const calls = (o.llm && o.llm.calls) || [];
-  if (calls.length) out.push(`<p class="why">Language model: ${calls.map(c => `${esc(c.purpose)} ${esc(c.outcome)}`).join(", ")}</p>`);
   return out.join("");
 }
 async function chatAsk(question, extra) {

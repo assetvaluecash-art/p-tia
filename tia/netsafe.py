@@ -89,7 +89,7 @@ class _Conn(http.client.HTTPConnection):
         last = None
         for ip in self._ips:
             try:
-                sock = socket.create_connection((ip, self.port), TIMEOUT)
+                sock = socket.create_connection((ip, self.port), self.timeout)
                 break
             except OSError as e:
                 last = e

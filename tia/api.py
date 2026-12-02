@@ -1888,8 +1888,8 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             resolve=resolve_anchors, query_tia=report)
 
     def chat_llm_state() -> tuple:
-        """Is the language model active for this organisation? Only when the operator configured a gateway AND the organisation switched it
-        on (configuration `chat.llm`). -> (what may be shown, the gateway configuration or None)."""
+        """Is Ask TIA's optional gateway usable? On by default when the operator configured a gateway and the organisation has not set
+        `chat.llm: false`. Rules-only answering remains the fallback when the gateway is missing or fails. -> (status, gateway cfg|None)."""
         cfg = chatllm.config_from_env()
         on = bool(store.effective_config().chat_llm)
         state = {**chatllm.describe(cfg), "enabled": on, "active": bool(cfg) and on}
@@ -1898,12 +1898,12 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
                 airgap.guard(cfg["url"], "chat language model")
             except AirGapError as e:
                 state["refused"] = str(e)
+                state["active"] = False
         return state, cfg
 
     @app.get("/api/v1/chat/status")
     def chat_status():
-        """Whether Ask TIA may use a language model here (available: the operator configured one; enabled: this organisation switched it
-        on; active: both), the question types, and the graph version answers come from."""
+        """Ask TIA question types and graph version. `llm` reports gateway availability for operators; the product UI does not surface it."""
         state, _ = chat_llm_state()
         return {"llm": state, "intents": list(chatmod.INTENTS), "max_question": chatmod.MAX_QUESTION,
                 "graph_version": (store.get_head(LANDSCAPE) or {}).get("graph_id")}
@@ -1912,8 +1912,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
     def chat(body: ChatIn, x_tia_readable_repos: Optional[str] = Header(None)):
         """A question in plain words about the code the caller may read: who uses a component, what it depends on, which tests exercise it,
         what one test covers, the flow of an entry point, technical coverage, the most shared components, or a change named exactly (pull
-        request, commit, issue key). The answer says how the question was read, which components it could also have meant and what TIA could
-        not see. Deterministic unless the organisation switched on the operator's language model (`llm` says what was sent)."""
+        request, commit, issue key). Uses the configured gateway when available; falls back to rules-only when it is off or unreachable."""
         if body.intent is not None and body.intent not in chatmod.INTENTS:
             raise HTTPException(400, f"intent must be one of {', '.join(chatmod.INTENTS)}")
         if body.repository:
@@ -1922,6 +1921,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             if ok is not None and body.repository not in ok:                 # as the graph views: narrowed away = does not exist
                 raise HTTPException(404, f"repository '{body.repository}' is not registered")
         state, cfg = chat_llm_state()
+        # Prefer the gateway; ChatRetriever already falls back to phrase rules / name index when reader is None or a call fails.
         reader = chatllm.reader(cfg) if state["active"] else None
         bot = chatmod.ChatRetriever(chat_client(x_tia_readable_repos), cache=chat_cache, llm=reader)
         try:

@@ -10,11 +10,18 @@ from __future__ import annotations
 from html import escape as _e
 
 SEVERITIES = ("critical", "high", "medium", "low", "unknown")
+STATUS_LABEL = {
+    "complete": "complete",
+    "complete_with_gaps": "finished with gaps",
+    "partial": "incomplete",
+    "failed": "failed",
+    "running": "still running",
+}
 STATUS_NOTE = {
-    "complete_with_gaps": "The analysis ran to completion but has unknowns that limit confidence. This is not a clean impact assessment.",
-    "partial": "The analysis is INCOMPLETE: a limit was reached, data was stale, or a source failed. This is not a clean impact assessment.",
+    "complete_with_gaps": "The analysis finished, but some gaps mean you should not treat every path as fully checked.",
+    "partial": "The analysis stopped early (a limit, old data, or a source that failed). Findings may miss some impact.",
     "running": "The analysis is still running; this page shows what exists so far.",
-    "failed": "The analysis failed. No impact conclusions can be drawn from this result.",
+    "failed": "The analysis failed. Do not use this result to decide impact.",
 }
 CSS = """
 :root{--bg:#fff;--fg:#1b1f24;--mut:#5b6572;--line:#d8dde3;--card:#f6f8fa;--warn:#fff4d6;--warnl:#e0b04a;
@@ -377,7 +384,7 @@ def _unknowns(report: dict) -> str:
         return '<p class="mut">None recorded.</p>'
     rows = []
     for u in sorted(unk, key=lambda u: (not u.get("affects_confidence"), u["area"])):
-        tag = "affects confidence" if u.get("affects_confidence") else "informational"
+        tag = "limits this report" if u.get("affects_confidence") else "for information"
         n = f" ({_e(str(u['count']))})" if u.get("count") else ""
         red = f" <span class=\"mut\">[{_e(str(u['redacted_items']))} item(s) not shown]</span>" if u.get("redacted_items") else ""
         rows.append(f"<li><b>{_e(u['area'])}</b>{n} <span class=\"mut\">[{tag}]</span><br>{_e(u['reason'])}{red}</li>")
@@ -395,13 +402,13 @@ def _coverage(report: dict) -> str:
                    for r in cov.get("repositories_analysed", []))
     bits = []
     if cov.get("outbound_call_sites"):
-        bits.append(f"{cov['outbound_call_sites_resolved']}/{cov['outbound_call_sites']} outbound calls resolved "
+        bits.append(f"{cov['outbound_call_sites_resolved']}/{cov['outbound_call_sites']} external calls identified "
                     f"({round(100 * (cov.get('resolution_rate') or 0))}%)")
     if cov.get("data"):
         d = cov["data"]
         bits.append(f"{d['entities']} data entities, {d['data_access_relationships']} data-access relationships, {d['migrations']} migrations")
     if cov.get("traversal", {}).get("truncated"):
-        bits.append("traversal was truncated")
+        bits.append("the search stopped early because a limit was reached")
     inacc = "".join(f"<li>{_e(x['repo'])}: {_e(x['error'])}</li>" for x in cov.get("repositories_inaccessible", []))
     return ((f"<p>{_e('; '.join(bits))}.</p>" if bits else "") +
             f"<div class=\"wrap\"><table class=\"stack\"><tr><th>Repository</th><th>Service</th><th>Revision</th><th>Scan</th><th>Files failed</th></tr>{rows}</table></div>" +
@@ -416,7 +423,7 @@ def render_page(report: dict, analysis_url: str = "") -> str:
     if s:
         sev = s["by_severity"]
         cards = ('<div class="cards">' + f'<div class="card"><b>{_e(str(s["findings"]))}</b> findings</div>'
-                 f'<div class="card"><b>{_e(str(s["material_findings"]))}</b> material</div>' +
+                 f'<div class="card"><b>{_e(str(s["material_findings"]))}</b> need attention</div>' +
                  "".join(f'<div class="card"><b class="s-{k}">{_e(str(sev[k]))}</b> {k}</div>' for k in SEVERITIES if sev.get(k)) + "</div>")
         held = report.get("redacted", {}).get("findings", 0)
         if held:
@@ -443,7 +450,7 @@ def render_page(report: dict, analysis_url: str = "") -> str:
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>TIA analysis {_e(report['analysis_id'])}</title><style>{CSS}</style></head>
 <body><main>
-<h1>Technical impact analysis <span class="badge">{_e(st)}</span></h1>
+<h1>Technical impact analysis <span class="badge">{_e(STATUS_LABEL.get(st, st))}</span></h1>
 <p class="mut"><code>{_e(str(ch.get('repository', '')))}</code> {_e(base)} &rarr; {_e(head)}{pr} &middot; change type <b>{_e(str(ch.get('change_type', 'unknown')))}</b>
 &middot; analysis <code>{_e(report['analysis_id'])}</code></p>
 {note}{cards}{links}
@@ -452,7 +459,7 @@ def render_page(report: dict, analysis_url: str = "") -> str:
 {_evidence_sections(report) if st != "failed" else ""}
 <h2>Findings</h2>{table}
 <h2>Changes analysed</h2>{_components(report)}
-<h2>Unknowns</h2>{_unknowns(report)}
+<h2>What we could not fully check</h2>{_unknowns(report)}
 <h2>Coverage</h2>{_coverage(report)}
 <h2>Evidence</h2>
 <p>Evidence snapshot <code>{_e(str(snap or 'none'))}</code>. The analysis can be re-run on this snapshot and must give an identical result

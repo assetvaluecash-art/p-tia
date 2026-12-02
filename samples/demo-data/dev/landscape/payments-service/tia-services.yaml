@@ -1,0 +1,5 @@
+service: payments-service
+owner: team-payments
+criticality: critical
+packages:
+  payments_client: payments-service

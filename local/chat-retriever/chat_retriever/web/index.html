@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TIA chat</title>
+  <style>
+    :root {
+      --bg0: #e9efe9;
+      --bg1: #f3f6f2;
+      --ink: #15201b;
+      --muted: #5a6a62;
+      --line: #c9d4cd;
+      --panel: #fcfdfb;
+      --user: #1f4f43;
+      --user-ink: #f3faf6;
+      --bot: #ffffff;
+      --accent: #1a6b58;
+      --accent-soft: #d7ebe3;
+      --warn: #8a5a14;
+      --miss: #8b2e2e;
+      --shadow: 0 10px 28px rgba(21, 32, 27, 0.08);
+      --radius: 18px;
+      --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      --font-body: "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font: 15px/1.45 var(--font-body);
+      background:
+        radial-gradient(900px 480px at 0% -10%, #cfe3da 0%, transparent 55%),
+        radial-gradient(700px 420px at 100% 0%, #dde5d4 0%, transparent 50%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    .top {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      padding: 0.85rem 1.25rem;
+      border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+      background: color-mix(in srgb, var(--panel) 82%, transparent);
+      backdrop-filter: blur(10px);
+    }
+    .brand {
+      display: flex; flex-direction: column; gap: 0.1rem; min-width: 0;
+    }
+    .brand strong {
+      font: 650 1.2rem/1.15 var(--font-display);
+      letter-spacing: -0.02em;
+    }
+    .brand span { color: var(--muted); font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+    .pill {
+      border: 1px solid var(--line); background: var(--panel); color: var(--muted);
+      border-radius: 999px; padding: 0.35rem 0.7rem; font-size: 0.78rem;
+    }
+    .pill.on { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); color: var(--accent); background: var(--accent-soft); }
+    .ghost {
+      border: 1px solid var(--line); background: transparent; color: var(--ink);
+      border-radius: 999px; padding: 0.4rem 0.8rem; font: 600 0.82rem/1 var(--font-body); cursor: pointer;
+    }
+    .ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    .thread {
+      overflow: auto;
+      padding: 1.25rem 1rem 1rem;
+      scroll-behavior: smooth;
+    }
+    .thread-inner {
+      max-width: 44rem; margin: 0 auto;
+      display: flex; flex-direction: column; gap: 0.95rem;
+      min-height: 100%;
+    }
+
+    .welcome {
+      margin: auto 0;
+      padding: 1.5rem 0.25rem 2rem;
+      animation: rise 420ms ease-out;
+    }
+    .welcome h2 {
+      margin: 0 0 0.45rem;
+      font: 650 clamp(1.6rem, 3.5vw, 2.15rem)/1.15 var(--font-display);
+      letter-spacing: -0.03em;
+    }
+    .welcome p { margin: 0 0 1.15rem; color: var(--muted); max-width: 34rem; }
+    .examples {
+      display: flex; flex-wrap: wrap; gap: 0.5rem;
+    }
+    .examples button {
+      border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+      border-radius: 999px; padding: 0.55rem 0.85rem; font: 500 0.88rem/1.2 var(--font-body);
+      cursor: pointer; text-align: left; box-shadow: var(--shadow);
+      transition: transform 160ms ease, border-color 160ms ease;
+    }
+    .examples button:hover { border-color: var(--accent); transform: translateY(-1px); }
+
+    .row { display: flex; width: 100%; animation: rise 280ms ease-out; }
+    .row.user { justify-content: flex-end; }
+    .row.bot { justify-content: flex-start; }
+    .bubble {
+      max-width: min(92%, 36rem);
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .row.user .bubble {
+      background: var(--user); color: var(--user-ink);
+      border-bottom-right-radius: 6px;
+    }
+    .row.bot .bubble {
+      background: var(--bot); border: 1px solid var(--line);
+      border-bottom-left-radius: 6px;
+    }
+
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 0.35rem 0.55rem;
+      color: var(--muted); font-size: 0.75rem; margin-bottom: 0.45rem;
+    }
+    .chip {
+      border-radius: 999px; padding: 0.12rem 0.45rem;
+      background: var(--accent-soft); color: var(--accent); font-weight: 600;
+    }
+    .summary { margin: 0 0 0.65rem; white-space: pre-wrap; }
+    .summary.bad { color: var(--miss); }
+
+    .answers { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+    .answers li {
+      padding: 0.55rem 0.65rem 0.55rem 0.7rem;
+      border-left: 3px solid var(--accent);
+      background: #f5f9f6;
+      border-radius: 0 10px 10px 0;
+    }
+    .answers .head { font-weight: 600; }
+    .answers .rank { color: var(--accent); font-variant-numeric: tabular-nums; margin-right: 0.35rem; }
+    .answers .sub { color: var(--muted); font-size: 0.84rem; margin-top: 0.15rem; }
+
+    .alts { margin-top: 0.65rem; display: grid; gap: 0.35rem; }
+    .alts .label { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.1rem; }
+    .alts button {
+      width: 100%; text-align: left; cursor: pointer; font: inherit; color: var(--ink);
+      border: 1px dashed var(--line); background: #fbfcfb; border-radius: 10px;
+      padding: 0.5rem 0.65rem;
+    }
+    .alts button:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+    .follow { margin-top: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .follow button {
+      border: 1px solid var(--line); background: transparent; color: var(--accent);
+      border-radius: 999px; padding: 0.35rem 0.7rem; font: 600 0.8rem/1 var(--font-body); cursor: pointer;
+    }
+    .follow button:hover { background: var(--accent-soft); }
+
+    .note { color: var(--muted); font-size: 0.82rem; margin-top: 0.4rem; }
+    .note.warn { color: var(--warn); }
+    .err { color: var(--miss); margin: 0; }
+
+    .thinking {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      color: var(--muted); font-size: 0.9rem;
+    }
+    .dots span {
+      display: inline-block; width: 0.35rem; height: 0.35rem; border-radius: 50%;
+      background: var(--accent); opacity: 0.35; animation: blink 1.1s infinite;
+    }
+    .dots span:nth-child(2) { animation-delay: 0.18s; }
+    .dots span:nth-child(3) { animation-delay: 0.36s; }
+
+    .composer {
+      padding: 0.65rem 1rem 1rem;
+      background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--bg1) 92%, transparent) 28%);
+    }
+    .composer-inner {
+      max-width: 44rem; margin: 0 auto;
+      display: grid; grid-template-columns: 1fr auto; gap: 0.55rem;
+      align-items: end;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 22px;
+      padding: 0.55rem 0.55rem 0.55rem 0.95rem;
+      box-shadow: var(--shadow);
+    }
+    .composer textarea {
+      width: 100%; border: 0; outline: none; resize: none; background: transparent;
+      font: inherit; color: var(--ink); max-height: 8.5rem; line-height: 1.4;
+      padding: 0.45rem 0;
+    }
+    .composer button.send {
+      border: 0; border-radius: 999px; padding: 0.7rem 1.05rem;
+      background: var(--accent); color: #f4fff9; font: 650 0.9rem/1 var(--font-body);
+      cursor: pointer; min-height: 2.6rem;
+    }
+    .composer button.send:disabled { opacity: 0.55; cursor: wait; }
+    .hint { max-width: 44rem; margin: 0.4rem auto 0; color: var(--muted); font-size: 0.75rem; padding: 0 0.4rem; }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: none; }
+    }
+    @keyframes blink {
+      0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(-2px); }
+    }
+    @media (max-width: 640px) {
+      .top { padding: 0.75rem 0.85rem; }
+      .thread { padding: 0.9rem 0.7rem; }
+      .bubble { max-width: 96%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <strong>TIA chat</strong>
+      <span id="statusLine">Asking the code graph…</span>
+    </div>
+    <div class="top-actions">
+      <span class="pill" id="llmPill" title="Language model for naming and summary wording">LLM off</span>
+      <button type="button" class="ghost" id="newChat">New chat</button>
+    </div>
+  </header>
+
+  <div class="thread" id="thread">
+    <div class="thread-inner" id="log" aria-live="polite"></div>
+  </div>
+
+  <footer class="composer">
+    <form id="ask" class="composer-inner">
+      <textarea id="q" rows="1" maxlength="1000" placeholder="Ask about the code… e.g. who uses the job client?" required></textarea>
+      <button class="send" type="submit" id="go">Send</button>
+    </form>
+    <div class="hint">Enter to send · Shift+Enter for a new line · Follow-ups reuse the last component</div>
+  </footer>
+
+  <script>
+    const log = document.getElementById("log");
+    const thread = document.getElementById("thread");
+    const form = document.getElementById("ask");
+    const input = document.getElementById("q");
+    const go = document.getElementById("go");
+    const llmPill = document.getElementById("llmPill");
+    const statusLine = document.getElementById("statusLine");
+    const EXAMPLES = [
+      "who uses the job client?",
+      "what breaks if I change the progress file reader?",
+      "what does terminating a job call?",
+      "which tests cover parse folder?",
+      "walk me through POST /jobs/upload",
+    ];
+
+    let context = null;
+    let busy = false;
+    let thinkingRow = null;
+
+    function el(tag, cls, text) {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text;
+      return n;
+    }
+
+    function where(a) {
+      if (a.file && a.line) return a.file + ":" + a.line;
+      return a.file || "";
+    }
+
+    function scrollEnd() {
+      requestAnimationFrame(() => { thread.scrollTop = thread.scrollHeight; });
+    }
+
+    function clearWelcome() {
+      const w = log.querySelector(".welcome");
+      if (w) w.remove();
+    }
+
+    function showWelcome() {
+      log.innerHTML = "";
+      context = null;
+      const box = el("div", "welcome");
+      box.appendChild(el("h2", null, "Ask the code graph"));
+      box.appendChild(el("p", null, "Free-text questions over TIA. Answers are ranked graph rows with scores — the model only helps with naming and wording."));
+      const ex = el("div", "examples");
+      EXAMPLES.forEach((q) => {
+        const b = el("button", null, q);
+        b.type = "button";
+        b.addEventListener("click", () => { input.value = ""; ask(q); });
+        ex.appendChild(b);
+      });
+      box.appendChild(ex);
+      log.appendChild(box);
+    }
+
+    function addUser(text) {
+      clearWelcome();
+      const row = el("div", "row user");
+      const bubble = el("div", "bubble");
+      bubble.appendChild(el("div", null, text));
+      row.appendChild(bubble);
+      log.appendChild(row);
+      scrollEnd();
+    }
+
+    function showThinking() {
+      thinkingRow = el("div", "row bot");
+      const bubble = el("div", "bubble");
+      const t = el("div", "thinking");
+      t.appendChild(el("span", null, "Looking up the graph"));
+      const dots = el("span", "dots");
+      dots.appendChild(el("span")); dots.appendChild(el("span")); dots.appendChild(el("span"));
+      t.appendChild(dots);
+      bubble.appendChild(t);
+      thinkingRow.appendChild(bubble);
+      log.appendChild(thinkingRow);
+      scrollEnd();
+    }
+
+    function hideThinking() {
+      if (thinkingRow) { thinkingRow.remove(); thinkingRow = null; }
+    }
+
+    function addBot(out) {
+      hideThinking();
+      const row = el("div", "row bot");
+      const bubble = el("div", "bubble");
+
+      const intent = out.intent || {};
+      const meta = el("div", "meta");
+      if (intent.value) meta.appendChild(el("span", "chip", intent.value));
+      if (intent.how === "llm") meta.appendChild(el("span", null, "named by LLM"));
+      else if (intent.how === "rule" && intent.matched) meta.appendChild(el("span", null, '"' + intent.matched + '"'));
+      if (out.summary_by === "llm") meta.appendChild(el("span", null, "LLM summary"));
+      if (out.graph_version) meta.appendChild(el("span", null, out.graph_version));
+      meta.appendChild(el("span", null, out.status || ""));
+      bubble.appendChild(meta);
+
+      if (out.resolved && out.resolved.length) {
+        bubble.appendChild(el("div", "meta",
+          "Resolved: " + out.resolved.map(c => c.name + " · " + c.match + " " + c.score).join(" · ")));
+      }
+
+      const bad = out.status === "not_found" || out.status === "no_component" || out.status === "needs_choice";
+      bubble.appendChild(el("p", "summary" + (bad && !out.answers?.length ? " bad" : ""), out.summary || ""));
+
+      if (out.answers && out.answers.length) {
+        const ul = el("ul", "answers");
+        out.answers.forEach(a => {
+          const li = el("li");
+          const head = el("div", "head");
+          head.appendChild(el("span", "rank", a.rank + ". " + Number(a.score).toFixed(2)));
+          head.appendChild(document.createTextNode(a.name + (a.type ? " [" + a.type + "]" : "")));
+          li.appendChild(head);
+          const loc = where(a);
+          if (loc) li.appendChild(el("div", "sub", loc));
+          if (a.why) li.appendChild(el("div", "sub", a.why));
+          ul.appendChild(li);
+        });
+        bubble.appendChild(ul);
+      }
+
+      if (out.alternatives && out.alternatives.length) {
+        const alts = el("div", "alts");
+        alts.appendChild(el("div", "label", out.status === "needs_choice" ? "Choose one component:" : "Could also mean:"));
+        out.alternatives.forEach(c => {
+          const b = el("button", null, c.name + " [" + (c.type || "?") + "] · " + c.match + " " + c.score);
+          b.type = "button";
+          b.addEventListener("click", () => ask("tell me about " + c.name, c.node));
+          alts.appendChild(b);
+        });
+        bubble.appendChild(alts);
+      }
+
+      (out.notes || []).forEach(n => bubble.appendChild(el("div", "note warn", n)));
+      (out.limits || []).slice(0, 3).forEach(n => bubble.appendChild(el("div", "note", "Limit: " + n)));
+
+      if (out.resolved && out.resolved.length && out.status !== "needs_choice") {
+        const follow = el("div", "follow");
+        [
+          ["and its tests?", "tests"],
+          ["what does it depend on?", null],
+          ["who else uses it?", null],
+        ].forEach(([label]) => {
+          const b = el("button", null, label);
+          b.type = "button";
+          b.addEventListener("click", () => ask(label));
+          follow.appendChild(b);
+        });
+        bubble.appendChild(follow);
+      }
+
+      row.appendChild(bubble);
+      log.appendChild(row);
+      context = out.context || context;
+      scrollEnd();
+    }
+
+    function addError(msg) {
+      hideThinking();
+      const row = el("div", "row bot");
+      const bubble = el("div", "bubble");
+      bubble.appendChild(el("p", "err", msg));
+      row.appendChild(bubble);
+      log.appendChild(row);
+      scrollEnd();
+    }
+
+    async function ask(question, component) {
+      const q = (question || "").trim();
+      if (!q || busy) return;
+      busy = true;
+      go.disabled = true;
+      addUser(q);
+      showThinking();
+      try {
+        const body = { question: q };
+        if (context) body.context = context;
+        if (component) body.component = component;
+        const r = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await r.json();
+        if (!r.ok) {
+          addError(data.error || ("HTTP " + r.status));
+          return;
+        }
+        addBot(data);
+      } catch (e) {
+        addError(String(e));
+      } finally {
+        busy = false;
+        go.disabled = false;
+        input.focus();
+        autosize();
+      }
+    }
+
+    function autosize() {
+      input.style.height = "auto";
+      input.style.height = Math.min(input.scrollHeight, 136) + "px";
+    }
+
+    form.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const q = input.value.trim();
+      input.value = "";
+      autosize();
+      ask(q);
+    });
+
+    input.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && !ev.shiftKey) {
+        ev.preventDefault();
+        form.requestSubmit();
+      }
+    });
+    input.addEventListener("input", autosize);
+
+    document.getElementById("newChat").addEventListener("click", () => {
+      if (busy) return;
+      showWelcome();
+      input.focus();
+    });
+
+    fetch("/health").then(r => r.json()).then(h => {
+      if (h.llm) {
+        llmPill.textContent = "LLM on";
+        llmPill.classList.add("on");
+      }
+      statusLine.textContent = h.tia ? ("Graph via " + h.tia.replace(/^https?:\/\//, "")) : "Ready";
+    }).catch(() => { statusLine.textContent = "Server unreachable"; });
+
+    showWelcome();
+    input.focus();
+  </script>
+</body>
+</html>

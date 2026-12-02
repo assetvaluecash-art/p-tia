@@ -1,0 +1,1 @@
+{"consumer": "audit-reporting", "provider": "payments-service", "interactions": [{"method": "GET", "path": "/payments/{id}/status"}]}

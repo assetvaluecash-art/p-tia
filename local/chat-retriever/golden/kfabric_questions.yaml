@@ -1,0 +1,228 @@
+# Golden questions for the chat retriever, on the repository KFabric-Ingestion-V2 as TIA scanned it on the POC.
+#
+# How this file was written: the questions were worded first, the way a person who does not know the exact names would ask.
+# The expectations were then taken from TIA itself, asked exactly (GET /api/v1/graph/query with the node id, /coverage,
+# /graph/shared-components), never from the retriever's own output.
+#
+#   intent       the question type the retriever should read
+#   components   node ids; the question means one of them (several: either is a right reading)
+#   expect_top   names that must all be among the answers shown (top 5). Stated only where TIA's answer has a clear top:
+#                the direct rows when there are at most five of them, or the rows the question singles out.
+#   status       the expected status, where it is the point of the question (empty, ambiguous, not_found)
+#   hard: true   a plain word-matching resolver is not expected to get this (a synonym, or a description instead of a name).
+#                Kept in the totals: these are the questions an LLM or embeddings tier would be for.
+repository: KFabric-Ingestion-V2
+graph_version: g-88c1f8675c706625
+questions:
+  # ---- who uses it / what breaks ---------------------------------------------------------------------------------------------
+  - id: q01
+    question: "who uses the job client?"
+    intent: consumers
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::get_job_client"]
+  - id: q02
+    question: "what breaks if I change the progress file reader?"
+    intent: consumers
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::read_progress_file"]
+    expect_top: ["GET /jobs", "GET /jobs/{job_id}", "GET /progress/{job_id}"]        # the three entry points nearest to it
+  - id: q03
+    question: "which endpoints call check domain lock"
+    intent: consumers
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::check_domain_lock"]
+    expect_top: ["POST /jobs", "POST /jobs/upload"]
+  - id: q04
+    question: "who calls EmbeddingsClient.encode"
+    intent: consumers
+    components: ["KFabric-Ingestion-V2:custom_ml/embeddings/embeddings_client.py::EmbeddingsClient.encode"]
+  - id: q05
+    question: "what depends on the embeddings encode function"
+    intent: consumers
+    components: ["KFabric-Ingestion-V2:custom_ml/embeddings/embeddings_client.py::EmbeddingsClient.encode"]
+  - id: q06
+    question: "who uses GET /jobs"
+    intent: consumers
+    components: ["KFabric-Ingestion-V2:GET /jobs"]
+    status: empty                      # nothing in the analysed code calls this endpoint
+  - id: q07
+    question: "what depends on the weaviate writer clear domain"
+    intent: consumers
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/ingest/weaviate_writer.py::WeaviateWriter.clear_domain"]
+    expect_top: ["IngestionService.clear_domain", "IngestionActor._clear_domain_data", "run_ingestion", "reset_databases"]
+  - id: q08
+    question: "who calls clear_domain"
+    intent: consumers
+    components:
+      - "KFabric-Ingestion-V2:kbfabric_ingest/ingest/kg_writer.py::KGWriter.clear_domain"
+      - "KFabric-Ingestion-V2:kbfabric_ingest/ingest/service.py::IngestionService.clear_domain"
+      - "KFabric-Ingestion-V2:kbfabric_ingest/ingest/weaviate_writer.py::WeaviateWriter.clear_domain"
+    status: ambiguous                  # three methods have this name: all three are answered, none is picked silently
+  - id: q09
+    question: "who uses the job cleint"                # a typing mistake
+    intent: consumers
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::get_job_client"]
+  - id: q10
+    question: "what uses the neo4j table"
+    intent: consumers
+    components: ["table:private:KFabric-Ingestion-V2:neo4j"]
+    expect_top: ["cleanup_neo4j", "main"]
+  - id: q11
+    question: "which code touches the weaviate table"
+    intent: consumers
+    components: ["table:private:KFabric-Ingestion-V2:weaviate"]
+    expect_top: ["cleanup_weaviate"]
+  - id: q12
+    question: "who depends on the job progress tracker update"
+    intent: consumers
+    components: ["KFabric-Ingestion-V2:scripts/run_ingestion_job.py::JobProgressTracker.update"]
+  - id: q13
+    question: "what would be affected if the ray job status lookup changes"
+    intent: consumers
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::get_job_status_from_ray"]
+    status: empty
+  - id: q14
+    question: "who uses the liveness probe"
+    intent: consumers
+    components:
+      - "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::liveness_probe"
+      - "KFabric-Ingestion-V2:GET /health/live"
+  - id: q15
+    question: "what does JobStatusResponse get used by"
+    intent: consumers
+    components:
+      - "KFabric-Ingestion-V2:schema:JobStatusResponse"
+      - "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::JobStatusResponse"
+  - id: q16
+    question: "who uses the circuit breaker"
+    intent: consumers
+    components:
+      - "KFabric-Ingestion-V2:kbfabric_ingest/utils/retry.py::circuit_breaker"
+      - "KFabric-Ingestion-V2:kbfabric_ingest/utils/retry.py::CircuitBreaker"
+  # ---- what it depends on --------------------------------------------------------------------------------------------------------
+  - id: q17
+    question: "what does schedule job depend on?"
+    intent: dependencies
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::schedule_job"]
+  - id: q18
+    question: "what does the upload endpoint depend on"
+    intent: dependencies
+    components: ["KFabric-Ingestion-V2:POST /jobs/upload"]
+    expect_top: ["schedule_job_with_files", "ScheduleJobResponse"]
+  - id: q19
+    question: "what does the health check endpoint call"
+    intent: dependencies
+    components: ["KFabric-Ingestion-V2:GET /health"]
+    expect_top: ["health", "HealthResponse"]
+  - id: q20
+    question: "what does the retriever query endpoint depend on"
+    intent: dependencies
+    components: ["KFabric-Ingestion-V2:POST /query"]
+    expect_top: ["query", "QueryRequest", "QueryResponse"]
+  - id: q21
+    question: "what does get_job_status_from_ray depend on"
+    intent: dependencies
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::get_job_status_from_ray"]
+    expect_top: ["get_job_client", "IngestionActor.get_job_status", "get_job_status"]
+  - id: q22
+    question: "what does the security report endpoint use"
+    intent: dependencies
+    components: ["KFabric-Ingestion-V2:GET /security/report"]
+    expect_top: ["generate_security_report", "SecurityReport"]
+  - id: q23
+    question: "what does the hybrid retriever retrieve call"
+    intent: dependencies
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/retrieval/hybrid_retriever.py::HybridRetriever.retrieve"]
+  - id: q24
+    question: "what does the document parser's parse file use"
+    intent: dependencies
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/ingest/parser.py::DocumentParser.parse_file"]
+  - id: q25
+    # Corrected after the first run: this was written as a "hard" question on the belief that the code only says stop and
+    # DELETE. It also has IngestionActor.cancel_job, which is a right reading, so that was added and `hard` removed.
+    # The expected rows were dropped because they differ by reading. q40 is the synonym question this was meant to be.
+    question: "what does cancelling a job call?"
+    intent: dependencies
+    components:
+      - "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/actor.py::IngestionActor.cancel_job"
+      - "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::stop_job"
+      - "KFabric-Ingestion-V2:DELETE /jobs/{}"
+  # ---- tests -----------------------------------------------------------------------------------------------------------------------
+  - id: q26
+    question: "which tests exercise the retry with backoff helper?"
+    intent: tests
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/utils/retry.py::retry_with_backoff"]
+  - id: q27
+    question: "is the security scanner report generation tested?"
+    intent: tests
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/security/scanner.py::SecurityScanner.generate_report"]
+    expect_top: ["test_query"]
+  - id: q28
+    question: "which tests cover parse folder"
+    intent: tests
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/ingest/parser.py::DocumentParser.parse_folder"]
+    expect_top: ["test_empty_directory_path", "test_special_characters_in_filename", "test_unicode_path_handling",
+                 "test_parse_folder_skips_malicious_files"]                # the four attached directly, ahead of the two through callers
+  - id: q29
+    question: "what is tested by test_parser_chunking"
+    intent: covers
+    components: ["KFabric-Ingestion-V2:tests/test_parser_sanity.py::test_parser_chunking"]
+    expect_top: ["DocumentParser.parse_file"]
+  - id: q30
+    question: "what does the path traversal attack test cover"
+    intent: covers
+    components: ["KFabric-Ingestion-V2:tests/test_parser_security.py::TestPathSecurityValidation.test_path_traversal_attack_blocked"]
+    expect_top: ["DocumentParser._validate_path_security"]
+  # ---- flows -----------------------------------------------------------------------------------------------------------------------
+  - id: q31
+    question: "walk me through the flow of POST /jobs/upload"
+    intent: flow
+    components: ["KFabric-Ingestion-V2:POST /jobs/upload"]
+    expect_top: ["POST /jobs/upload"]
+  - id: q32
+    question: "show the execution flow for deleting a job"
+    intent: flow
+    components: ["KFabric-Ingestion-V2:DELETE /jobs/{}"]
+    expect_top: ["DELETE /jobs/{job_id}"]
+  - id: q33
+    question: "what happens when a job is submitted"          # a description of POST /jobs, not its name
+    hard: true
+    intent: flow
+    components: ["KFabric-Ingestion-V2:POST /jobs"]
+    expect_top: ["POST /jobs"]
+  # ---- the whole landscape -----------------------------------------------------------------------------------------------------------
+  - id: q34
+    question: "which parts of the code are most shared?"
+    intent: hotspots
+    expect_top: ["get_job_client", "read_progress_file"]         # 8 and 5 entry points: the two most shared
+  - id: q35
+    question: "what are the riskiest components to change"
+    intent: hotspots
+    expect_top: ["get_job_client"]
+  - id: q36
+    question: "what is our test coverage"
+    intent: coverage
+    expect_top: ["POST /jobs", "POST /jobs/upload"]              # 9 of 10 aspects missing each: the largest gaps
+  - id: q37
+    question: "which endpoints have no tests"
+    intent: coverage
+    expect_top: ["POST /query"]                                  # the one API endpoint with nothing covered
+  # ---- a named change ------------------------------------------------------------------------------------------------------------------
+  - id: q38
+    question: "what does commit d61ebe7 impact?"
+    intent: change
+    expect_top: ["tia-d1db7e8449d0#gate"]
+  - id: q39
+    question: "what is the impact of PR 42"
+    status: not_found                  # TIA has analysed no pull request 42, and must not make one up
+  # ---- moved here from the held-out set (it missed there, and the retriever was changed because of it) ---------------------------
+  - id: q41
+    question: "how well is POST /jobs tested"
+    intent: coverage
+    components: ["KFabric-Ingestion-V2:POST /jobs"]
+  # ---- a synonym: no name or path in the code has the word -------------------------------------------------------------------------
+  - id: q40
+    question: "what does terminating a job call?"           # the code says stop, cancel and DELETE; nothing says terminate
+    hard: true
+    intent: dependencies
+    components:
+      - "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/actor.py::IngestionActor.cancel_job"
+      - "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::stop_job"
+      - "KFabric-Ingestion-V2:DELETE /jobs/{}"

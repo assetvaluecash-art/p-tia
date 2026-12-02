@@ -6,4 +6,27 @@
 __pycache__/
 build/
 deploy/secrets/
+deploy/.env.poc
+deploy/.env.poc.bak
+deploy/debs/
 dist/
+.env
+.env.*
+**/ado_pat
+**/ado_netrc
+**/github_pat
+**/ssh_password
+local/ui-review/
+local/**/.venv/
+.DS_Store
+.venv/
+.venv*/
+.venv312/
+
+# local machine symlinks / secrets (not for GitHub)
+fixtures
+tools
+samples/demo-data/dev/app-password.txt
+samples/demo-data/dev/github-webhook-secret.txt
+samples/demo-data/dev/audit.key
+samples/test-repos/git-repos/

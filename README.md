@@ -5,9 +5,19 @@ Cross-repository change-impact analysis for a pull request, producing an evidenc
 [PRD](../development/docs/PRD.md), [architecture as built](../development/docs/ARCHITECTURE-AS-BUILT.md) and [technical framework](../development/docs/TECHNICAL-FRAMEWORK.md).
 
 This folder is what is built and deployed: the `tia` package, `pyproject.toml` and `deploy/` (Dockerfile, Compose, Helm, Terraform).
-The final documents and the tutorial are in [`Tutorial doc/`](Tutorial%20doc/README.md) (a copy; they are edited in `../development/` and copied with `development/tools/sync_production_docs.py`). Tests, fixtures, tools and the client SDK are in [`../development/`](../development/).
+Tests, fixtures, tools and the client SDK for the wider Project TIA tree live in [`../development/`](../development/) (also linked here as `tools/` / `fixtures/`).
 
-Sample repositories to ingest and try TIA on are in [`Sample test repos/`](Sample%20test%20repos/README.md): five Northwind Pay services as folders and zip uploads, six change scenarios, CI evidence files and the expected results (`expected.json`). Run `python "Sample test repos/make_git_repos.py"` to turn them into git repositories.
+## Layout
+
+| Path | Role |
+|------|------|
+| [`tia/`](tia/), [`deploy/`](deploy/), `pyproject.toml` | **Product** — package and deployment |
+| [`docs/`](docs/README.md) | Tutorial / product docs and OpenAPI swagger |
+| [`samples/`](samples/README.md) | Demo landscapes and Northwind Pay test repos |
+| [`related/`](related/README.md) | Related systems (e.g. Knowledge Fabric 2.5 handoff) |
+| [`local/`](local/README.md) | Prototypes — chat-retriever, UI review, KF-bridge / Pulse evals |
+
+Sample repositories: [`samples/test-repos/`](samples/test-repos/README.md). Run `python samples/test-repos/make_git_repos.py` to turn them into git repositories.
 
 ## Quick start
 

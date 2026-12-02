@@ -1,0 +1,22 @@
+# POC overlay for bnubuqeaipoc3 — light memory; LAN-reachable on :9080.
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.poc.yml --env-file deploy/.env.poc up -d
+#
+# Public URL: http://192.168.68.17:9080
+
+services:
+  db:
+    mem_limit: 1g
+
+  api:
+    # !override replaces base compose ports (8080) — merge would append and conflict
+    ports: !override
+      - "0.0.0.0:9080:8080"
+    environment:
+      TIA_INSECURE_NO_AUTH: ${TIA_INSECURE_NO_AUTH:-true}
+      TIA_AUTH_REQUIRED: ${TIA_AUTH_REQUIRED:-false}
+      TIA_ALLOW_LOCAL_PATHS: "true"
+      TIA_PUBLIC_URL: ${TIA_PUBLIC_URL:-http://192.168.68.17:9080}
+    mem_limit: 2g
+
+  worker:
+    mem_limit: 2g

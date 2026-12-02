@@ -1,0 +1,5 @@
+service: reconciliation-service
+owner: team-recon
+criticality: critical
+config_keys:
+  PAYMENTS_BASE_URL: payments-service

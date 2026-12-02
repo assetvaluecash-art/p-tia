@@ -1,0 +1,110 @@
+# Held-out questions: the check on the tuning.
+#
+# The settings (margin, precision_share, impact_off_fit) were chosen on kfabric_questions.yaml, so its numbers flatter them.
+# These questions were written afterwards and their expectations taken from TIA directly (exact name or node id), before the
+# retriever was run on any of them. Nothing in the retriever was changed to make them pass. Do not tune on this file: when a
+# question here is used to change the retriever, move it to kfabric_questions.yaml and write a new one.
+#
+# Same fields as kfabric_questions.yaml.
+repository: KFabric-Ingestion-V2
+graph_version: g-88c1f8675c706625
+questions:
+  - id: h01
+    question: "who calls the function that parses progress from logs"
+    intent: consumers
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::parse_progress_from_logs"]
+  - id: h02
+    question: "what does the pdf parser depend on"
+    intent: dependencies
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/ingest/parser.py::DocumentParser._parse_pdf"]
+  - id: h03
+    question: "which tests cover the kg writer's write blocks"
+    intent: tests
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/ingest/kg_writer.py::KGWriter.write_blocks"]
+  - id: h04
+    question: "what breaks if the chunk reranking in the hybrid retriever changes"
+    intent: consumers
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/retrieval/hybrid_retriever.py::HybridRetriever._rerank_chunks"]
+    expect_top: ["POST /query"]
+  - id: h05
+    question: "what does the reports endpoint call"
+    intent: dependencies
+    components: ["KFabric-Ingestion-V2:GET /reports"]
+    expect_top: ["list_reports"]
+  - id: h06
+    question: "who uses the secrets scan"
+    intent: consumers
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/security/scanner.py::SecurityScanner._run_secrets_scan"]
+    expect_top: ["SecurityScanner.generate_report"]
+  - id: h07
+    question: "is cleanup upload dir tested"
+    intent: tests
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::cleanup_upload_dir"]
+    expect_top: ["test_query"]
+  - id: h08
+    question: "what does ensuring the weaviate schema depend on"
+    intent: dependencies
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/infra/weaviate_schema.py::ensure_weaviate_schema"]
+    status: empty
+  - id: h09
+    question: "show me the flow of the config endpoint"
+    intent: flow
+    components: ["KFabric-Ingestion-V2:GET /config"]
+    expect_top: ["GET /config"]
+  - id: h10
+    question: "what does the exponential backoff timing test cover"
+    intent: covers
+    components: ["KFabric-Ingestion-V2:tests/test_retry.py::TestRetryWithBackoff.test_exponential_backoff_timing"]
+    expect_top: ["retry_with_backoff"]
+  - id: h11
+    question: "who uses configure_logging"
+    intent: consumers
+    components:
+      - "KFabric-Ingestion-V2:kbfabric_ingest/_common/logger.py::configure_logging"
+      - "KFabric-Ingestion-V2:kbfabric_ingest/utils/logger.py::configure_logging"
+    status: ambiguous                  # two functions have this name
+  - id: h12
+    question: "where is encode single used"
+    intent: consumers
+    components: ["KFabric-Ingestion-V2:custom_ml/embeddings/embeddings_client.py::EmbeddingsClient.encode_single"]
+    expect_top: ["HybridRetriever._expand_paths", "HybridRetriever.retrieve"]
+  - id: h13
+    question: "which endpoints depend on get domains full"
+    intent: consumers
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/_common/config.py::get_domains_full"]
+    expect_top: ["GET /domains", "GET /health/ready"]
+  - id: h14
+    question: "what does listing domains call"
+    intent: dependencies
+    components:
+      - "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::list_domains"
+      - "KFabric-Ingestion-V2:GET /domains"
+  - id: h15
+    question: "what is affected if GET /metrics changes"
+    intent: consumers
+    components: ["KFabric-Ingestion-V2:GET /metrics"]
+    status: empty
+  - id: h16
+    question: "what does the readiness check depend on"          # the code says probe and ready
+    intent: dependencies
+    components:
+      - "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::readiness_probe"
+      - "KFabric-Ingestion-V2:GET /health/ready"
+  - id: h17
+    question: "who calls the ray runtime env getter"
+    intent: consumers
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::_get_ray_runtime_env"]
+  - id: h18
+    question: "what are the most widely used functions"
+    intent: hotspots
+    expect_top: ["get_job_client"]
+  # h19 ("how well is POST /jobs tested") missed on the first run and was then used to change the retriever, so it now lives in
+  # kfabric_questions.yaml as q41. The first-run numbers in the README count it as the miss it was.
+  - id: h20
+    question: "dependencies of the job upload dir creator"
+    intent: dependencies
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::create_job_upload_dir"]
+  - id: h21
+    question: "who uses read_progres_file"                       # a typing mistake in a copied name
+    intent: consumers
+    components: ["KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::read_progress_file"]

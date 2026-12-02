@@ -1,0 +1,1 @@
+/Users/aurthurj/Downloads/ptia/.venv312/lib/python3.12/site-packages/pgserver/pginstall/bin/postgres "-D" "/Users/aurthurj/Downloads/ptia/demo-data/dev/pg" "-h" "" "-k" "/Users/aurthurj/Downloads/ptia/demo-data/dev/pg"

@@ -1,0 +1,84 @@
+# KF-Contract — Promptfoo assertions against retrieve :6204
+# Run from Knowledge Fabric/:
+#   npx --yes promptfoo@0.103.0 eval -c local/evals/kf-bridge/promptfoo/promptfooconfig.yaml -o tests/eval/kfes/contract/promptfoo_raw.json
+#
+# Or: PYTHONPATH=services python scripts/kfes_contract_run.py
+
+description: KFES KF-Contract — deterministic pack / seed_plan checks (no LLM judge)
+
+prompts:
+  - "{{query}}"
+
+providers:
+  - id: http
+    config:
+      url: "http://127.0.0.1:6204/v1/retrieve/query"
+      method: POST
+      headers:
+        Content-Type: application/json
+      body:
+        query: "{{query}}"
+        include_inferred: true
+        top_k_entities: 20
+        top_k_chunks: 8
+      transformResponse: |
+        (json) => JSON.stringify({
+          seed_plan: json.seed_plan || (json.kf_pack && json.kf_pack.seed_plan) || {},
+          recipe_id: (json.recipe && json.recipe.id) || '',
+          tools: (json.recipe && json.recipe.tools) || [],
+          include_inferred: json.include_inferred,
+          inferred_disclaimer: json.inferred_disclaimer || null,
+          impact: json.impact,
+          tool_trace: json.tool_trace || []
+        })
+
+tests:
+  - vars:
+      query: "What test cases cover requirement FR-02? Don't use FR-01."
+    assert:
+      - type: javascript
+        value: |
+          const o = JSON.parse(output);
+          const t = (o.seed_plan.target_ids || []).map(x => String(x).toUpperCase());
+          const e = (o.seed_plan.excluded_ids || []).map(x => String(x).toUpperCase());
+          return t.includes('FR-02') && e.includes('FR-01') && o.seed_plan.policy === 'constrained';
+
+  - vars:
+      query: "defects for FR-02 instead of FR-01"
+    assert:
+      - type: javascript
+        value: |
+          const o = JSON.parse(output);
+          const e = (o.seed_plan.excluded_ids || []).map(x => String(x).toUpperCase());
+          return e.includes('FR-01');
+
+  - vars:
+      query: "what does this API maps to in BIAN operation"
+    assert:
+      - type: javascript
+        value: |
+          const o = JSON.parse(output);
+          const tools = (o.tools || []).map(String);
+          return tools.includes('maps_to_lookup') || String(o.recipe_id).includes('maps');
+
+  - vars:
+      query: "change impact if we change FR-02"
+    assert:
+      - type: javascript
+        value: |
+          const o = JSON.parse(output);
+          const tools = (o.tools || []).map(String);
+          const trace = (o.tool_trace || []).map(String);
+          if (tools.includes('change_impact')) {
+            return !trace.some(t => t.includes('inferred_graph_search'));
+          }
+          // recipe may not match change_impact — still require impact null or object, never LLM invent
+          return o.impact === null || typeof o.impact === 'object';
+
+  - vars:
+      query: "Commercial Loan Origination process actors"
+    assert:
+      - type: javascript
+        value: |
+          const o = JSON.parse(output);
+          return o.impact === null || o.impact === undefined;

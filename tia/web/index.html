@@ -63,11 +63,18 @@
   .kfcard{border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin:8px 0} .kfcard h4{margin:0 0 4px;font-size:13px}
   #kfqtable tr:focus{outline:2px solid var(--acc);outline-offset:-2px} dl.kv{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:6px 0} dl.kv dt{color:var(--mut)} dl.kv dd{margin:0;overflow-wrap:anywhere}
   textarea.json{width:100%;height:200px;font:12px ui-monospace,Consolas,monospace;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px}
+  /* Ask TIA: a side panel over the page */
+  #chatpanel{position:fixed;top:0;right:0;width:min(480px,100vw);height:100vh;background:var(--card);border-left:1px solid var(--line);box-shadow:-4px 0 18px rgba(0,0,0,.18);display:flex;flex-direction:column;z-index:50}
+  #chathead{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap} #chathead strong{margin-right:auto}
+  #chatlog{flex:1;overflow:auto;padding:10px 14px} #chatform{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:6px}
+  .chatq{font-weight:600;margin:14px 0 4px} .chata{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:4px 0}
+  .chata ol{padding-left:20px;margin:6px 0} .chata li{margin:5px 0} .chata .why{color:var(--mut);font-size:12px} .chata pre{max-height:240px;font-size:12px;margin:4px 0}
+  .chata .alts button{margin:3px 4px 0 0;padding:2px 8px;font-size:12px}
 </style>
 </head>
 <body>
 <header><h1>TIA</h1><small>Technical Impact Analysis</small><small id="cfg" class="mut"></small>
-  <span id="who" class="mut"></span><button class="sec hidden" id="signout">Sign out</button></header>
+  <span id="who" class="mut"></span><button class="sec hidden" id="chatopen" title="Ask a question about the code in plain words">Ask TIA</button><button class="sec hidden" id="signout">Sign out</button></header>
 <main class="locked">
 
 <section id="signin" class="hidden">
@@ -466,6 +473,14 @@
   <div id="envlistout"></div>
 </section>
 </main>
+
+<aside id="chatpanel" class="hidden" aria-label="Ask TIA">
+  <div id="chathead"><strong>Ask TIA</strong><span id="chatllm" class="pill mut"></span>
+    <button class="sec" id="chatnew" type="button">New conversation</button><button class="sec" id="chatclose" type="button">Close</button></div>
+  <div id="chatlog"></div>
+  <form id="chatform"><input id="chatq" maxlength="1000" autocomplete="off" placeholder="Ask about the code you can read" aria-label="Question">
+    <button id="chatgo">Ask</button></form>
+</aside>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -2233,7 +2248,7 @@ $("gq").onkeydown = e => { if (e.key === "Enter") gload(); };
 const ROLES = ["viewer", "engineer", "release_manager", "auditor", "administrator"];
 function showSignIn(message) {
   document.querySelector("main").classList.add("locked"); $("signin").classList.remove("hidden");
-  $("who").textContent = ""; $("signout").classList.add("hidden");
+  $("who").textContent = ""; $("signout").classList.add("hidden"); $("chatopen").classList.add("hidden"); $("chatpanel").classList.add("hidden");
   if (message) msg("signmsg", message, "err");
   const q = new URLSearchParams(location.search), saved = (() => { try { return localStorage.getItem("tia.org") } catch { return "" } })();
   if (!$("org").value) $("org").value = q.get("org") || saved || "";
@@ -2268,6 +2283,7 @@ async function boot() {
   }
   $("signin").classList.add("hidden"); document.querySelector("main").classList.remove("locked");
   applyPermissions();
+  $("chatopen").classList.remove("hidden");
   cfgLoad();
   if (can("admin")) adminLoad();
   await kfStatus();                                   // before the graph, so the Knowledge Fabric overlay knows whether the bridge has run
@@ -2343,6 +2359,60 @@ $("idpsave").onclick = async () => {
   if (!r.ok) { $("idpproblems").innerHTML = ((j.detail && j.detail.problems) || [j.detail || r.statusText]).map(p => `<li>${esc(p)}</li>`).join(""); return msg("idpmsg", "Not saved.", "err"); }
   msg("idpmsg", "Saved.", "ok"); delete $("idptext").dataset.id; adminLoad();
 };
+// ---- Ask TIA (POST /api/v1/chat; docs/plans/CHAT-PLAN.md): a question in plain words; a follow-up carries the previous answer's context
+let CHAT_CTX = null, CHAT_LAST = "";
+const CHAT_HELP = `<p class="mut">Ask about the code you can read. For example: <i>who uses fetch_payments?</i> &middot; <i>which tests cover list_payments?</i>
+  &middot; <i>show the flow of GET /statements/{account_id}/pdf</i> &middot; <i>what is not tested?</i> &middot; <i>which components are most shared?</i>
+  &middot; <i>what does PR 12 break?</i> A follow-up such as <i>and its tests?</i> asks about the same component.</p>`;
+async function chatStatus() {
+  try {
+    const l = (await api("/api/v1/chat/status")).llm || {};
+    $("chatllm").textContent = l.active ? "language model on" : "rules only";
+    $("chatllm").title = l.active ? `The language model ${l.model || ""} may help read questions and word summaries; TIA's rules stay the source of truth.`
+      : l.available ? "A language model is available; this organisation has not switched it on (configuration chat.llm)."
+      : "Answers come from TIA's rules only; nothing is sent to a language model.";
+  } catch { $("chatllm").textContent = ""; }
+}
+const chatWhere = a => a.file ? `${a.file}${a.line ? ":" + a.line : ""}` : "";
+function chatAnswer(o) {
+  const out = [`<p>${esc(o.summary)}</p>`], it = o.intent || {};
+  if (o.summary_by === "llm") out.push(`<p class="why">Worded by the language model. TIA's own summary: ${esc(o.summary_rules)}</p>`);
+  const how = it.how === "rule" && it.matched ? ` (from "${esc(it.matched)}")` : it.how === "default" ? " (no question type recognised)"
+    : it.how === "llm" ? " (suggested by the language model)" : it.how === "anchor" ? ` (${esc(it.matched)})` : "";
+  if (it.value) out.push(`<p class="why">Read as <b>${esc(it.value)}</b>${how}` + (o.resolved || []).map(r =>
+    ` &middot; about <code>${esc(r.name)}</code> <span class="mut">${esc(r.type)}${r.repo ? ", " + esc(r.repo) : ""}</span>`).join("") + "</p>");
+  if ((o.answers || []).length) out.push("<ol>" + o.answers.map(a => `<li><code>${esc(a.name)}</code> <span class="pill">${esc(a.type || "")}</span>` +
+    (a.evidence_status ? ` <span class="pill ev-${esc(a.evidence_status)}">${esc(a.evidence_status)}</span>` : "") +
+    (a.status ? ` <span class="pill ${esc(a.status)}">${esc(a.status)}</span>` : "") + (chatWhere(a) ? ` <span class="mut">${esc(chatWhere(a))}</span>` : "") +
+    `<div class="why">${esc(a.why || "")}</div>` + (Array.isArray(a.text) && a.text.length ? `<pre>${esc(a.text.join("\n"))}</pre>` : "") + "</li>").join("") + "</ol>");
+  if ((o.alternatives || []).length) out.push(`<div class="alts"><span class="why">${o.status === "needs_choice" ? "Choose one:" : "It could also mean:"}</span><br>` +
+    o.alternatives.map(a => `<button type="button" class="sec" data-chatnode="${esc(a.node)}" title="${esc(chatWhere(a))}">${esc(a.name)} <span class="mut">(${esc(a.type)})</span></button>`).join("") + "</div>");
+  const extra = [...(o.notes || []).map(n => `<li>${esc(n)}</li>`), ...(o.limits || []).map(n => `<li class="mut">limit: ${esc(n)}</li>`)];
+  if (extra.length) out.push(`<details><summary>${extra.length} note(s) and limit(s)</summary><ul>${extra.join("")}</ul></details>`);
+  const calls = (o.llm && o.llm.calls) || [];
+  if (calls.length) out.push(`<p class="why">Language model: ${calls.map(c => `${esc(c.purpose)} ${esc(c.outcome)}`).join(", ")}</p>`);
+  return out.join("");
+}
+async function chatAsk(question, extra) {
+  question = (question || "").trim(); if (!question) return;
+  CHAT_LAST = question;
+  const log = $("chatlog"), box = document.createElement("div");
+  box.innerHTML = `<div class="chatq">${esc(question)}${extra && extra.component ? ' <span class="mut">(chosen component)</span>' : ""}</div><div class="chata mut">Asking TIA...</div>`;
+  log.appendChild(box); log.scrollTop = log.scrollHeight; busy($("chatgo"), true);
+  const ans = box.lastElementChild;
+  try {
+    const o = await api("/api/v1/chat", {method: "POST", body: {question, ...(CHAT_CTX ? {context: CHAT_CTX} : {}), ...(extra || {})}});
+    CHAT_CTX = o.context || CHAT_CTX; ans.className = "chata"; ans.innerHTML = chatAnswer(o);
+  } catch (err) { ans.className = "chata err"; ans.textContent = err.message; }
+  busy($("chatgo"), false); log.scrollTop = log.scrollHeight;
+}
+$("chatlog").innerHTML = CHAT_HELP;
+$("chatopen").onclick = () => { const p = $("chatpanel"); p.classList.toggle("hidden"); if (!p.classList.contains("hidden")) { chatStatus(); $("chatq").focus(); } };
+$("chatclose").onclick = () => $("chatpanel").classList.add("hidden");
+$("chatnew").onclick = () => { CHAT_CTX = null; CHAT_LAST = ""; $("chatlog").innerHTML = CHAT_HELP; $("chatq").focus(); };
+$("chatform").onsubmit = e => { e.preventDefault(); const q = $("chatq").value; $("chatq").value = ""; chatAsk(q); };
+$("chatlog").addEventListener("click", e => { const b = e.target.closest("button[data-chatnode]"); if (b) chatAsk(CHAT_LAST, {component: b.dataset.chatnode}); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("chatpanel").classList.contains("hidden")) $("chatpanel").classList.add("hidden"); });
 boot();
 </script>
 </body>

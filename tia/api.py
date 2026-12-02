@@ -11,6 +11,7 @@ administrator on the deployment's one tenant. X-TIA-Readable-Repos can only narr
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import json
 from datetime import datetime, timezone
 import os
@@ -25,9 +26,11 @@ from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from . import authapi, kfadapter, kfinbox, kflinks, kfontology, kfreview, neo4jgraph, rbac
+from . import airgap, authapi, kfadapter, kfinbox, kflinks, kfontology, kfreview, neo4jgraph, rbac
+from . import chat as chatmod
+from .chat import llm as chatllm
 from .airgap import AirGapError
 from .identity import current_principal
 from .graphview import LEVELS, build_view, impact_overlay, landscape_stats, restrict
@@ -281,6 +284,31 @@ class ResolveIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     anchors: list[ResolveAnchor] = Field(..., min_length=1, max_length=20)
     customer_id: Optional[str] = Field(None, max_length=300)
+
+
+class ChatComponentRef(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    node: str = Field(..., min_length=1, max_length=500)
+    score: Optional[float] = Field(None, ge=0, le=1)
+
+
+class ChatContextIn(BaseModel):
+    """The `context` of the previous answer, sent back with a follow-up ("and its tests?"). Only components the caller can read are used."""
+    model_config = ConfigDict(extra="ignore")
+    components: list[ChatComponentRef] = Field(default_factory=list, max_length=5)
+    intent: Optional[str] = Field(None, max_length=40)
+
+
+class ChatIn(BaseModel):
+    """POST /api/v1/chat: a question in plain words about the code the caller may read (docs/plans/CHAT-PLAN.md)."""
+    model_config = ConfigDict(extra="forbid")
+    question: str = Field(..., min_length=1, max_length=1000)
+    repository: Optional[str] = Field(None, max_length=200, description="answer from this repository only")
+    component: Optional[str] = Field(None, max_length=500, description="a node id chosen from the previous answer's alternatives")
+    intent: Optional[str] = Field(None, max_length=40, description="overrides the phrase rules: consumers, dependencies, tests, covers, "
+                                                                    "flow, coverage or hotspots")
+    top_n: Optional[int] = Field(None, ge=1, le=20)
+    context: Optional[ChatContextIn] = None
 
 
 class KfLinksIn(BaseModel):
@@ -1820,6 +1848,98 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         if not ex:
             return {"question": question, "asked": component, "status": "not_found", "results": [], "hint": "No repository to search."}
         return scrub_json(ask_graph(g, question, component, repository, limit))[0]
+
+    # ---- Ask TIA: a question in plain words, answered from the views above (tia.chat; docs/plans/CHAT-PLAN.md) ---------------------
+    chat_cache = chatmod.IndexCache(size=64)
+
+    def chat_client(header: Optional[str]) -> chatmod.Client:
+        """The chat's reads, bound to this request: the route functions themselves, so the same permission checks and narrowing apply.
+        The index cache is shared only by callers of the same tenant who may read the same repositories."""
+        fp = hashlib.sha256(json.dumps([tid(), audience(header)]).encode()).hexdigest()[:16]
+
+        def call(fn, *a):
+            try:
+                out = fn(*a)
+            except HTTPException as e:
+                raise chatmod.TiaError(e.status_code, e.detail if isinstance(e.detail, str) else json.dumps(e.detail))
+            return out.model_dump() if isinstance(out, BaseModel) else out
+
+        def resolve_anchors(anchors: list) -> dict:
+            try:
+                body = ResolveIn(anchors=[ResolveAnchor(**a) for a in anchors[:20]])
+            except ValidationError as e:
+                raise chatmod.TiaError(400, str(e))
+            return call(kf_query_resolve, body)
+
+        def report(req: dict) -> dict:
+            try:
+                body = kfadapter.QueryRequest(**req)
+            except ValidationError as e:
+                raise chatmod.TiaError(400, str(e))
+            return call(kf_query, body, header)
+
+        return chatmod.Client(
+            fp, graph_head=lambda: (store.get_head(LANDSCAPE) or {}).get("graph_id"),
+            graph_view=lambda level, repos, limit: call(graph, level, repos, None, None, 1, limit, header),
+            graph_query=lambda question, component, repository, limit: call(graph_query, question, component, repository, limit, header),
+            flows=lambda endpoint, repos, depth: call(graph_flows, endpoint, repos, depth, header),
+            coverage=lambda repos: call(coverage, repos, header),
+            shared_components=lambda least, limit: call(graph_shared_components, least, limit, header),
+            resolve=resolve_anchors, query_tia=report)
+
+    def chat_llm_state() -> tuple:
+        """Is the language model active for this organisation? Only when the operator configured a gateway AND the organisation switched it
+        on (configuration `chat.llm`). -> (what may be shown, the gateway configuration or None)."""
+        cfg = chatllm.config_from_env()
+        on = bool(store.effective_config().chat_llm)
+        state = {**chatllm.describe(cfg), "enabled": on, "active": bool(cfg) and on}
+        if cfg:
+            try:
+                airgap.guard(cfg["url"], "chat language model")
+            except AirGapError as e:
+                state["refused"] = str(e)
+        return state, cfg
+
+    @app.get("/api/v1/chat/status")
+    def chat_status():
+        """Whether Ask TIA may use a language model here (available: the operator configured one; enabled: this organisation switched it
+        on; active: both), the question types, and the graph version answers come from."""
+        state, _ = chat_llm_state()
+        return {"llm": state, "intents": list(chatmod.INTENTS), "max_question": chatmod.MAX_QUESTION,
+                "graph_version": (store.get_head(LANDSCAPE) or {}).get("graph_id")}
+
+    @app.post("/api/v1/chat")
+    def chat(body: ChatIn, x_tia_readable_repos: Optional[str] = Header(None)):
+        """A question in plain words about the code the caller may read: who uses a component, what it depends on, which tests exercise it,
+        what one test covers, the flow of an entry point, technical coverage, the most shared components, or a change named exactly (pull
+        request, commit, issue key). The answer says how the question was read, which components it could also have meant and what TIA could
+        not see. Deterministic unless the organisation switched on the operator's language model (`llm` says what was sent)."""
+        if body.intent is not None and body.intent not in chatmod.INTENTS:
+            raise HTTPException(400, f"intent must be one of {', '.join(chatmod.INTENTS)}")
+        if body.repository:
+            require_registered(body.repository)
+            ok = audience(x_tia_readable_repos)
+            if ok is not None and body.repository not in ok:                 # as the graph views: narrowed away = does not exist
+                raise HTTPException(404, f"repository '{body.repository}' is not registered")
+        state, cfg = chat_llm_state()
+        reader = chatllm.reader(cfg) if state["active"] else None
+        bot = chatmod.ChatRetriever(chat_client(x_tia_readable_repos), cache=chat_cache, llm=reader)
+        try:
+            out = bot.ask(body.question, top_n=body.top_n, repository=body.repository, component=body.component, intent=body.intent,
+                          context=body.context.model_dump() if body.context else None)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        except chatmod.TiaError as e:
+            raise HTTPException(e.status if 400 <= e.status < 600 else 502, e.detail)
+        calls = reader.calls if reader is not None else []
+        out["llm"] = {"active": reader is not None, "calls": calls}
+        metrics.CHAT_QUESTIONS.labels(status=out["status"], llm="active" if reader is not None else "off").inc()
+        if calls:
+            q = out["question"]
+            store.audit("chat_llm_used", model=cfg["model"], host=state.get("host"), question_sha256=hashlib.sha256(q.encode()).hexdigest(),
+                        question_chars=len(q), calls=[{k: c[k] for k in ("purpose", "outcome", "chars_sent")} for c in calls],
+                        chars_sent=sum(c["chars_sent"] for c in calls))
+        return scrub_json(out)[0]
 
     # ---- ingested evidence (FR-022 to FR-029): pushed before an analysis, never queried live during one -----------------------------
     def evstore():

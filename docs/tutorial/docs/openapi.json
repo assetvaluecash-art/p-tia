@@ -222,6 +222,140 @@
     "title": "ChangeRecordIn",
     "type": "object"
    },
+   "ChatComponentRef": {
+    "properties": {
+     "node": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Node",
+      "type": "string"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     }
+    },
+    "required": [
+     "node"
+    ],
+    "title": "ChatComponentRef",
+    "type": "object"
+   },
+   "ChatContextIn": {
+    "description": "The `context` of the previous answer, sent back with a follow-up (\"and its tests?\"). Only components the caller can read are used.",
+    "properties": {
+     "components": {
+      "items": {
+       "$ref": "#/components/schemas/ChatComponentRef"
+      },
+      "maxItems": 5,
+      "title": "Components",
+      "type": "array"
+     },
+     "intent": {
+      "anyOf": [
+       {
+        "maxLength": 40,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Intent"
+     }
+    },
+    "title": "ChatContextIn",
+    "type": "object"
+   },
+   "ChatIn": {
+    "additionalProperties": false,
+    "description": "POST /api/v1/chat: a question in plain words about the code the caller may read (docs/plans/CHAT-PLAN.md).",
+    "properties": {
+     "component": {
+      "anyOf": [
+       {
+        "maxLength": 500,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "a node id chosen from the previous answer's alternatives",
+      "title": "Component"
+     },
+     "context": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ChatContextIn"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "intent": {
+      "anyOf": [
+       {
+        "maxLength": 40,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "overrides the phrase rules: consumers, dependencies, tests, covers, flow, coverage or hotspots",
+      "title": "Intent"
+     },
+     "question": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Question",
+      "type": "string"
+     },
+     "repository": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "answer from this repository only",
+      "title": "Repository"
+     },
+     "top_n": {
+      "anyOf": [
+       {
+        "maximum": 20.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Top N"
+     }
+    },
+    "required": [
+     "question"
+    ],
+    "title": "ChatIn",
+    "type": "object"
+   },
    "ChunkItem": {
     "additionalProperties": false,
     "properties": {
@@ -2808,6 +2942,80 @@
      }
     },
     "summary": "Calibration Report",
+    "x-tia-permission": "read"
+   }
+  },
+  "/api/v1/chat": {
+   "post": {
+    "description": "A question in plain words about the code the caller may read: who uses a component, what it depends on, which tests exercise it,\nwhat one test covers, the flow of an entry point, technical coverage, the most shared components, or a change named exactly (pull\nrequest, commit, issue key). The answer says how the question was read, which components it could also have meant and what TIA could\nnot see. Deterministic unless the organisation switched on the operator's language model (`llm` says what was sent).",
+    "operationId": "chat_api_v1_chat_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-tia-readable-repos",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Tia-Readable-Repos"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChatIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Chat",
+    "x-tia-permission": "read"
+   }
+  },
+  "/api/v1/chat/status": {
+   "get": {
+    "description": "Whether Ask TIA may use a language model here (available: the operator configured one; enabled: this organisation switched it\non; active: both), the question types, and the graph version answers come from.",
+    "operationId": "chat_status_api_v1_chat_status_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Chat Status",
     "x-tia-permission": "read"
    }
   },

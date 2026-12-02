@@ -389,6 +389,32 @@ Coding and testing assistants read TIA through its MCP server (`POST /mcp`). Eve
 * An assistant should cite the analysis id and narrate only what the answer contains, including its unknowns and limits.
 * The same calls exist in the REST API and in the Python client (`tia_client`): `tester_pack`, `coverage`, `api_inventory`, `ui_inventory`, `check_test_case`, `shared_components`, `consumers_of`, `dependencies_of`, `tests_covering`, `covered_by_test`, `agent_answer`.
 
+## 4g2. Ask TIA (chat)
+
+The **Ask TIA** button at the top of the page opens a side panel. Ask in plain words about the code you can read:
+
+| You ask | TIA answers with |
+|---|---|
+| *who uses fetch_payments?*, *what breaks if I change ordered?* | the components and entry points that use it, other services first |
+| *what does statement_pdf depend on?* | what it calls, reads and writes, and other services' endpoints it uses |
+| *which tests cover list_payments?*, *is list_payments tested?* | the tests that exercise it, directly or through its callers |
+| *what does test_list_payments cover?* | what one test is attached to and what it reaches |
+| *show the flow of statement_pdf* | the steps an entry point runs (for code that is not an entry point: the entry points that reach it) |
+| *what is not tested?* | technical coverage, the largest gaps first |
+| *which components are most shared?* | the components the most entry points depend on |
+| *what does PR 12 break?*, *what does commit a31c7f78 break?* | the finished report of that analysed change (TIA never guesses a change) |
+
+* Name a component as it is written in the code (a function, a class, a test, a file), or an endpoint by its HTTP method and route; plain
+  words such as *job client* also work, and small typing mistakes are corrected (the answer says so).
+* Each answer says how the question was read (*Read as ...*) and which component it is about. When two components fit about equally, both
+  are answered; when more fit, TIA asks you to choose one of the buttons. A follow-up such as *and its tests?* asks about the same
+  component; **New conversation** starts again.
+* Answers are ranked by how well the question named the component, the evidence for each link, how close it is, and whether it is the
+  kind of thing asked. Each line says why it is there; inferred links are marked as leads, not facts. Read the notes and limits.
+* The panel shows **rules only** unless your organisation switched on a language model, which can help read a question and word the
+  summary. The answer then says what the model did; TIA's own summary is kept next to it.
+* The same is available to tools as `POST /api/v1/chat`.
+
 ## 4h. Releases, environments and incidents
 
 * **Releases**: `POST /api/v1/releases` with `{"name": "2026.11", "revisions": {"orders-service": "v4.2", ...}}` records a release (commits, tags or branches,

@@ -194,6 +194,8 @@ PUBLISH = C("tia_publish_total", "Pull-request publications by kind (comment, ch
 TRACE_EXPORT = C("tia_trace_export_spans_total", "Spans handed to the trace exporter by outcome (exported, dropped, failed).", ("outcome",))
 COLLECTOR_ERRORS = C("tia_metrics_collector_errors_total", "Scrape-time collectors that raised.")
 SECRETS_WITHHELD = C("tia_secrets_withheld_total", "Secret-like values withheld from records and reports.")
+CHAT_QUESTIONS = C("tia_chat_questions_total", "Ask TIA questions by answer status and whether the language model was active.", ("status", "llm"))
+CHAT_LLM_CALLS = C("tia_chat_llm_calls_total", "Calls to the optional chat language-model gateway by purpose and outcome.", ("purpose", "outcome"))
 
 # ---- analysis ---------------------------------------------------------------------------------------------------------------------
 ANALYSES = C("tia_analysis_runs_total", "Analyses by completion status and change type.", ("status", "change_type"))

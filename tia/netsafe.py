@@ -81,8 +81,8 @@ def check_url(url: str, private_ok: Optional[bool] = None) -> urllib.parse.Split
 class _Conn(http.client.HTTPConnection):
     """Connects to a pre-validated address; TLS (for https) is checked against the original host name."""
 
-    def __init__(self, host, port, ips, tls_host=None, ctx=None):
-        super().__init__(host, port, timeout=TIMEOUT)
+    def __init__(self, host, port, ips, tls_host=None, ctx=None, timeout=TIMEOUT):
+        super().__init__(host, port, timeout=timeout)
         self._ips, self._tls_host, self._ctx = ips, tls_host, ctx
 
     def connect(self):
@@ -99,8 +99,12 @@ class _Conn(http.client.HTTPConnection):
 
 
 def request(method: str, url: str, *, data: Optional[bytes] = None, headers: Optional[dict] = None, private_ok: Optional[bool] = None,
-            ca_file: Optional[str] = None) -> tuple[int, bytes]:
-    """One HTTP request. Returns (status, body); redirects are not followed; the body is capped."""
+            ca_file: Optional[str] = None, deadline: Optional[float] = None, timeout: Optional[float] = None) -> tuple[int, bytes]:
+    """One HTTP request. Returns (status, body); redirects are not followed; the body is capped. deadline: total seconds; timeout: the
+    longest silence while reading (a language-model gateway thinks longer before it answers than an identity provider). Unset, they are
+    DEADLINE and TIMEOUT as they are when the call is made."""
+    deadline = DEADLINE if deadline is None else deadline
+    timeout = TIMEOUT if timeout is None else timeout
     airgap.guard(url, "outbound request")
     private_ok = allow_private() if private_ok is None else private_ok
     u = check_url(url, private_ok)
@@ -109,10 +113,10 @@ def request(method: str, url: str, *, data: Optional[bytes] = None, headers: Opt
     ctx = None
     if u.scheme == "https":
         ctx = ssl.create_default_context(cafile=ca_file or os.environ.get("TIA_IDP_CA_FILE") or None)
-    conn = _Conn(u.hostname, port, ips, u.hostname, ctx)
+    conn = _Conn(u.hostname, port, ips, u.hostname, ctx, timeout)
     path = (u.path or "/") + (("?" + u.query) if u.query else "")
     expired = []
-    timer = threading.Timer(DEADLINE, lambda: (expired.append(1), _kill(conn)))                 # a peer that dribbles bytes cannot hold a thread for longer than this
+    timer = threading.Timer(deadline, lambda: (expired.append(1), _kill(conn)))                 # a peer that dribbles bytes cannot hold a thread for longer than this
     timer.daemon = True
     timer.start()
     try:
@@ -125,7 +129,7 @@ def request(method: str, url: str, *, data: Optional[bytes] = None, headers: Opt
         timer.cancel()
         conn.close()
     if expired:
-        raise FetchError(f"{u.hostname} did not answer within {DEADLINE:.0f} seconds")
+        raise FetchError(f"{u.hostname} did not answer within {deadline:.0f} seconds")
     if len(body) > MAX_BODY:
         raise FetchError("response is too large")
     return r.status, body

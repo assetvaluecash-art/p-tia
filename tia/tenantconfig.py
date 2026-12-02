@@ -41,7 +41,8 @@ SECTIONS = {
     "paths": ("strip_prefixes", "exclude_patterns"), "tests": ("naming_convention",), "severity": ("overrides", "inferred_cap", "stale_cap"),
     "materiality": ("severities", "breaking_on_path"), "comments": ("audience",), "compatibility": ("rules",),
     "itsm": ("provider", "instance_url", "auto_attach"),
-    "retention": ("graph_days", "analysis_days", "runtime_days", "incident_days", "audit_days"), "incidents": ("window_hours",)}
+    "retention": ("graph_days", "analysis_days", "runtime_days", "incident_days", "audit_days"), "incidents": ("window_hours",),
+    "chat": ("llm",)}
 TOP_LEVEL = tuple(SECTIONS) + ("criticality", "ownership", "policies", "coordination", "knowledge_fabric")
 
 
@@ -77,6 +78,7 @@ class TenantConfig:
     incident_window_hours: float = 72                      # how far before an incident a deployment counts as time-correlated (FR-031)
     coordination: dict = field(default_factory=lambda: {"auto_notify": False, "channels": {}, "default": None})   # FR-045
     knowledge_fabric: dict = field(default_factory=dict)   # the Knowledge Fabric bridge (tia.kfbridge; docs/KF-BRIDGE.md section 7)
+    chat_llm: bool = False                                # Ask TIA may use the operator's language-model gateway (tia.chat.llm); off by default
     version: int = 0                                      # 0 = nothing stored: the built-in defaults
     digest: str = "default"
 
@@ -114,7 +116,9 @@ class TenantConfig:
                 "incidents": {"window_hours": self.incident_window_hours},
                 "coordination": {"auto_notify": bool(self.coordination.get("auto_notify")), "channels": dict(sorted((self.coordination.get("channels") or {}).items())),
                                  "default": self.coordination.get("default")},
-                "knowledge_fabric": kf_canonical(self.knowledge_fabric)}
+                "knowledge_fabric": kf_canonical(self.knowledge_fabric),
+                # only when switched on: a configuration that never mentions the chat keeps exactly the identity it had before
+                **({"chat": {"llm": True}} if self.chat_llm else {})}
 
     def settings_digest(self) -> str:
         return hashlib.sha256(json.dumps(self.to_dict(), sort_keys=True, separators=(",", ":")).encode()).hexdigest()
@@ -342,6 +346,12 @@ def parse(raw) -> TenantConfig:
                 else:
                     out[rule] = level
             kw["compatibility"] = out
+    chat = section("chat")
+    if "llm" in chat:
+        if isinstance(chat["llm"], bool):
+            kw["chat_llm"] = chat["llm"]
+        else:
+            problems.append("chat.llm must be true or false")
     if raw.get("knowledge_fabric") is not None:
         kf = validate_kf(raw["knowledge_fabric"], problems)
         if kf is not None and kf_canonical(kf) != kf_canonical({}):     # the defaults are stored as {}, so a round trip is a fixed point

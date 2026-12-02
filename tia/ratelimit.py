@@ -2,7 +2,8 @@
 
 Token buckets per caller, held in each server process:
   * an authenticated principal (person or service token) of a tenant: TIA_RATE_LIMIT_PER_MINUTE (default 600) requests per minute, bursting to
-    the same number; analysis-starting and evidence-writing calls cost ANALYSIS_COST tokens, so a client cannot queue unbounded work;
+    the same number; analysis-starting and evidence-writing calls cost ANALYSIS_COST tokens, so a client cannot queue unbounded work, and
+    an Ask TIA question costs CHAT_COST;
   * an unauthenticated caller (sign-in pages, signed webhooks, the shared report page without a session), by client address:
     TIA_RATE_LIMIT_ANON_PER_MINUTE (default 120);
   * a whole tenant: TIA_RATE_LIMIT_TENANT_PER_MINUTE (default 6000), so one organisation cannot starve the others on a shared server.
@@ -22,6 +23,7 @@ from typing import Optional
 
 EXEMPT = ("/healthz", "/readyz", "/metrics", "/api/v1/health")
 ANALYSIS_COST = 10
+CHAT_COST = 5                        # one Ask TIA question runs several graph reads (and possibly language-model calls)
 MAX_KEYS = 50_000
 
 
@@ -74,7 +76,7 @@ class RateLimiter:
             return 0.0
         heavy = method == "POST" and (path == "/api/v1/impact-analyses" or path.startswith(("/api/v1/evidence/", "/api/v1/releases"))
                                       or path.endswith("/reproduce"))
-        cost = ANALYSIS_COST if heavy else 1
+        cost = ANALYSIS_COST if heavy else CHAT_COST if method == "POST" and path == "/api/v1/chat" else 1
         with self._lock:
             if principal:
                 wait = self._take(f"p:{tenant}:{principal}", self.limits.principal, cost)

@@ -223,6 +223,8 @@ any version can be restored (as a new version), and reports record which configu
   (a Backstage `catalog-info.yaml`, a CSV `service,owner,criticality`, or JSON). It saves a new configuration version. A repository's own `catalog-info.yaml`
   is also read as a fallback for its `tia-services.yaml`.
 * `policies` holds the release policy (section 16) and `itsm` the change-management integration (section 17).
+* `chat.llm` (`true` | `false`, default `false`) lets Ask TIA use the language-model gateway the operator configured (section 18f). Without an
+  operator gateway it changes nothing; when it is `false` the setting is left out of the saved configuration, so it never changes an identity.
 
 From the command line: `python -m tia.tenants config-show acme-bank` and `python -m tia.tenants config-set acme-bank --file config.json --comment "why" --actor terraform`.
 
@@ -388,6 +390,29 @@ updates, approves or transitions a change record. The account needs read access 
 `POST /mcp` is a read-only Model Context Protocol server (streamable HTTP). Configure the assistant with the URL `https://<tia>/mcp` and a `viewer` service token.
 Tools: `get_impact_report`, `find_impact_report`, `get_test_scope`, `get_policy_outcome`. There is no write tool. The assistant sees only what the token may read.
 
+## 18f. Ask TIA (chat)
+
+`POST /api/v1/chat` (and the "Ask TIA" panel of the web UI) answers a question in plain words from the views a person may already read:
+who uses a component, what it depends on, which tests exercise it, what one test covers, the flow of an entry point, technical coverage, the
+most shared components, or a change named exactly (pull request, commit, issue key). Permission `read`; one question costs 5 rate-limit
+tokens. By default it uses **no language model**: phrase rules, a name index and TIA's own views answer it, and every answer says how the
+question was read.
+
+A language model can help (reading a question no phrase rule recognised, suggesting names when none matched, wording the summary) only
+when **both** of these are set:
+
+1. the operator sets `TIA_CHAT_LLM_URL` (an OpenAI-compatible API base, for example `https://llm-gateway.internal/v1`) and
+   `TIA_CHAT_LLM_MODEL` on the API, with `TIA_CHAT_LLM_KEY` (or `TIA_CHAT_LLM_KEY_FILE`) when the gateway needs a key. https is required;
+   `TIA_CHAT_LLM_ALLOW_PRIVATE=true` allows plain http to a private address inside your network. There is no default gateway;
+2. the organisation switches it on in its configuration: `"chat": {"llm": true}` (`config_write`, versioned like every setting).
+
+`GET /api/v1/chat/status` shows `available` (1), `enabled` (2) and `active` (both). What is sent: the question and a catalogue of up to 100
+names, types, files and line numbers from the asking person's own readable index; never source code or evidence. The calls go through the
+same outbound guard as other connectors (no redirects, a size cap, a 20-second deadline) and are refused under air gap unless the gateway
+host is in `TIA_AIRGAP_ALLOWED_HOSTS`. A failure falls back to the rules. Each question that used the model writes the audit event
+`chat_llm_used` (model, gateway host, purposes, outcomes and characters sent; the question only as its SHA-256 and length). Metrics:
+`tia_chat_questions_total`, `tia_chat_llm_calls_total`.
+
 ## 18e. Knowledge Fabric bridge
 
 Connects the tenant's software graph to its customer in Knowledge Fabric 2.5, so reports list the business test cases a change reaches. Full description: [KF-BRIDGE.md](KF-BRIDGE.md).
@@ -549,6 +574,9 @@ are installed as Python packages that declare a `tia.adapters` entry point; inst
 | `TIA_KF_REVIEW_TOKEN` | the service token TIA sends to `TIA_KF_REVIEW_URL` (Bearer) |
 | `TIA_KF_REVIEW_WEBHOOK_SECRET` | the HMAC-SHA256 secret Knowledge Fabric signs its decision callbacks with (`X-KF-Signature` on `POST /api/v1/webhooks/kf-review`); unset: callbacks answer 503 |
 | `TIA_KF_REVIEW_ALLOW_PRIVATE` | `true`: `TIA_KF_REVIEW_URL` may be a private address and plain http (inside a private network only) |
+| `TIA_CHAT_LLM_URL`, `TIA_CHAT_LLM_MODEL` | the OpenAI-compatible language-model gateway Ask TIA may use (section 18f); unset: rules only |
+| `TIA_CHAT_LLM_KEY` (or `TIA_CHAT_LLM_KEY_FILE`) | the key sent to that gateway (Bearer) |
+| `TIA_CHAT_LLM_ALLOW_PRIVATE` | `true`: the gateway may be a private address over plain http (inside a private network only) |
 | `TIA_REGION` | this deployment's hosting region (section 18a) |
 | `TIA_BACKUP_KEY` (or `TIA_BACKUP_KEY_FILE`) | key for encrypted tenant backups (section 18a) |
 | `TIA_AWS_ACCESS_KEY_ID`, `TIA_AWS_SECRET_ACCESS_KEY`, `TIA_AWS_SESSION_TOKEN`, `TIA_AWS_KMS_ENDPOINT` | AWS KMS for customer-managed keys |

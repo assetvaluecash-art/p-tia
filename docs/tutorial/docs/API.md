@@ -705,6 +705,25 @@ Request body:
 | `since` | query | string|null | no |
 | `until` | query | string|null | no |
 
+### `POST /api/v1/chat`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  A question in plain words about the code the caller may read: who uses a component, what it depends on, which tests exercise it, what one test covers, the flow of an entry point, technical coverage, the most shared components, or a change named exactly (pull request, commit, issue key). The answer says how the question was read, which components it could also have meant and what TIA could not see. Deterministic unless the organisation switched on the operator's language model (`llm` says what was sent).
+
+Request body:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `question` | string | yes |  |
+| `repository` | string (optional) | no | answer from this repository only |
+| `component` | string (optional) | no | a node id chosen from the previous answer's alternatives |
+| `intent` | string (optional) | no | overrides the phrase rules: consumers, dependencies, tests, covers, flow, coverage or hotspots |
+| `top_n` | integer (optional) | no |  |
+| `context` | ChatContextIn (optional) | no |  |
+
+### `GET /api/v1/chat/status`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  Whether Ask TIA may use a language model here (available: the operator configured one; enabled: this organisation switched it on; active: both), the question types, and the graph version answers come from.
+
 ### `GET /api/v1/kf/catalog`
 
 **Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  The Knowledge Fabric customer's business tree (domains > product lines > functions > sub-functions) as the latest bridge run read it: the places a repository can be mapped to.

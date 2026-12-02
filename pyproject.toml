@@ -22,7 +22,7 @@ dev = ["pytest", "pgserver", "neo4j>=5.20"]
 tia = "tia.cli:main"
 
 [tool.setuptools]
-packages = ["tia", "tia.lang"]      # tia.lang holds the Go, C#, Kotlin, TypeScript and structural adapters
+packages = ["tia", "tia.lang", "tia.chat"]      # tia.lang: the Go, C#, Kotlin, TypeScript and structural adapters; tia.chat: Ask TIA
 
 [tool.setuptools.package-data]
 tia = ["web/*.html", "web/vendor/*", "migrations/*.sql"]

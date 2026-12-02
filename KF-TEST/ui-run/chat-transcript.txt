@@ -1,0 +1,20 @@
+Ask TIA session (http://127.0.0.1:9080/) — language model on; LLM note: "read unusable" / "word unusable" (graph answers used)
+
+Q1: In KFabric-Ingestion-V2, who calls stop_job or DELETE /jobs?
+A1: KFabric-Ingestion-V2 is used by 0 components; 8 tests are attached. GET /jobs is used by 0 components. POST /jobs is used by 0 components.
+    Read as consumers · about KFabric-Ingestion-V2 service · GET /jobs · POST /jobs
+
+Q2: What does force_rewrite do in the ingestion scheduler API?
+A2: Matched _require_force_rewrite_permission (8 components / 3 entry points / 5 tests) and _should_apply_force_rewrite (15 components / 2 entry points / 6 tests).
+    Callers include resume_ingestion_job, schedule_job, schedule_job_with_files, run_ingestion, POST /jobs.
+
+Q3: Which tests cover schedule job upload or hitl_mode in KFabric-Ingestion-V2?
+A3: 8 tests attached (top shown from tests/customer/test_customer_api.py onboard_customer cases). Also suggested class HITLMode.
+
+Uploads:
+- original → revision 45f3700e (338 files)
+- changed  → revision bee619a3 (335 files)
+
+Change impact (Analyse vs previous upload → Run analysis):
+- 45f3700 → bee619a, api_change, 165 findings
+- Breaking: DELETE /jobs/{job_id} (stop_job removed), GET /domains (list_domains removed)

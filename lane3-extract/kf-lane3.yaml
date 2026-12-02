@@ -1,0 +1,58 @@
+lane3:
+  sources:
+    - openapi
+    - api_catalog
+    - structured
+    - bpm_rules
+    - kong_gateway
+    - apigee_gateway
+    - drools_rules
+    - rbac_matrix
+    - security_matrix
+  plugins:
+    openapi: lane3_openapi
+    api_catalog: lane3_api_catalog
+    structured: lane3_structured
+    bpm_rules: lane3_bpm_rules
+    kong_gateway: lane3_kong_gateway
+    apigee_gateway: lane3_apigee_gateway
+    drools_rules: lane3_drools_rules
+    rbac_matrix: lane3_rbac_matrix
+    security_matrix: lane3_security_matrix
+  providers:
+    # Live pulls. Empty URL means the provider is skipped until the environment sets it.
+    timeout_sec: 30
+    allow_hosts:
+      - localhost
+      - 127.0.0.1
+      - apigee.googleapis.com
+      - api.github.com
+      - raw.githubusercontent.com
+    kong:
+      enabled: true
+      admin_url: ""
+      token_env: KONG_ADMIN_TOKEN
+    apigee:
+      enabled: true
+      base_url: ""
+      org: ""
+      token_env: APIGEE_ACCESS_TOKEN
+    azure_apim:
+      enabled: true
+      base_url: ""
+      token_env: AZURE_APIM_TOKEN
+    wso2:
+      enabled: true
+      base_url: ""
+      token_env: WSO2_TOKEN
+    github:
+      enabled: true
+      token_env: GITHUB_TOKEN
+      repos: []
+    camunda:
+      enabled: true
+      base_url: ""
+      token_env: CAMUNDA_TOKEN
+      max_definitions: 50
+
+# GraphDB only — no Weaviate

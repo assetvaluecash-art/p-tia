@@ -26,7 +26,7 @@ bridge plan, meeting transcripts, the case study, PDF copies and older HTML walk
 | [**Technical framework (as implemented)**](TECHNICAL-FRAMEWORK.md) | Markdown | v2.0: the data model, evidence statuses, inference, severity and resolution rules, result contract, persistence, security and testing as built; differences from the pre-build v1.3 and what is not built. |
 | [**Architecture as built**](ARCHITECTURE-AS-BUILT.md) ([HTML](ARCHITECTURE-AS-BUILT.html)) | Markdown & HTML (generated) | Every module in its layer, the layer rule, flows, database tables and tenant isolation, deployment. |
 | [**Graph schema**](GRAPH-SCHEMA.md) | Markdown (generated) | Every node and relationship type, what each connects, which carry impact, how each use case walks the graph. |
-| [API reference](API.md) · [OpenAPI](openapi.json) · [Python client](../../../development/sdk/python/tia_client/__init__.py) | Markdown, JSON (generated) | Every route with its permission. |
+| [API reference](API.md) · [OpenAPI](openapi.json) · [Python client](../../../../development/sdk/python/tia_client/__init__.py) | Markdown, JSON (generated) | Every route with its permission. |
 | [Language adapter SDK](ADAPTER-SDK.md) · [Graph store decision](GRAPH-STORE.md) | Markdown | Adding languages; why PostgreSQL holds the graph. |
 
 **Knowledge Fabric**
@@ -48,15 +48,15 @@ bridge plan, meeting transcripts, the case study, PDF copies and older HTML walk
 | Document | Format | Description |
 | :--- | :--- | :--- |
 | [Client demo script](DEMO-SPEECH.html) | HTML | A 40-minute client demo on the Northwind Pay showcase: what to click, what appears, what to say. |
-| [**Client showcase**](SHOWCASE.md) | Markdown (generated) | The Northwind Pay landscape: six scenarios, evidence for every section, the exact result to expect. The repositories ship in `samples/test-repos/`. |
+| [**Client showcase**](SHOWCASE.md) | Markdown (generated) | The Northwind Pay landscape: six scenarios, evidence for every section, the exact result to expect. The repositories ship in `production/Sample test repos/`. |
 | [Technical demo walkthrough](DEMO-WALKTHROUGH.md) ([HTML](DEMO-WALKTHROUGH.html)) · [Demo data](DEMO-DATA.md) | Markdown & HTML (HTML generated) | A 100-minute end-to-end technical demo; the exact inputs and numbers to expect. |
 
 **Planned (not built)**
 
 | Document | Format | Description |
 | :--- | :--- | :--- |
-| [Knowledge Fabric section in the web UI](../../../development/docs/plans/KF-UI-PLAN.md) | Markdown | Status, guided setup, links, gaps with one-click fixes, review, ontology, graph overlay; API additions, phases and tests. |
-| [Product mapping, one question for both retrievers, review of software links](../../../development/docs/plans/KF-PRODUCTS-RETRIEVAL-REVIEW-PLAN.md) ([Word](../../../development/docs/plans/KF-PRODUCTS-RETRIEVAL-REVIEW-PLAN.docx)) | Markdown & Word | Map code to Knowledge Fabric's domain › product line › function and roll impact up to products; route one question to Knowledge Fabric's and TIA's retrievers and merge the answers; a review queue for uncertain links, later shown in Knowledge Fabric's review screen. **TIA's side built (25 Nov 2026, see its section 8 and KF-BRIDGE.md sections 11-13); Knowledge Fabric's side not built.** |
+| [Knowledge Fabric section in the web UI](../../../../development/docs/plans/KF-UI-PLAN.md) | Markdown | Status, guided setup, links, gaps with one-click fixes, review, ontology, graph overlay; API additions, phases and tests. |
+| [Product mapping, one question for both retrievers, review of software links](../../../../development/docs/plans/KF-PRODUCTS-RETRIEVAL-REVIEW-PLAN.md) ([Word](../../../../development/docs/plans/KF-PRODUCTS-RETRIEVAL-REVIEW-PLAN.docx)) | Markdown & Word | Map code to Knowledge Fabric's domain › product line › function and roll impact up to products; route one question to Knowledge Fabric's and TIA's retrievers and merge the answers; a review queue for uncertain links, later shown in Knowledge Fabric's review screen. **TIA's side built (25 Nov 2026, see its section 8 and KF-BRIDGE.md sections 11-13); Knowledge Fabric's side not built.** |
 
 > **Tip:** double-click any `.html` file in Windows Explorer, or open it in any browser. The as-built architecture and the demo walkthrough work offline.
 

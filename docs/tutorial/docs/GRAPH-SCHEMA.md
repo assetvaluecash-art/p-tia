@@ -1,11 +1,11 @@
 # TIA graph schema
 
-*Generated from [tia/graphschema.py](../../tia/graphschema.py) by `tools/gen_graph_schema.py`; do not edit by hand (a test fails when it is out of
+*Generated from [tia/graphschema.py](../../../tia/graphschema.py) by `tools/gen_graph_schema.py`; do not edit by hand (a test fails when it is out of
 date). Schema version `gs-3`.*
 
 Written for the people who decide how TIA's knowledge is represented, and for anyone who queries it (Knowledge Fabric agents, Cypher, the
 API). This is the fixed representation every use case is answered from (regression selection, automation, API testing, execution flow: see [USER-GUIDE.md](USER-GUIDE.md)). It changes only by a
-deliberate, versioned decision: a change to [tia/graphschema.py](../../tia/graphschema.py) bumps the schema version, which gives every graph a
+deliberate, versioned decision: a change to [tia/graphschema.py](../../../tia/graphschema.py) bumps the schema version, which gives every graph a
 new version id.
 
 ## Where it is stored

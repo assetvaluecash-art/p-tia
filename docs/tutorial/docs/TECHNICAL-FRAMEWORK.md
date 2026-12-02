@@ -327,7 +327,7 @@ The report page (`/analyses/{id}`), the PR comment and the CLI show the same dis
 
 **Differs from v1.3:** v1.3 listed nine screens. There is no separate Overview, Services, Contracts or Policies screen. Services and
 contracts are shown through the graph and the report; policies are edited in the configuration section. A Knowledge Fabric management
-section is planned ([plans/KF-UI-PLAN.md](../../../development/docs/plans/KF-UI-PLAN.md)).
+section is planned ([plans/KF-UI-PLAN.md](../../../../development/docs/plans/KF-UI-PLAN.md)).
 
 ## 11. Security and governance (as built)
 

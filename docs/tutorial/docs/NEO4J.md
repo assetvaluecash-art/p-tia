@@ -9,7 +9,7 @@ why). The **Neo4j mirror** copies the current graph version of each tenant into 
 - KF agents can walk from a change to the entry points and written test cases it reaches, in Cypher;
 - TIA nodes can be linked to the KF ontology (domain, product line, function, sub-function, requirement, process, rule).
 
-It is "step 0" of the reviewer's list: one fixed graph structure in Knowledge Fabric's Neo4j. The code is [tia/neo4jgraph.py](../../tia/neo4jgraph.py).
+It is "step 0" of the reviewer's list: one fixed graph structure in Knowledge Fabric's Neo4j. The code is [tia/neo4jgraph.py](../../../tia/neo4jgraph.py).
 
 ## Setting it up
 
@@ -127,8 +127,8 @@ endpoint → `IMPLEMENTS` → system extract → sub-function → KF test case.
 
 Knowledge Fabric ingests documents that live outside the code. An API registry spreadsheet becomes registry nodes, and test cases become
 chunks in Weaviate plus nodes in Neo4j. TIA links its graph to those nodes on **shared identifiers only**, never on similar wording. This
-answers the review of 17 Nov 2026. The code is [tia/kflinks.py](../../tia/kflinks.py) and
-the writers in [tia/neo4jgraph.py](../../tia/neo4jgraph.py).
+answers the review of 17 Nov 2026. The code is [tia/kflinks.py](../../../tia/kflinks.py) and
+the writers in [tia/neo4jgraph.py](../../../tia/neo4jgraph.py).
 
 | Knowledge Fabric node | Joined to | On | Relationship |
 |---|---|---|---|

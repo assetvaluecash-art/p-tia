@@ -43,10 +43,42 @@ READ_SYSTEM = (
     "Never invent node ids or file paths. If nothing is named, use empty lists."
 )
 WORD_SYSTEM = (
-    "You write one short plain-English sentence summarising ranked answers from a code graph. "
-    "Use only the facts in the user message. Do not invent callers, tests, files, or relationships. "
-    "Do not mention scores or ranking weights. Keep it under 40 words."
+    "You answer a person's question about their software, using only TIA's findings in the user message. "
+    "Write 1 to 4 short plain-English sentences that answer exactly what was asked, the most important fact first. "
+    "Copy component, repository, endpoint and test names exactly as they are given. Every number you write must appear in the findings. "
+    "Never add components, tests, counts, causes or relationships that are not in the findings. "
+    "If TIA found nothing or could not tell what was asked, say so plainly and repeat what TIA suggests. "
+    "No markdown, no lists, no headings, no scores."
 )
+
+
+def facts_of(answer: dict) -> str:
+    """What the model may use for the final summary: the question, TIA's own summary, the first rows (per part), notes, freshness and
+    suggestions. Never source code or evidence text."""
+    lines = [f"Question: {answer.get('question') or ''}", f"TIA's answer: {answer.get('summary') or ''}"]
+
+    def rows(a: dict, n: int) -> None:
+        for r in (a.get("answers") or [])[:n]:
+            lines.append(f"- {r.get('name')} [{r.get('type') or ''}]" + (f" in {r['repo']}" if r.get("repo") else "")
+                         + (f": {r['why']}" if r.get("why") else ""))
+    if answer.get("parts"):
+        for i, p in enumerate(answer["parts"], 1):
+            lines.append(f"Part {i}: {p.get('question') or ''}")
+            lines.append(f"  TIA: {p.get('summary') or ''}")
+            rows(p, 5)
+    else:
+        rows(answer, 8)
+    for n in (answer.get("notes") or [])[:3]:
+        lines.append(f"Note: {n}")
+    fr = answer.get("freshness") or {}
+    if fr and not fr.get("complete") and fr.get("line"):
+        lines.append(f"How current: {fr['line']}")
+    if answer.get("suggestions"):
+        lines.append("TIA suggests asking: " + "; ".join(answer["suggestions"]))
+    return "\n".join(lines)[:6000]
+
+
+_NUMBER = re.compile(r"(?<![\w.])\d+(?:\.\d+)?(?![\w.])")
 PLAN_SYSTEM = (
     "You plan how to answer a question about a software code graph with the tools given. TIA runs the tools and supplies every fact; "
     "you never answer the question yourself. Call 1 to 3 tools, the last one answering the question. Use component names from the code "
@@ -266,26 +298,20 @@ class QuestionReader:
         return {"intent": intent, "mentions": mentions, "aliases": aliases}
 
     def word(self, answer: dict) -> Optional[str]:
-        rows = []
-        for a in (answer.get("answers") or [])[:5]:
-            bits = [a.get("name") or "?", f"[{a.get('type') or '?'}]"]
-            if a.get("why"):
-                bits.append(a["why"])
-            rows.append(" ".join(bits))
-        if not rows:
-            return None
-        text = self._ask("word", WORD_SYSTEM, "Rule summary: " + (answer.get("summary") or "") + "\nRows:\n- " + "\n- ".join(rows), 80)
+        """The final answer to the person's question, written from TIA's findings (every response, A.9). Refused ("ungrounded") when it
+        names something written like code, or uses a number, that the findings do not contain; the rules summary is shown instead."""
+        facts = facts_of(answer)
+        text = self._ask("word", WORD_SYSTEM, facts, 260)
         if text is None:
             return None
         text = " ".join(text.split())
-        if not text or len(text) > 280:
+        if not text or len(text) > 900:
             self._unusable("empty" if not text else "missing_fields")
             return None
-        # grounding: every name the model writes like code must be one TIA returned in this answer (A.9)
-        known = {str(x).lower() for a in (answer.get("answers") or []) for x in (a.get("name"), a.get("component"))}
-        known |= {str(r.get("name")).lower() for r in answer.get("resolved") or []}
-        named = {t.lower().strip(".,;:()") for t in text.split() if re.search(r"[_/]|[a-z][A-Z]|\(\)", t)}
-        if any(n and not any(n in k or k in n for k in known if k) for n in named):
+        low = facts.lower()
+        named = {t.lower().strip(".,;:()'\"") for t in text.split() if re.search(r"[_/]|[a-z][A-Z]|\(\)|::", t)}
+        numbers = set(_NUMBER.findall(facts))
+        if any(n and n not in low for n in named) or any(x not in numbers for x in _NUMBER.findall(text)):
             self._unusable("ungrounded")
             return None
         return text

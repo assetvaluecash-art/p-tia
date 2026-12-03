@@ -17,7 +17,9 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-INTENTS = ("consumers", "dependencies", "tests", "covers", "flow", "coverage", "hotspots", "change")
+INTENTS = ("consumers", "dependencies", "tests", "covers", "flow", "coverage", "hotspots", "change",
+           "landscape", "profile", "contains", "freshness")        # the last four: tia.chat.landscape (A.12)
+EXPANDABLE = ("consumers", "dependencies", "tests", "covers", "flow")      # question types one message may ask together about the same code
 COMPONENT_INTENTS = ("consumers", "dependencies", "tests", "covers")          # the four questions of GET /api/v1/graph/query
 DEFAULT = "consumers"
 
@@ -28,7 +30,8 @@ _RULES = (
     ("coverage", r"\b(?:test )?coverage\b|\buntested\b|\bnot (?:been )?(?:tested|covered)\b|\b(?:no|without|missing|lacks?|lacking) (?:any )?tests?\b"
                  r"|\buncovered\b|\bgaps? in (?:the |our )?tests?\b"),
     ("flow", r"\bflows?\b|\bwalk me through\b|\bstep by step\b|\bwhat happens (?:when|if|after|in|on|during)\b|\bhow does .+ work\b"
-             r"|\bsequence of calls\b|\bexecution path\b|\btrace (?:of|through|for)\b"),
+             r"|\bsequence of calls\b|\bexecution path\b|\btrace (?:of|through|for)\b"
+             r"|\bhow (?:do|can|would|should|could) (?:i|we|you|one|a user|users)\b|\bhow to\b"),      # "how do I activate ...": its steps
     ("covers", r"\bwhat (?:does|do|did) .+ (?:cover|exercise|test|verify)\s*$|\bwhat (?:is|are|gets) (?:tested|covered|exercised|verified) by\b"),
     ("tests", r"\b(?:which|what|any|list|show|are there|is there|do we have|have we) .{0,40}?\btests?\b|\btests? (?:for|of|on|that|which|covering|exercising|cover|exercise|hit|touch)\b"
               r"|\b(?:is|are|was|were) .+ (?:tested|covered|exercised)\b|\bwho tests\b|\bunit tests?\b|\bretest\b|\bregression\b|\btested by\b"
@@ -39,7 +42,7 @@ _RULES = (
                      r"|\bdependenc(?:y|ies)\b|\bdepends? on what\b|\bdownstream\b|\bcallees?\b|\boutgoing calls?\b"),
     ("consumers", r"\b(?:who|what|which(?: [a-z]+){0,4}?|anything|anyone|where) (?:else )?(?:is |are )?" + _USE + r"\b"
                   r"|\b(?:used|called|consumed|referenced|imported|invoked) (?:by|from)\b|\bcallers?\b|\bconsumers?\b|\busages?\b|\bupstream\b|\bdependents?\b"
-                  r"|\bincoming calls?\b|\b(?:what|which .*?) (?:breaks?|(?:is|are|gets?|would be|will be|could be|might be) (?:affected|impacted|broken))\b"
+                  r"|\busers\b|\bincoming calls?\b|\b(?:what|which .*?) (?:breaks?|(?:is|are|gets?|would be|will be|could be|might be) (?:affected|impacted|broken))\b"
                   r"|\bimpact(?:s|ed)?\b|\bblast radius\b|\baffect(?:s|ed)?\b|\bsafe to (?:change|modify|remove|delete|rename|refactor)\b"
                   r"|\bblows? up\b|\bfalls? over\b|\bgoes wrong\b"
                   r"|\bif (?:i|we|someone|you) (?:change|modify|remove|delete|rename|touch|refactor|break)\b|\bdepend(?:s|ing)? on\b"),
@@ -87,6 +90,20 @@ def _rule(q: str):
 def aspect(question: str) -> str:
     """What is asked about a change that is named exactly ("which tests for PR 12" -> tests): the phrase rules without `change`."""
     return _rule(_clean(question))[0] or DEFAULT
+
+
+def classify_all(question: str) -> list:
+    """Every question type a message asks, in order: "show the users and tests of X" -> [consumers, tests]. Each clause (cut at "and", ",",
+    "plus", "as well as") is read with the phrase rules; a clause no rule reads adds nothing."""
+    q = _clean(question)
+    if _CHANGE.search(q):
+        return []
+    out = []
+    for clause in re.split(r",|\band\b|\bplus\b|\bas well as\b", q):
+        name, _ = _rule(clause)
+        if name and name not in out:
+            out.append(name)
+    return out
 
 
 def classify(question: str, given: Optional[str] = None) -> dict:

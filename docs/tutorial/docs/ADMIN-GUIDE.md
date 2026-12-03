@@ -412,7 +412,9 @@ when **both** of these are set:
 
 `GET /api/v1/chat/status` shows `available` (1), `enabled` (2) and `active` (both). Rules come first: the model is asked only when no phrase
 rule read the question. It may then (a) read the question, (b) suggest names, (c) propose a **plan** with TIA's tools (`graph_query`,
-`flow`, `coverage`, `shared_components`, `change`, with filters), which TIA runs with its own permission checks, and (d) word the summary.
+`flow`, `coverage`, `shared_components`, `change`, with filters), which TIA runs with its own permission checks, and (d) write the final
+summary of **every** response (single answers, several-part answers, pages, "not understood" replies) for the question as asked; a summary
+that names something written like code, or uses a number, absent from TIA's findings is refused (`ungrounded`).
 Every row of an answer comes from TIA; a worded summary that names something TIA did not return is dropped ("ungrounded"). The gateway
 needs OpenAI-compatible tool calling for (c); without it the plan step reports `unusable` and the rules answer. What is sent: the question,
 the conversation's last six questions with TIA's one-line answers, and a catalogue of up to 100 names, types, files and line numbers from the

@@ -419,8 +419,12 @@ The **Ask TIA** button at the top of the page opens a side panel. Ask in plain w
   | *same for load_payments*, *and its tests?* | the same question about another component, or another question about the same one |
   | after a change: *which tests should I rerun?*, *which entry points should I test?*, *and the business impact?*, *what could not be checked?* | answered from that change's finished report |
 
-  Two questions in one message (*who uses X and what does Y depend on?*) are answered one after the other. *In payments-service, who uses
-  X?* answers within that repository only.
+  Several questions or question types in one message are answered in turn: *who uses X and what does Y depend on?*, *show the users and
+  tests of X*, *who uses list_payments and which tests cover it?* (the second part is about the same component), *which tests cover X and
+  Y?* (each component answered). *In payments-service, who uses X?* answers within that repository only.
+* Questions about the whole landscape or one repository work too: *how many repositories are ingested?*, *how many services / endpoints
+  are there?*, *what languages are used?*, *tell me about statement-service*, *which endpoints does statement-service have?*, *when was
+  payments-service last scanned?*. A question TIA cannot read is said so, with suggested questions, instead of a guess.
 * Every list shows how many rows there are (*1-10 of 34*), with **Show more**, **Show all** and **CSV**. Each row has buttons for the next
   question about it (who uses it, its tests, what it depends on, its flow).
 * Filters in plain words work without any language model: *which users of list_payments are not tested?*, *which endpoints reached by PR 12
@@ -432,8 +436,10 @@ The **Ask TIA** button at the top of the page opens a side panel. Ask in plain w
   0 components" is only "nobody" when TIA saw everything.
 * Answers are ranked by how well the question named the component, the evidence for each link, how close it is, and whether it is the
   kind of thing asked. Each line says why it is there; inferred links are marked as leads, not facts. Read the notes and limits.
-* Everything above works with **no language model**. If your organisation switched one on, it is asked only for wording the rules could not
-  read: it proposes which of TIA's views to use, TIA runs them, and every row comes from TIA. The line under the answer says which.
+* Everything above works with **no language model**. If your organisation switched one on, it writes the summary at the top of **every**
+  answer for the question you asked, from TIA's findings only (a summary naming something, or using a number, TIA did not give is
+  dropped and TIA's own summary shown); TIA's own summary is one click away. The model also reads wording the rules could not and proposes
+  which of TIA's views to use; TIA runs them, and every row comes from TIA. The line under the answer says what the model did.
 * Conversations are yours only and are kept 30 days after the last question (the organisation can change this). **Earlier conversations**
   reopens one; **New conversation** starts again.
 * The same is available to tools as `POST /api/v1/chat` (send back `conversation_id`); `GET /api/v1/chat/conversations` lists yours.

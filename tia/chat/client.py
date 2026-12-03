@@ -27,12 +27,14 @@ class Client:
     def __init__(self, fingerprint: str, *, graph_head: Callable[[], Optional[str]], graph_view: Callable[..., dict],
                  graph_query: Callable[..., dict], flows: Callable[..., dict], coverage: Callable[..., dict],
                  shared_components: Callable[..., dict], resolve: Callable[[list], dict], query_tia: Callable[[dict], dict],
-                 report: Optional[Callable[[str], dict]] = None, removed: Optional[Callable[[list], list]] = None):
+                 report: Optional[Callable[[str], dict]] = None, removed: Optional[Callable[[list], list]] = None,
+                 inventory: Optional[Callable[[], dict]] = None):
         self.fingerprint = fingerprint
         self._head, self._view, self._query, self._flows = graph_head, graph_view, graph_query, flows
         self._coverage, self._shared, self._resolve, self._report = coverage, shared_components, resolve, query_tia
         self._analysis = report
         self._removed = removed
+        self._inventory = inventory
 
     # ---- the graph -------------------------------------------------------------------------------------------------------------
     def graph_head(self) -> Optional[str]:
@@ -69,6 +71,10 @@ class Client:
         """Components with these names in the PREVIOUS graph version that the current one no longer has (A.6), with their callers then
         and the revision that no longer has them. Empty when the client cannot look back."""
         return self._removed(names) if self._removed is not None else []
+
+    def inventory(self) -> dict:
+        """{"repositories": the readable repository records, "freshness": GET /api/v1/freshness} (A.12)."""
+        return self._inventory() if self._inventory is not None else {"repositories": [], "freshness": {}}
 
     def query_tia(self, request: dict) -> dict:
         """A finished Change Impact Report, named by analysis id. TIA does not read the question text."""

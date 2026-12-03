@@ -20,13 +20,15 @@ from typing import Callable, Optional
 from ..kfbridge import ISSUE_KEY
 from ..kfrouter import COMMIT, NOT_ISSUE_PREFIXES, PR, anchors
 from . import followup, planner, retrieve
+from . import landscape as scopes
 from .split import split
 from .client import TiaError
 from .index import IndexCache
-from .intent import COMPONENT_INTENTS, answer_type, classify
+from .intent import COMPONENT_INTENTS, EXPANDABLE, answer_type, classify, classify_all
 from .rank import top
 from .resolve import Candidate, Resolution, resolve
 from .settings import Settings
+from .text import ENDPOINT, content_words, is_code_like, raw_tokens
 
 MAX_QUESTION = 1000
 _ANCHOR_WORDS = {"issue_key": "issue", "pull_request": "pull request", "commit": "commit"}
@@ -36,6 +38,17 @@ _DEFAULT_NOTE = ("No question type was recognised, so this shows who uses the co
 
 
 CHANGE_TYPES = ("issue_key", "pull_request", "commit")
+MAX_PARTS = 4
+_QWORDS = re.compile(r"\b(?:how|why|when|where|what|which|who|whom|whose|is|are|was|were|does|do|did|can|could|should|would|will|tell|list|"
+                     r"show|explain|give|describe|find|name)\b", re.I)
+_LEAD_VERB = re.compile(r"^\s*(?:please\s+)?(?:list|show|give|get|find|fetch|display|name)(?:\s+me)?\b", re.I)
+_WANTED = {"endpoint": "endpoint", "api": "endpoint", "route": "endpoint", "function": "function", "method": "function", "class": "type",
+           "table": "table", "schema": "schema", "test": "test", "service": "service", "page": "page", "screen": "page", "topic": "topic"}
+_HOW_MANY = re.compile(r"\b(?:how many|number of|count of|list|show|which|what)(?: me)?(?: all)?(?: the)? (endpoints?|apis?|routes?|functions?|methods?|"
+                       r"class(?:es)?|tables?|schemas?|tests?|services?|pages?|screens?|topics?)\b", re.I)
+_UNDERSTOOD = ("TIA answers: who uses a component, what it depends on, which tests cover it, what a test covers, the flow of an entry "
+               "point, what is not tested, the most shared components, what a pull request, commit or issue changes, how many repositories, "
+               "services or endpoints there are, what a repository or service contains, and when it was last scanned.")
 
 
 def change_anchors(question: str) -> list:
@@ -65,6 +78,11 @@ def _repository_in(q: str, repos: set) -> tuple:
             rest = (q[:m.start()] + " " + q[m.end():]).strip(" ,")
             return name, " ".join(rest.split())
     return None, q
+
+
+def _many(word: str) -> str:
+    w = str(word or "item")
+    return w + "es" if w.endswith(("s", "x", "ch", "sh")) else w[:-1] + "ies" if w.endswith("y") and w[-2:-1] not in "aeiou" else w + "s"
 
 
 def _plural(n, one: str, many: Optional[str] = None) -> str:
@@ -141,11 +159,15 @@ class ChatRetriever:
             q, intent, follow = fu["text"], prev_ctx["intent"], f"the same question about {fu['text']}"
         if follow:
             out["notes"].append(f"Read as a follow-up: {follow}.")
-        # several questions in one message (A.5): each is answered in turn
-        if component is None and fu is None:
-            parts = split(q)
+        # several questions in one message (A.5), or several question types about the same code ("the users and tests of X")
+        if component is None and fu is None and intent is None:
+            parts = [(p, None) for p in split(q)]
+            if len(parts) == 1:
+                many = [i for i in classify_all(q) if i in EXPANDABLE]
+                if len(many) > 1 and not planner.read(q)["filters"]:
+                    parts = [(q, i) for i in many]
             if len(parts) > 1:
-                return self._parts(out, parts, s, repository, previous, context)
+                return self._parts(out, parts[:MAX_PARTS], s, repository, previous, context, history)
         # "in <repository>": a filter, never the subject (A.6)
         if repository is None:
             repo, q2 = _repository_in(q, {e.repo for e in index.entries if e.repo})
@@ -153,6 +175,10 @@ class ChatRetriever:
                 repository, q = repo, q2
                 index = self.cache.get(self.client, repository)
                 out["notes"].append(f"Answered within repository {repo}.")
+        if component is None and not change_anchors(q) and (intent is None or intent in scopes.SCOPES):
+            scoped = self._scope(out, q, index, s, repository, intent)
+            if scoped is not None:
+                return scoped
         plan = planner.read(q)
         if plan["intent"] and intent is None:
             intent = plan["intent"]
@@ -185,6 +211,11 @@ class ChatRetriever:
 
         # 2. what is asked (phrase rules win when they match; the LLM fills in only when rules have no phrase)
         rule = classify(q, intent)
+        if intent is None and read and read.get("intent") in scopes.SCOPES and rule["how"] == "default":
+            scoped = self._scope(out, q, index, s, repository, read["intent"])
+            if scoped is not None:
+                scoped["intent"] = {**scoped["intent"], "how": "llm"}
+                return scoped
         if intent is None and read and read.get("intent") and rule["how"] == "default":
             out["intent"] = {"value": read["intent"], "how": "llm", "matched": None}
         elif intent is None and rule["how"] == "default" and prev_ctx.get("intent") in COMPONENT_INTENTS + ("flow",):
@@ -199,6 +230,9 @@ class ChatRetriever:
                        "The question is about a change but does not name one. TIA answers for a change that is named exactly: a pull "
                        "request number (PR 123), a commit hash or an issue key.")
             return out
+        if out["intent"]["how"] == "default" and component is None and not named and not self._bare(q, skip):
+            planned = self._planned(q, s, repository, index, history) if self.llm is not None and hasattr(self.llm, "plan") else None
+            return planned if planned is not None else self._not_understood(out, index)
         if out["intent"]["how"] == "default":
             out["notes"].append(_DEFAULT_NOTE)
         if kind == "hotspots":
@@ -209,7 +243,9 @@ class ChatRetriever:
         wanted, said = answer_type(q)
         if wanted:
             skip += (said,)
-        res = self._resolve(q, read, index, s, kind, skip, component, context)
+        lead = _LEAD_VERB.match(q)                                   # "list all ...": the verb is never part of a component's name
+        res = self._resolve(q[lead.end():] if lead else q, read, index, s, kind, skip, component, prev_ctx)
+        out["_listed"] = res.listed
         out["notes"] += res.notes
         out["_unknown"] = list(res.unknown)                        # words the code has nowhere: counted for the vocabulary (A.8)
         out["resolved"] = [c.public() for c in res.resolved]
@@ -298,6 +334,15 @@ class ChatRetriever:
                 res = Resolution("ok" if len(strong) == 1 else "ambiguous", strong,
                                  [c for c in res.alternatives if c not in strong][:s.max_alternatives],
                                  close=len(strong), words=res.words, unknown=res.unknown, hint=res.hint, notes=res.notes)
+        if component is None and len(res.resolved) <= 1 and res.status in ("ok", "not_found") and re.search(r",|\b(?:and|or)\b", q):
+            got = []
+            for seg in [x for x in re.split(r",|\band\b|\bor\b", q) if x.strip()]:
+                r2 = _resolve(seg, use_semantic=False)
+                if r2.status in ("ok", "ambiguous"):                # a phrase that fits two components equally answers both, as alone
+                    got += [c for c in r2.resolved if c.entry.id not in {x.entry.id for x in got}]
+            if len(got) >= 2:
+                got = got[:6]
+                return Resolution("ambiguous", got, close=len(got), words=res.words, unknown=[], notes=res.notes, listed=True)
         if res.status == "not_found" and kind == "covers":
             res.notes.append("\"What does it cover\" is asked of a test, and no test matches. For the tests of a component ask "
                              "\"which tests cover ...\".")
@@ -344,24 +389,117 @@ class ChatRetriever:
         last["question"] = q
         last["intent"] = {**(last.get("intent") or {}), "how": "llm_plan", "matched": "; ".join(done)}
         last["notes"] = [f"Planned by the language model: {'; then '.join(done)}. Every row comes from TIA."] + (last.get("notes") or [])
-        if last.get("answers"):
-            text = self.llm.word(last)
-            if text:
-                last["summary_rules"], last["summary"], last["summary_by"] = last["summary"], text, "llm"
         return last
 
-    def _parts(self, out: dict, parts: list, s: Settings, repository, previous, context) -> dict:
-        answers = [self.ask(p, top_n=s.top_n, repository=repository, previous=previous, context=context) for p in parts]
-        for a in answers:
-            a.pop("rows", None)
-            a.pop("_filters", None)
-        ok = [a for a in answers if a["status"] in ("ok", "ambiguous")]
-        out.update(status="ok" if ok else answers[0]["status"], parts=answers, intent={"value": "several", "how": "rule", "matched": f"{len(parts)} questions"},
-                   summary=" ".join(f"({i}) {a['summary']}" for i, a in enumerate(answers, 1)), context=answers[-1].get("context"),
-                   answers_total=sum(a["answers_total"] for a in answers))
-        out["notes"].append(f"The message holds {len(parts)} questions: each is answered on its own.")
+    def _parts(self, out: dict, parts: list, s: Settings, repository, previous, context, history=None) -> dict:
+        """Several questions (or question types) in one message, answered in order. A part refers to the one before ("... and which tests
+        cover it?"); a part that names nothing borrows the components another part named ("who uses and what does X depend on?"). Rows are
+        numbered across the parts, so "the fifth one" means the fifth row shown."""
+        answers, prev = [], previous
+        for text, given in parts:
+            a = self.ask(text, top_n=s.top_n, repository=repository, previous=prev, context=None if prev else context, intent=given, history=history)
+            answers.append(a)
+            if (a.get("context") or {}).get("components") or (a.get("context") or {}).get("analysis"):
+                prev = {"context": a["context"], "rows": a.get("rows") or []}
+        named = next((a["context"] for a in answers if (a.get("context") or {}).get("components")), None)
+        if named:
+            for i, (text, given) in enumerate(parts):
+                if answers[i]["status"] in ("no_component", "not_understood"):
+                    answers[i] = self.ask(text, top_n=s.top_n, repository=repository, context={"components": named["components"]},
+                                          intent=given or (classify(text)["value"] if classify(text)["how"] == "rule" else named.get("intent")))
+        rows, unknown = [], []
+        for i, a in enumerate(answers, 1):
+            off = len(rows)
+            rows += [{**r, "rank": off + int(r.get("rank") or 0), "part": i} for r in a.pop("rows", None) or []]
+            a["answers"] = [{**r, "rank": off + int(r.get("rank") or 0), "part": i} for r in a.get("answers") or []]
+            unknown += a.get("_unknown") or []
+            for k in [k for k in a if k.startswith("_")]:
+                a.pop(k)
+        good = [a for a in answers if a["status"] in ("ok", "ambiguous", "removed")]
+        out.update(status="ok" if good else answers[0]["status"], parts=answers, rows=rows, answers=[], answers_total=len(rows),
+                   intent={"value": "several", "how": "rule", "matched": f"{len(parts)} questions"},
+                   summary=" ".join(f"({i}) {a['summary']}" for i, a in enumerate(answers, 1)),
+                   context=next((a["context"] for a in reversed(answers) if a.get("context")), out.get("context")))
+        out["notes"].append(f"The message holds {len(parts)} questions: each is answered in turn.")
+        out["_unknown"] = unknown
         out.pop("_filters", None)
         return out
+
+    # ---- the landscape, one repository or service, freshness (A.12) ------------------------------------------------------------------------
+    def _scope(self, out: dict, q: str, index, s: Settings, repository, intent) -> Optional[dict]:
+        subject = repository or scopes.subject_in(q, index)
+        m = _HOW_MANY.search(q)
+        wanted = _WANTED.get(m.group(1).lower().rstrip("s").replace("classe", "class")) if m else None
+        if wanted is None:
+            wanted, _ = answer_type(q)
+        others = [t for t in raw_tokens(q) if not (subject and t.lower() == subject.lower())]
+        names_code = bool(ENDPOINT.search(q)) or any(is_code_like(t) for t in others)
+        kind = intent if intent in scopes.SCOPES else scopes.scope_of(q, index, subject, wanted, names_code)
+        if kind is None:
+            return None
+        if kind in ("profile", "contains") and not subject:
+            kind = "landscape"
+        if kind == "contains" and not wanted:
+            kind = "profile"
+        svc = next((e for e in index.entries if e.type == "service" and subject and (e.name == subject or e.repo == subject)), None)
+        out["intent"] = {"value": kind, "how": "given" if intent else "rule", "matched": subject or "the landscape"}
+        out["context"] = {"components": [{"node": svc.id, "score": 1.0}] if svc else [], "intent": kind, "subject": subject}
+        if kind == "landscape":
+            found = scopes.landscape(self.client, index, wanted, q)
+        elif kind == "profile":
+            found = scopes.profile(self.client, index, subject)
+        elif kind == "contains":
+            found = scopes.contains(index, subject, wanted)
+        else:
+            found = scopes.freshness(self.client, subject)
+        out.pop("_filters", None)
+        return self._finish(out, found, s, self._scope_summary)
+
+    @staticmethod
+    def _bare(q: str, skip: tuple) -> bool:
+        """Only a name ("fetch_payments", "payment fetcher"): the one case where no phrase still means "who uses it"."""
+        return not _QWORDS.search(q) and len(content_words(q, skip)[0]) <= 4
+
+    def _not_understood(self, out: dict, index) -> dict:
+        svc = next((e.name for e in index.entries if e.type == "service"), None)
+        fn = next((e.label for e in index.entries if e.type == "function"), None)
+        out["suggestions"] = [x for x in ([f"who uses {fn}?", f"which tests cover {fn}?"] if fn else []) +
+                              ([f"tell me about {svc}", f"which endpoints does {svc} have?"] if svc else []) +
+                              ["how many repositories are ingested?", "which components are most shared?", "what is not tested?"]][:6]
+        out["notes"] = [n for n in out["notes"] if n != _DEFAULT_NOTE]
+        out.update(status="not_understood", summary="TIA could not tell what is asked. " + _UNDERSTOOD)
+        return out
+
+    def _scope_summary(self, out: dict) -> str:
+        t = out["totals"][0]
+        sc = t.get("scope")
+        if sc == "landscape":
+            if t.get("asked") == "languages":
+                return f"The code you can read is written in {', '.join(t['languages']) or 'no language TIA recognised'}." + self._shown(out)
+            if t.get("asked") == "repositories":
+                return (f"TIA has {_plural(t['repositories'], 'repository', 'repositories')} you can read, with {_plural(t['services'], 'service')}, "
+                        f"{_plural(t['endpoints'], 'endpoint')}, {_plural(t['functions'], 'function')} and {_plural(t['tests'], 'test')}"
+                        + (f", in {', '.join(t['languages'][:5])}" if t.get("languages") else "") + "."
+                        + (f" {t['freshness']}" if t.get("freshness") else "") + self._shown(out))
+            return (f"There {'is' if t.get('count') == 1 else 'are'} {_plural(t.get('count', 0), t.get('asked', 'item'), _many(t.get('asked', 'item')))} "
+                    f"in the {_plural(t['repositories'], 'repository', 'repositories')} you can read." + self._shown(out))
+        if sc == "profile":
+            bits = [f"{t['component']} exposes {_plural(t['endpoints'], 'endpoint')}"
+                    + (f" and {_plural(t['pages'], 'page')}" if t.get("pages") else ""),
+                    f"keeps {_plural(t['tables'], 'table or data entity', 'tables or data entities')}" if t.get("tables") else None,
+                    f"has {_plural(t['functions'], 'function')}, {_plural(t['classes'], 'class', 'classes')} and {_plural(t['tests'], 'test')}",
+                    f"calls {', '.join(t['calls'])}" if t.get("calls") else None,
+                    f"is called by {', '.join(t['called_by'])}" if t.get("called_by") else None]
+            text = "; ".join(b for b in bits if b) + "."
+            text += f" Written in {', '.join(t['languages'][:4])}." if t.get("languages") else ""
+            text += (f" Last scanned {t['scanned']}" + (f" at {t['commit']}" if t.get("commit") else "")
+                     + ("; its branch has moved on since" if t.get("behind") else "") + ".")
+            return text + self._shown(out)
+        if sc == "contains":
+            return f"{t['component']} has {_plural(t['count'], t['asked'], _many(t['asked']))}." + self._shown(out)
+        if t.get("component") and t["component"] != "the whole landscape" and out["answers"]:
+            return f"{t['component']}: {out['answers'][0]['why']}."
+        return (t.get("line") or "TIA has no scan record to show.") + self._shown(out)
 
     def _removed(self, out: dict, q: str) -> Optional[dict]:
         """A component the current code no longer has: say when it went and who used it before, instead of "not found" (A.6)."""
@@ -447,10 +585,6 @@ class ChatRetriever:
         elif res is not None and res.status == "ambiguous":
             out["status"] = "ambiguous"
         out["summary"] = summarise(out)
-        if self.llm is not None and out["answers"]:
-            text = self.llm.word(out)
-            if text:
-                out["summary_rules"], out["summary"], out["summary_by"] = out["summary"], text, "llm"
         return out
 
     # ---- summaries: counts TIA gave, in a sentence -------------------------------------------------------------------------------------
@@ -489,7 +623,10 @@ class ChatRetriever:
             parts.append(text + ".")
         if not parts:
             return "TIA could not answer for the resolved component."
-        lead = f"{len(parts)} components fit the words about equally; each is answered. " if out["status"] == "ambiguous" else ""
+        named = out.get("_listed") or all(r.get("match") in ("exact_name", "endpoint", "node_id", "route", "chosen", "follow_up")
+                                            for r in out.get("resolved") or [])
+        lead = ((f"{len(parts)} components were named; each is answered. " if named else
+                 f"{len(parts)} components fit the words about equally; each is answered. ") if out["status"] == "ambiguous" else "")
         return lead + " ".join(parts) + self._shown(out)
 
     def _flow_summary(self, out: dict) -> str:

@@ -73,6 +73,8 @@
   .chata .alts button,.chata .chips button,.chata .more button{margin:3px 4px 0 0;padding:2px 8px;font-size:12px}
   .chata .chips{margin-top:2px} .chata .more{margin-top:6px;font-size:12px} .chata .fresh{font-size:12px;color:var(--mut);margin-top:6px}
   .chata .fresh.warn{color:#9a6700} #chatold{max-width:150px;font-size:12px} #chatpanel a{color:var(--acc)}
+  .chata .part{border-left:3px solid var(--line);padding-left:8px;margin:8px 0} .chata .partq{font-size:12px;font-weight:600;color:var(--mut)}
+  .chata .byllm{font-size:12px;color:var(--mut);margin-top:-4px}
 </style>
 </head>
 <body>
@@ -1368,6 +1370,7 @@ async function loadFreshness() {
     for (const id of ["repofresh", "gfresh"]) { $(id).textContent = f.line; $(id).style.color = f.complete ? "" : "#9a6700"; }
   } catch {}
 }
+setInterval(() => { if (!document.hidden && !$("chatopen").classList.contains("hidden")) loadFreshness(); }, 60000);   // scans finish in the background
 // repositories whose webhooks reach TIA but that are not registered (C.3): register or ignore them in one click
 async function loadDiscovered() {
   if (typeof can === "function" && !can("repo_write")) return $("discwrap").classList.add("hidden");
@@ -2493,20 +2496,27 @@ function chatRow(a) {
 function chatMore(o) {
   const pg = o.page || {offset: 0, size: (o.answers || []).length, total: o.answers_total || 0};
   if (!o.conversation_id || !o.turn || !pg.total) return "";
+  if (o.parts && o.parts.length)                       // rows of several parts: all of them at once (numbered across the parts), or CSV
+    return `<div class="more mut" data-cid="${esc(o.conversation_id)}" data-turn="${o.turn}" data-shown="0" data-total="${pg.total}" data-parts="1">` +
+      `<span class="count">${pg.total} rows in all</span> &middot; <button type="button" class="sec" data-chatpage="all">Show all rows</button>` +
+      ` &middot; <a href="/api/v1/chat/conversations/${encodeURIComponent(o.conversation_id)}/turns/${o.turn}/rows.csv" download>CSV</a></div>`;
   const shown = pg.offset + pg.size;
   return `<div class="more mut" data-cid="${esc(o.conversation_id)}" data-turn="${o.turn}" data-shown="${shown}" data-total="${pg.total}">` +
     `<span class="count">${pg.offset + 1}-${shown} of ${pg.total}</span>` +
     (shown < pg.total ? ` &middot; <button type="button" class="sec" data-chatpage="more">Show more</button><button type="button" class="sec" data-chatpage="all">Show all</button>` : "") +
     ` &middot; <a href="/api/v1/chat/conversations/${encodeURIComponent(o.conversation_id)}/turns/${o.turn}/rows.csv" download>CSV</a></div>`;
 }
-function chatAnswer(o) {
-  const out = [`<p>${esc(o.summary)}</p>`], it = o.intent || {};
+function chatAnswer(o, inner) {
+  if (o.parts && o.parts.length) return chatParts(o);
+  const out = [inner ? `<p>${esc(o.summary)}</p>` : chatSummary(o)], it = o.intent || {};
   const how = it.how === "rule" && it.matched ? ` (from "${esc(it.matched)}")` : it.how === "default" ? " (no question type recognised)"
     : it.how === "anchor" ? ` (${esc(it.matched)})` : it.how === "follow_up" ? ` (follow-up: ${esc(it.matched || "the previous answer")})` : "";
   if (it.value && it.value !== "none") out.push(`<p class="why">Read as <b>${esc(it.value)}</b>${how}` + (o.resolved || []).map(r =>
     ` &middot; about <code>${esc(r.name)}</code> <span class="mut">${esc(r.type)}${r.repo ? ", " + esc(r.repo) : ""}</span>`).join("") + "</p>");
   if ((o.answers || []).length) out.push(`<ol class="rows">` + o.answers.map(chatRow).join("") + "</ol>");
-  out.push(chatMore(o));
+  if (!inner) out.push(chatMore(o));
+  if ((o.suggestions || []).length) out.push(`<div class="chips"><span class="why">Try:</span> ` +
+    o.suggestions.map(q => `<button type="button" class="sec" data-chatq="${esc(q)}">${esc(q)}</button>`).join("") + "</div>");
   const ctx = o.context || {};
   if (ctx.analysis && ctx.analysis.analysis_id) out.push(`<div class="chips">` + [["Tests to rerun", "which tests should I rerun?"],
     ["Entry points", "which entry points should I test?"], ["Business impact", "and the business impact?"], ["Not fully checked", "what could not be checked?"]]
@@ -2516,10 +2526,23 @@ function chatAnswer(o) {
     o.alternatives.map(a => `<button type="button" class="sec" data-chatnode="${esc(a.node)}" title="${esc(chatWhere(a))}">${esc(a.name)} <span class="mut">(${esc(a.type)})</span></button>`).join("") + "</div>");
   const extra = [...(o.notes || []).map(n => `<li>${esc(n)}</li>`), ...(o.limits || []).map(n => `<li class="mut">limit: ${esc(n)}</li>`)];
   if (extra.length) out.push(`<details><summary>${extra.length} note(s) and limit(s)</summary><ul>${extra.join("")}</ul></details>`);
-  const calls = (o.llm && o.llm.calls) || [];
-  out.push(`<div class="fresh ${o.freshness && !o.freshness.complete ? "warn" : ""}">` + (o.freshness ? esc(o.freshness.line) + " &middot; " : "") +
-    (calls.length ? `Read with the language model (${calls.map(c => esc(c.purpose + " " + c.outcome)).join(", ")}); every fact is TIA's.` : "Answered by TIA's rules.") + "</div>");
+  if (!inner) out.push(chatFoot(o));
   return out.join("");
+}
+// the final summary: written by the language model from TIA's findings when the organisation has one on, TIA's own otherwise
+function chatSummary(o) {
+  return `<p>${esc(o.summary)}</p>` + (o.summary_by === "llm" ? `<details class="byllm"><summary>Summary written by the language model from TIA's findings</summary>` +
+    `<p class="mut">TIA's own summary: ${esc(o.summary_rules || "")}</p></details>` : "");
+}
+function chatFoot(o) {
+  const calls = (o.llm && o.llm.calls) || [];
+  return `<div class="fresh ${o.freshness && !o.freshness.complete ? "warn" : ""}">` + (o.freshness ? esc(o.freshness.line) + " &middot; " : "") +
+    (calls.length ? `Language model: ${calls.map(c => esc(c.purpose + " " + c.outcome)).join(", ")}; every fact is TIA's.` : "Answered by TIA's rules.") + "</div>";
+}
+// several questions in one message: one summary on top, then each part with its own rows (numbered across the parts)
+function chatParts(o) {
+  return chatSummary(o) + o.parts.map((p, i) => `<div class="part"><div class="partq">${i + 1}. ${esc(p.question || "")}</div>${chatAnswer(p, true)}</div>`).join("")
+    + chatMore(o) + chatFoot(o);
 }
 function chatBox(question, note) {
   const log = $("chatlog"), box = document.createElement("div");
@@ -2555,7 +2578,11 @@ async function chatPage(div, all) {
   const body = all ? {offset: 0, limit: Math.min(total, 500)} : {offset: shown, limit: 10};
   try {
     const pg = await api(`/api/v1/chat/conversations/${encodeURIComponent(div.dataset.cid)}/turns/${div.dataset.turn}/page`, {method: "POST", body});
-    const ol = div.parentElement.querySelector("ol.rows");
+    let ol = div.parentElement.querySelector("ol.rows");
+    if (div.dataset.parts) {                              // several parts: the whole list replaces the per-part lists
+      div.parentElement.querySelectorAll(".part").forEach(x => x.classList.add("hidden"));
+      ol = document.createElement("ol"); ol.className = "rows"; div.before(ol);
+    }
     if (ol) { if (all) ol.innerHTML = ""; ol.insertAdjacentHTML("beforeend", pg.answers.map(chatRow).join("")); }
     const now = all ? pg.answers.length : shown + pg.answers.length;
     div.dataset.shown = now;

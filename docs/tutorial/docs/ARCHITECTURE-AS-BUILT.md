@@ -1,6 +1,6 @@
 # TIA architecture as built
 
-The system as it is coded today: 133 Python modules (39,215 lines) in 10 layers, 39 PostgreSQL tables, three processes from one container image. Everything here is read from the code by `tools/gen_architecture.py`; the design written before the build (ARCHITECTURE.md v1.3, archived) is summarised in section 7 with where the build differs.
+The system as it is coded today: 134 Python modules (39,610 lines) in 10 layers, 39 PostgreSQL tables, three processes from one container image. Everything here is read from the code by `tools/gen_architecture.py`; the design written before the build (ARCHITECTURE.md v1.3, archived) is summarised in section 7 with where the build differs.
 
 **Status: Built.** The layer rule in section 2 is checked against the real imports on every test run (`tests/test_architecture_doc.py`), so this document cannot silently go out of date.
 
@@ -28,7 +28,7 @@ All three run the same image (`deploy/Dockerfile`, entry point `python -m`, non-
 | # | Layer | Modules | Lines | Responsible for |
 |---|---|---|---|---|
 | 1 | Entry points | 5 | 813 | The processes and commands that start everything: the API server, the queue worker, the command line and the schema migration. |
-| 2 | HTTP API, web UI and agent surfaces | 27 | 8,841 | Every way in: the REST API and web UI, sign-in, permissions on each request, the shareable report page, MCP for coding assistants, Ask TIA (questions in plain words, answered from the same views; `chat`) and the Knowledge Fabric adapter. Requests are authenticated, classified and bound to one tenant here, before any work starts. |
+| 2 | HTTP API, web UI and agent surfaces | 28 | 9,236 | Every way in: the REST API and web UI, sign-in, permissions on each request, the shareable report page, MCP for coding assistants, Ask TIA (questions in plain words, answered from the same views; `chat`) and the Knowledge Fabric adapter. Requests are authenticated, classified and bound to one tenant here, before any work starts. |
 | 3 | Orchestration, ingestion and jobs | 9 | 3,269 | Turns a request into work: resolves revisions, registers and syncs repositories, queues jobs and runs an analysis end to end, the same way for the UI, the API and a pull-request webhook. |
 | 4 | Source-control and change-management connectors | 12 | 3,012 | Talks to the outside on the platform's behalf: webhooks in, pull-request comments and check runs out, repository permissions mirrored from the host, ServiceNow change records, and the Neo4j mirror of the graph for Knowledge Fabric. Nothing below this layer calls a git host, ITSM or Neo4j. |
 | 5 | Impact engine and tester views | 19 | 5,537 | The deterministic core: diff the change, walk the graph within bounds, attach evidence, score with the rule table, and turn the result into the report and the tester views (test scope, regression test selection, configuration checks, coverage, automation inventory, tester pack, graph questions). |
@@ -45,7 +45,7 @@ How many module imports go from each layer (row) to each layer (column), counted
 | From \ to | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1. Entry points | · | 3 | 5 | 8 | 7 | 2 | · | 9 | 1 | 13 |
-| 2. HTTP API, web UI and agent surfaces | · | 43 | 8 | 11 | 13 | 6 | 2 | 16 | 2 | 16 |
+| 2. HTTP API, web UI and agent surfaces | · | 46 | 8 | 11 | 13 | 6 | 2 | 16 | 2 | 16 |
 | 3. Orchestration, ingestion and jobs | 1 | · | 5 | 9 | 5 | 6 | 2 | 6 | 2 | 11 |
 | 4. Source-control and change-management connectors | · | · | · | 8 | 5 | 3 | · | 1 | 3 | 19 |
 | 5. Impact engine and tester views | · | · | · | · | 22 | 12 | 4 | 2 | 5 | 17 |
@@ -86,7 +86,7 @@ Every way in: the REST API and web UI, sign-in, permissions on each request, the
 
 | Module | Lines | What it does | Uses | Used by |
 |---|---|---|---|---|
-| [`api`](../../../tia/api.py) | 3,433 | TIA HTTP API and web UI (TFD section 8). | 65 modules (layer 2: 10, layer 3: 8, layer 4: 11, layer 5: 13, layer 6: 4, layer 7: 2, layer 8: 9, layer 9: 2, layer 10: 6) | `server` |
+| [`api`](../../../tia/api.py) | 3,453 | TIA HTTP API and web UI (TFD section 8). | 65 modules (layer 2: 10, layer 3: 8, layer 4: 11, layer 5: 13, layer 6: 4, layer 7: 2, layer 8: 9, layer 9: 2, layer 10: 6) | `server` |
 | [`authapi`](../../../tia/authapi.py) | 618 | Authentication, authorisation and the sign-in/administration endpoints (PL-001, PL-002). | `identity`, `jwtverify`, `netsafe`, `oidc`, `rbac`, `saml` | `api`, `server` |
 | [`oidc`](../../../tia/oidc.py) | 133 | OpenID Connect (PL-001): browser sign-in by the authorization-code flow with PKCE, and bearer-token verification for API clients. | `identity`, `jwtverify`, `netsafe` | `authapi` |
 | [`saml`](../../../tia/saml.py) | 216 | SAML 2.0 service provider (PL-001): SP-initiated sign-in, HTTP-Redirect request, HTTP-POST response. | `identity` | `authapi` |
@@ -99,20 +99,21 @@ Every way in: the REST API and web UI, sign-in, permissions on each request, the
 | [`kfrouter`](../../../tia/kfrouter.py) | 206 | The reference router: one question, two retrievers (docs/KF-BRIDGE.md section 13). | `kfbridge` | `chat/engine` |
 | [`chat`](../../../tia/chat/__init__.py) | 15 | Ask TIA: a question in plain words, answered from the code graph the caller may read (docs/plans/CHAT-PLAN.md). | `chat/client`, `chat/engine`, `chat/index`, `chat/intent`, `chat/settings` | `api` |
 | [`chat/actions`](../../../tia/chat/actions.py) | 146 | Actions: the verb a question asks about decides which components can answer it (docs/plans/CONSUMER-VALUE-PLAN.md A.6.1). | `chat/text` | `chat/resolve` |
-| [`chat/client`](../../../tia/chat/client.py) | 75 | How the chat reads TIA: the same answers as the REST views, asked in-process for the current request. | none | `chat`, `chat/engine`, `chat/retrieve` |
-| [`chat/engine`](../../../tia/chat/engine.py) | 544 | One question in, a ranked answer out: intent -> component -> TIA -> rank. | 12 modules (layer 2: 11, layer 6: 1) | `chat` |
+| [`chat/client`](../../../tia/chat/client.py) | 81 | How the chat reads TIA: the same answers as the REST views, asked in-process for the current request. | none | `chat`, `chat/engine`, `chat/retrieve` |
+| [`chat/engine`](../../../tia/chat/engine.py) | 681 | One question in, a ranked answer out: intent -> component -> TIA -> rank. | 14 modules (layer 2: 13, layer 6: 1) | `chat` |
 | [`chat/index`](../../../tia/chat/index.py) | 170 | The name index: every component of the graph a question may name, with the words of its name and of its file path. | `chat/text` | `chat`, `chat/engine`, `chat/resolve` |
-| [`chat/intent`](../../../tia/chat/intent.py) | 105 | What kind of question is it? | none | `chat`, `chat/engine`, `chat/llm` |
+| [`chat/intent`](../../../tia/chat/intent.py) | 122 | What kind of question is it? | none | `chat`, `chat/engine`, `chat/llm` |
 | [`chat/knowledge`](../../../tia/chat/knowledge.py) | 131 | A short code snapshot from the TIA name index for the LLM. | `chat/text` | `chat/llm` |
-| [`chat/llm`](../../../tia/chat/llm.py) | 366 | Optional language-model help for Ask TIA. | `airgap`, `chat/intent`, `chat/knowledge`, `chat/text`, `credentials`, `metrics`, `netsafe` | `api` |
+| [`chat/llm`](../../../tia/chat/llm.py) | 392 | Optional language-model help for Ask TIA. | `airgap`, `chat/intent`, `chat/knowledge`, `chat/text`, `credentials`, `metrics`, `netsafe` | `api` |
 | [`chat/rank`](../../../tia/chat/rank.py) | 90 | Ranking the rows TIA returned for the resolved component(s). | `chat/settings` | `chat/engine`, `chat/retrieve` |
-| [`chat/resolve`](../../../tia/chat/resolve.py) | 324 | Which component does the question mean? | `chat/actions`, `chat/index`, `chat/settings`, `chat/text` | `chat/engine`, `chat/retrieve` |
-| [`chat/retrieve`](../../../tia/chat/retrieve.py) | 401 | Asking TIA, one lane per kind of question. | `chat/client`, `chat/rank`, `chat/resolve`, `chat/settings` | `chat/engine` |
+| [`chat/resolve`](../../../tia/chat/resolve.py) | 325 | Which component does the question mean? | `chat/actions`, `chat/index`, `chat/settings`, `chat/text` | `chat/engine`, `chat/retrieve` |
+| [`chat/retrieve`](../../../tia/chat/retrieve.py) | 401 | Asking TIA, one lane per kind of question. | `chat/client`, `chat/rank`, `chat/resolve`, `chat/settings` | `chat/engine`, `chat/landscape` |
 | [`chat/settings`](../../../tia/chat/settings.py) | 43 | The numbers that decide resolution and ranking, in one place so they can be tuned on the golden set (development/tests/golden/chat.yaml). | none | `chat`, `chat/engine`, `chat/rank`, `chat/resolve`, `chat/retrieve` |
-| [`chat/text`](../../../tia/chat/text.py) | 131 | Words: how a question and a code name are cut into pieces that can be compared. | none | `api`, `chat/actions`, `chat/index`, `chat/knowledge`, `chat/llm`, `chat/resolve` |
+| [`chat/text`](../../../tia/chat/text.py) | 131 | Words: how a question and a code name are cut into pieces that can be compared. | none | `api`, `chat/actions`, `chat/engine`, `chat/index`, `chat/knowledge`, `chat/llm`, `chat/resolve` |
 | [`chat/followup`](../../../tia/chat/followup.py) | 45 | Follow-ups: a question read against the previous answer of the same conversation (docs/plans/CONSUMER-VALUE-PLAN.md A.3). | none | `chat/engine` |
 | [`chat/split`](../../../tia/chat/split.py) | 24 | Several questions in one message (docs/plans/CONSUMER-VALUE-PLAN.md A.5): "who uses fetch_payments and what does statement_pdf depend on?" is two questions; "who calls stop_job or DELETE /jobs?" is one question about two ... | none | `chat/engine` |
 | [`chat/planner`](../../../tia/chat/planner.py) | 74 | The rules planner: multi-step questions with no language model (docs/plans/CONSUMER-VALUE-PLAN.md A.8). | none | `chat/engine` |
+| [`chat/landscape`](../../../tia/chat/landscape.py) | 188 | Questions about the landscape and about one repository or service, not about one component (docs/plans/CONSUMER-VALUE-PLAN.md A.12). | `chat/retrieve` | `chat/engine` |
 
 ### 3.3 Orchestration, ingestion and jobs
 

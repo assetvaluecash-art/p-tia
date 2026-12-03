@@ -1981,7 +1981,21 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             coverage=lambda repos: call(coverage, repos, header),
             shared_components=lambda least, limit: call(graph_shared_components, least, limit, header),
             resolve=resolve_anchors, query_tia=report, report=lambda aid: call(get, aid, header),
-            removed=lambda names: chat_removed(names, header))
+            removed=lambda names: chat_removed(names, header), inventory=lambda: chat_inventory(header))
+
+    def chat_inventory(header: Optional[str]) -> dict:
+        """The readable repositories and how current their scans are, for landscape and repository questions (A.12)."""
+        ok = audience(header)
+        return {"repositories": [r for r in list_repos() if ok is None or r["name"] in ok], "freshness": freshness_now(header)}
+
+    def chat_final(out: dict, reader) -> dict:
+        """Every response is summarised for the question asked by the language model when the organisation has one switched on; the
+        summary is checked against TIA's findings, and TIA's own summary stays next to it (summary_rules). Without a model: TIA's."""
+        if reader is not None:
+            text = reader.word(out)
+            if text:
+                out["summary_rules"], out["summary"], out["summary_by"] = out["summary"], text, "llm"
+        return out
 
     def chat_removed(names: list, header: Optional[str]) -> list:
         """Components with these names in the previous landscape graph that the current one no longer has (CONSUMER-VALUE-PLAN A.6): where
@@ -2114,9 +2128,13 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             offset = 0 if fu["act"] == "all" else prev_page["offset"] + prev_page["size"]
             out = chat_page(last, rows, offset, None if fu["act"] == "all" else size, fu["act"], x_tia_readable_repos)
             out["question"] = question
+            pstate, pcfg = chat_llm_state()
+            preader = chatllm.reader(pcfg) if pstate["active"] else None
+            chat_final(out, preader)
             seq = store.chat_add_turn(conv["id"], question, out, last["rows"], last.get("context"))
-            metrics.CHAT_QUESTIONS.labels(status=out["status"], llm="off").inc()
-            return scrub_json({**out, "conversation_id": conv["id"], "turn": seq, "llm": {"active": False, "calls": []}})[0]
+            metrics.CHAT_QUESTIONS.labels(status=out["status"], llm="active" if preader is not None else "off").inc()
+            return scrub_json({**out, "conversation_id": conv["id"], "turn": seq,
+                               "llm": {"active": preader is not None, "calls": preader.calls if preader is not None else []}})[0]
         state, cfg = chat_llm_state()
         reader = chatllm.reader(cfg) if state["active"] else None
         bot = chatmod.ChatRetriever(chat_client(x_tia_readable_repos), cache=chat_cache, llm=reader,
@@ -2145,7 +2163,9 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             note = freshness.incomplete_note(fresh)
             if note:
                 out["notes"].append(note)                              # zero means zero only when TIA saw everything (C.5)
-        out["page"] = {"offset": 0, "size": len(out["answers"]), "total": out["answers_total"]}
+        out["page"] = {"offset": 0, "size": sum(len(x.get("answers") or []) for x in out["parts"]) if out.get("parts") else len(out["answers"]),
+                       "total": out["answers_total"]}
+        chat_final(out, reader)
         calls = reader.calls if reader is not None else []
         out["llm"] = {"active": reader is not None, "calls": calls}
         metrics.CHAT_QUESTIONS.labels(status=out["status"], llm="active" if reader is not None else "off").inc()

@@ -57,6 +57,7 @@ class Resolution:
     notes: list = field(default_factory=list)
     close: int = 0                                        # how many candidates were about equally good
     action: Optional[str] = None                          # the action the question asks for, when no component has it
+    listed: bool = False                                  # the question named these components one by one ("X and Y")
 
 
 def _best(word: str, targets: tuple) -> float:

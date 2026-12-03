@@ -214,11 +214,6 @@ def render_comment(report: dict, max_rows: int = 12, link: str | None = None) ->
         return "\n".join(L + [_footer(report, link)])
     L.append(f"`{ch['repository']}` {_short(ch['base_revision'])} -> {_short(ch['proposed_revision'])}"
              f" - change type: **{ch['change_type']}**")
-    if st != "complete":
-        why = {"complete_with_gaps": "the analysis finished, but some gaps mean you should not treat every path as fully checked",
-               "partial": "the analysis stopped early (a limit, old data, or a source that failed); findings may miss some impact",
-               "running": "the analysis is still running"}[st]
-        L += ["", f"> **Warning:** {why}."]
     sev = s["by_severity"]
     L += ["", f"**{s['findings']} finding(s)"
           + (f", {s['material_findings']} need attention" if s.get("material_findings") else "") + "** - "

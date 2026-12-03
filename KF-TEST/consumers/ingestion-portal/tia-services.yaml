@@ -1,0 +1,6 @@
+service: ingestion-portal
+owner: team-portal
+criticality: medium
+hosts:
+  ingestion-api: KFabric-Ingestion-V2
+  "ingestion-api:6002": KFabric-Ingestion-V2

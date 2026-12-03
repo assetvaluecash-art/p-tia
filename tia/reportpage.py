@@ -18,8 +18,6 @@ STATUS_LABEL = {
     "running": "still running",
 }
 STATUS_NOTE = {
-    "complete_with_gaps": "The analysis finished, but some gaps mean you should not treat every path as fully checked.",
-    "partial": "The analysis stopped early (a limit, old data, or a source that failed). Findings may miss some impact.",
     "running": "The analysis is still running; this page shows what exists so far.",
     "failed": "The analysis failed. Do not use this result to decide impact.",
 }

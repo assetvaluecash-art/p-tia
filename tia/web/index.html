@@ -153,7 +153,6 @@
 
 <section>
   <h2>2. Code graph</h2>
-  <p class="mut" style="margin:0 0 6px">Dependencies TIA extracted from the default branch of every ingested repository. Edge colour = evidence. Double-click a node to focus on its neighbourhood; click for details.</p>
   <div class="ctl">
     <div><label>Level of detail</label><select id="glevel"><option value="service">Services</option><option value="endpoint">Endpoints &amp; schemas</option><option value="function">Functions, call sites, tests</option></select></div>
     <div><label>Repositories (none selected = all)</label><select id="grepos" multiple size="3"></select></div>
@@ -195,11 +194,12 @@
   <h2>3. Analyse a change</h2>
   <div class="row">
     <div><label>Repository containing the change</label><select id="target"></select></div>
-    <div><label>Head: branch / tag / commit</label><input id="head" placeholder="feature/my-change" list="headchoices" autocomplete="off"><datalist id="headchoices"></datalist></div>
+    <div><label id="headlab">Head: branch / tag / commit</label><input id="head" placeholder="feature/my-change" list="headchoices" autocomplete="off"><datalist id="headchoices"></datalist></div>
     <div><label>or Pull request number</label><input id="pr" type="number" min="1" placeholder="e.g. 42"></div>
-    <div><label>Base (default: default branch)</label><input id="base" placeholder="main" list="headchoices" autocomplete="off"></div>
+    <div><label id="baselab">Base (default: default branch)</label><input id="base" placeholder="main" list="headchoices" autocomplete="off"></div>
     <div><label>Token (only to fetch a private PR)</label><input id="atoken" type="password" autocomplete="off"></div>
   </div>
+  <p id="revhint" class="mut" style="margin:4px 0 0"></p>
   <p><button id="run">Run analysis</button> <span id="runmsg"></span></p>
 </section>
 
@@ -270,7 +270,6 @@
 </section>
 <section id="testersec">
   <h2>5. Tester views</h2>
-  <p class="mut" style="margin:0 0 6px">What the code means for testing, across every ingested repository you can read. Matching is static: "covered" means a test addresses it, not that it passes. The tabs fill in when the page opens and again after each analysis.</p>
   <div class="ttabs">
     <button class="on" data-ttab="shared">Common components &amp; rule gaps</button>
     <button data-ttab="cov">Technical coverage</button>
@@ -436,7 +435,7 @@
 </section>
 <section id="cfgsec">
   <h2>6. Configuration <span id="cfgid" class="pill"></span></h2>
-  <p class="mut" id="cfgmeta">Per-tenant limits, severity rules, criticality and path prefixes. Every save is a new immutable version.</p>
+  <p class="mut" id="cfgmeta" hidden></p>
   <details id="cfghelp"><summary>Skip files TIA should not analyse (vendored, generated, minified)</summary>
     <p class="mut" style="margin:4px 0">Add path patterns under <code>paths</code> &rarr; <code>exclude_patterns</code>, for example
       <code>"paths": {"strip_prefixes": [], "exclude_patterns": ["vendor/**", "**/generated/**", "*.min.js"]}</code>.
@@ -538,7 +537,7 @@ async function cfgLoad() {
   const {ok, j} = await cfgCall("/api/v1/tenant/config");
   if (!ok) { $("cfgmeta").textContent = String(j.detail || "Configuration is not available."); return; }
   $("cfgtext").value = JSON.stringify(j.config, null, 2); $("cfgid").textContent = j.id; cfgProblems([]);
-  $("cfgmeta").textContent = j.is_default ? "Built-in defaults: nothing has been saved yet." : `Version ${j.version} saved by ${j.actor || "?"}${j.comment ? " - " + j.comment : ""}`;
+  $("cfgmeta").textContent = ""; $("cfgmeta").hidden = true;
   const h = (await cfgCall("/api/v1/tenant/config/versions")).j;
   $("cfghist").querySelector("tbody").innerHTML = (Array.isArray(h) ? h : []).map(v =>
     `<tr><td>${esc(v.version)} <span class="mut">${esc(v.id)}</span></td><td>${esc(v.actor || "")}</td><td>${esc(v.comment || "")}</td><td class="mut">${esc(v.created_at)}</td>` +
@@ -1361,7 +1360,9 @@ async function loadRepos() {
   const cur = $("target").value;
   $("target").innerHTML = repos.map(r => `<option ${r.name===cur?"selected":""}>${esc(r.name)}</option>`).join("");
   REPO_BRANCHES = Object.fromEntries(repos.map(r => [r.name, r.branches || []]));
+  REPO_KINDS = Object.fromEntries(repos.map(r => [r.name, r.kind || ""]));
   fillHeadChoices();
+  refreshUploadCompare();
 }
 // how current the graph is (CONSUMER-VALUE-PLAN C.4), shown under the repositories, the graph and every chat answer
 async function loadFreshness() {
@@ -1392,12 +1393,47 @@ $("disctable").addEventListener("click", async e => {
 });
 // the Head box suggests the branches that already exist in the chosen repository (typing anything else still works)
 let REPO_BRANCHES = {};
+let REPO_KINDS = {};
+let UPLOAD_REVS = {};   // name -> [{commit, time, label}, ...] newest first
 function fillHeadChoices() {
-  const bs = REPO_BRANCHES[$("target").value] || [];
-  $("headchoices").innerHTML = bs.map(b => `<option value="${esc(b)}">`).join("");
-  $("head").placeholder = bs.length ? `e.g. ${bs.filter(b => b !== "main")[0] || bs[0]} (click to see all branches)` : "feature/my-change";
+  const name = $("target").value;
+  const bs = REPO_BRANCHES[name] || [];
+  const upload = REPO_KINDS[name] === "upload";
+  $("headlab").textContent = upload ? "Changed (newest upload)" : "Head: branch / tag / commit";
+  $("baselab").textContent = upload ? "Original (previous upload)" : "Base (default: default branch)";
+  if (upload && (UPLOAD_REVS[name] || []).length >= 2) {
+    const revs = UPLOAD_REVS[name];
+    $("headchoices").innerHTML = revs.map((r, i) =>
+      `<option value="${esc(i === 0 ? "main" : r.commit)}">${esc((i === 0 ? "Changed: " : "Original: ") + r.label + " (" + r.commit.slice(0, 8) + ")")}</option>`).join("");
+    $("head").placeholder = "main (= newest upload)";
+    $("base").placeholder = "main~1 (= previous upload)";
+  } else {
+    $("headchoices").innerHTML = bs.map(b => `<option value="${esc(b)}">`).join("");
+    $("head").placeholder = bs.length ? `e.g. ${bs.filter(b => b !== "main")[0] || bs[0]} (click to see all branches)` : "feature/my-change";
+    $("base").placeholder = "main";
+  }
 }
-$("target").addEventListener("change", fillHeadChoices);
+async function refreshUploadCompare() {
+  const name = $("target").value;
+  const hint = $("revhint");
+  if (!name || REPO_KINDS[name] !== "upload") { hint.textContent = ""; return; }
+  try {
+    if (!UPLOAD_REVS[name]) UPLOAD_REVS[name] = await api(`/api/v1/repositories/${encodeURIComponent(name)}/revisions`);
+  } catch { hint.textContent = ""; return; }
+  const revs = UPLOAD_REVS[name] || [];
+  fillHeadChoices();
+  if (revs.length < 2) {
+    hint.textContent = "Only one upload so far. Upload the changed copy of this repository to compare original → changed.";
+    return;
+  }
+  // default Head/Base to newest vs previous when empty or still on the upload pair shorthand
+  const h = $("head").value.trim(), b = $("base").value.trim();
+  if (!h || h === "main") $("head").value = "main";
+  if (!b || b === "main~1" || b === "main") $("base").value = "main~1";
+  const newer = revs[0], older = revs[1];
+  hint.textContent = `Saved compare: Changed ${newer.label} (${newer.commit.slice(0, 8)}) vs Original ${older.label} (${older.commit.slice(0, 8)}). Head=main, Base=main~1.`;
+}
+$("target").addEventListener("change", () => { fillHeadChoices(); refreshUploadCompare(); });
 // a browser's suggestion list only shows names that contain what is already typed, so a box holding "main" would hide develop:
 // on click, show every branch, and put the old text back if nothing was chosen
 ["head", "base"].forEach(id => { const el = $(id);
@@ -1485,7 +1521,11 @@ $("upfolder").onclick = async () => {
 async function useUpload(name) {
   const revs = await api(`/api/v1/repositories/${encodeURIComponent(name)}/revisions`);
   if (revs.length < 2) return alert("Upload a changed copy of " + name + " first: this is the only revision so far.");
+  UPLOAD_REVS[name] = revs;
   $("target").value = name; $("head").value = "main"; $("base").value = "main~1"; $("pr").value = "";
+  fillHeadChoices();
+  refreshUploadCompare();
+  saveLastRun({});
   $("run").scrollIntoView({behavior: "smooth", block: "center"});
 }
 
@@ -1512,12 +1552,18 @@ function saveLastRun(extra) {
 function restoreRunForm() {
   try {
     const s = JSON.parse(localStorage.getItem("tia.lastRun") || "null");
-    if (!s) return;
-    if (s.target && [...$("target").options].some(o => o.value === s.target)) { $("target").value = s.target; fillHeadChoices(); }
-    if (s.head != null) $("head").value = s.head;
-    if (s.base != null) $("base").value = s.base;
-    if (s.pr != null) $("pr").value = s.pr;
+    if (s) {
+      if (s.target && [...$("target").options].some(o => o.value === s.target)) { $("target").value = s.target; fillHeadChoices(); }
+      if (s.head != null) $("head").value = s.head;
+      if (s.base != null) $("base").value = s.base;
+      if (s.pr != null) $("pr").value = s.pr;
+    } else {
+      // no prior run in this browser: prefer an upload that already has original + changed
+      const upload = [...$("target").options].map(o => o.value).find(n => REPO_KINDS[n] === "upload");
+      if (upload) { $("target").value = upload; $("head").value = "main"; $("base").value = "main~1"; fillHeadChoices(); }
+    }
   } catch (_) {}
+  refreshUploadCompare();
 }
 async function restoreLastAnalysis() {
   let aid = null;
@@ -1806,19 +1852,15 @@ function show(rep, comment, opts) {
   const STATUS_LABEL = {
     complete: "complete",
     complete_with_gaps: "finished with gaps",
-    partial: "incomplete",
+    partial: "",
     failed: "failed",
     running: "still running",
   };
-  const WARN_COPY = {
-    complete_with_gaps: "The analysis finished, but some gaps mean you should not treat every path as fully checked. See \"What we could not fully check\" below.",
-    partial: "The analysis stopped early (a limit, old data, or a source that failed). Findings below may miss some impact. See \"What we could not fully check\" below.",
-    running: "The analysis is still running; this page shows what exists so far.",
-    failed: null,
-  };
-  $("status").textContent = STATUS_LABEL[rep.status] || rep.status;
+  $("status").textContent = STATUS_LABEL[rep.status] || (rep.status === "partial" ? "" : rep.status);
   loadFreshness();
-  $("warn").innerHTML = rep.status === "complete" ? "" : `<div class="banner">${rep.status === "failed" ? "The analysis failed: " + esc(rep.failure_reason) : esc(WARN_COPY[rep.status] || "The analysis did not finish a full check. See \"What we could not fully check\" below.")}</div>`;
+  $("warn").innerHTML = rep.status === "failed"
+    ? `<div class="banner">The analysis failed: ${esc(rep.failure_reason)}</div>`
+    : "";
   const s = rep.summary || {};
   const CHANGE_TYPE = {api_change: "API change", data_change: "data change", behaviour_change: "behaviour change", unknown: "unknown change type"};
   $("summary").textContent = rep.status === "failed" ? "" : `${rep.change.repository} ${rep.change.base_revision.slice(0,7)} → ${rep.change.proposed_revision.slice(0,7)}  ·  ${CHANGE_TYPE[rep.change.change_type] || rep.change.change_type}  ·  ${s.findings} finding(s)${s.material_findings ? `, ${s.material_findings} need attention` : ""}` + (rep.coverage && rep.coverage.outbound_call_sites ? `  ·  ${rep.coverage.outbound_call_sites_resolved}/${rep.coverage.outbound_call_sites} external calls identified` : "") + (s.message ? "  ·  " + s.message : "") + (rep.redacted && rep.redacted.note ? "  ·  " + rep.redacted.note : "");
@@ -2380,7 +2422,6 @@ function applyPermissions() {
 }
 async function boot() {
   const c = await (await fetch("/api/v1/config")).json();
-  $("cfg").textContent = c.auth === "required" ? "" : (c.allow_local_paths ? "development mode - local paths enabled, no authentication" : "no authentication configured");
   if (!c.allow_local_paths) document.querySelector('[data-tab="path"]').classList.add("hidden");
   const r = await fetch("/auth/me", {credentials: "same-origin"}); ME = await r.json();
   if (!ME.authenticated) return showSignIn(r.status === 503 ? "Sign-in is temporarily unavailable." : "");
@@ -2484,11 +2525,17 @@ async function chatOld() {
   } catch {}
 }
 const chatWhere = a => a.file ? `${a.file}${a.line ? ":" + a.line : ""}` : "";
+const chatRepo = a => {
+  const bits = [a.repo, a.service && a.service !== a.repo ? a.service : null].filter(Boolean);
+  return bits.length ? bits.join(" · ") : "";
+};
 const CHAT_CHIPS = [["Who uses it", "who uses it?"], ["Tests", "which tests cover it?"], ["Depends on", "what does it depend on?"], ["Flow", "show its flow"]];
 function chatRow(a) {
   return `<li value="${esc(String(a.rank || ""))}"><code>${esc(a.name)}</code> <span class="pill">${esc(a.type || "")}</span>` +
     (a.evidence_status ? ` <span class="pill ev-${esc(a.evidence_status)}">${esc(a.evidence_status)}</span>` : "") +
-    (a.status ? ` <span class="pill ${esc(a.status)}">${esc(a.status)}</span>` : "") + (chatWhere(a) ? ` <span class="mut">${esc(chatWhere(a))}</span>` : "") +
+    (a.status ? ` <span class="pill ${esc(a.status)}">${esc(a.status)}</span>` : "") +
+    (chatRepo(a) ? ` <span class="mut">${esc(chatRepo(a))}</span>` : "") +
+    (chatWhere(a) ? ` <span class="mut">${esc(chatWhere(a))}</span>` : "") +
     `<div class="why">${esc(a.why || "")}</div>` + (Array.isArray(a.text) && a.text.length ? `<pre>${esc(a.text.join("\n"))}</pre>` : "") +
     (a.node && !String(a.type || "").endsWith("finding") ? `<div class="chips">${CHAT_CHIPS.map(([l, q]) =>
       `<button type="button" class="sec" data-chatq="${esc(q)}" data-chatnode="${esc(a.node)}">${esc(l)}</button>`).join("")}</div>` : "") + "</li>";

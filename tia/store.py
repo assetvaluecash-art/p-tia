@@ -402,8 +402,14 @@ class Store:
                  "decided_at": r[9].isoformat() if r[9] else None} for r in rows]
 
     def discovered_count(self) -> int:
-        with self.db.tx(self.tenant_id) as c:
-            return c.execute("select count(*) from discovered_repositories where status = 'new'").fetchone()[0]
+        try:
+            with self.db.tx(self.tenant_id) as c:
+                return c.execute("select count(*) from discovered_repositories where status = 'new'").fetchone()[0]
+        except Exception as e:
+            # migration 0028 not applied yet on this database
+            if "discovered_repositories" in str(e) and ("does not exist" in str(e) or "UndefinedTable" in type(e).__name__):
+                return 0
+            raise
 
     def discovered_decide(self, provider: str, full_name: str, status: str, actor: Optional[str]) -> bool:
         with self.db.tx(self.tenant_id) as c:

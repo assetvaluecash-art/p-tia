@@ -109,9 +109,9 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 30px;color:var(--mut);font-
 
 `payments-service` &lt;commit&gt; -&gt; &lt;commit&gt; - change type: **api_change**
 
-&gt; **Warning:** the analysis ran to completion but has unknowns that limit confidence. This is not a clean impact assessment.
+&gt; **Warning:** the analysis finished, but some gaps mean you should not treat every path as fully checked.
 
-**4 finding(s), 4 material** - 4 high
+**4 finding(s), 4 need attention** - 4 high
 
 **Regression-test 7 of your 9 test case(s) (1 not affected by this change; 1 could not be mapped - review by hand).**
 
@@ -178,9 +178,9 @@ _Diagram summarises evidence edges among services in this analysis; not a full l
 **Contract changes**
 - BREAKING: Payment.disputed removed
 
-**Coverage:** 3 repo(s) analysed; 3/7 outbound calls resolved (43%).
+**Coverage:** 3 repo(s) analysed; 3/7 external calls identified (43%).
 
-**Unknowns that affect confidence**
+**What we could not fully check**
 - 4 outbound call site(s)/contract interaction(s) could not be resolved to a provider.
 - Event consumers are analysed for Kafka (code and tia-services.yaml declarations) only; consumers over other messaging (AMQP, JMS, cloud queues) are not seen.
 - Consumers outside the 3 analysed repositories cannot be seen; no external consumer inventory is connected.

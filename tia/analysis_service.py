@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from .evidence import EvidenceStore
-from . import CONFIG_VERSION, EXTRACTOR_VERSION, EXTRACTOR_VERSIONS, gitutil
+from . import CONFIG_VERSION, EXTRACTOR_VERSION, EXTRACTOR_VERSIONS, gitutil, metrics
 from .extraction import extract_commit
 from .graph import Graph
 from .graphstore import LANDSCAPE, get_or_build, graph_id, graph_inputs
@@ -570,8 +570,86 @@ def make_handlers(db, allow_local: bool = False, allowed_hosts: Optional[list] =
         return {"ran": bool(why), "why": why, **({"links": out.get("links_total"), "error": out.get("error"), "skipped": out.get("skipped")}
                                                  if why or failed else {}), **({"inbox": inbox} if inbox else {})}
 
+    def sync_token(tenant: str, repo, payload: dict) -> Optional[str]:
+        """The token a worker fetches this repository with: the GitHub App's installation token, or the provider's configured or
+        stored token; None for a public remote, a local or an uploaded repository."""
+        secrets = SecretStore(db, tenant, keywrapper) if keywrapper else None
+        if repo.provider == "github":
+            scm = with_stored_token(base_scm, secrets)
+            tokens = TokenSource(scm, db, app)
+            if tokens.uses_app:
+                try:
+                    return tokens.token_for(tenant, repo_url=repo.url, hint=payload.get("installation_id"))
+                except AppError:
+                    return None
+            return scm.github_token
+        if repo.provider == "ado":
+            return ado_cfg.token or (secrets.get_text("ado/token") if secrets else None)
+        if repo.provider in ("gitlab", "bitbucket"):
+            from . import scmhosts
+            return scmhosts.HostConfig.from_env(repo.provider).token or (secrets.get_text(f"{repo.provider}/token") if secrets else None)
+        return None
+
+    def repo_sync(job):
+        """A push to the tracked branch, a sweep that saw the branch move, or a sync asked for in the web UI: fetch and rescan one
+        repository, then let the Knowledge Fabric bridge follow (CONSUMER-VALUE-PLAN C.1)."""
+        p = job.payload or {}
+        if cancelled(job):
+            return {"skipped": "superseded by a newer push"}
+        store = Store(db, job.tenant_id, audit_key)
+        svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts)
+        try:
+            repo = svc.get(p["repo"])
+        except IngestError:
+            return {"skipped": f"repository '{p['repo']}' is no longer registered"}
+        try:
+            out = sync_repository(svc, store, repo.name, sync_token(job.tenant_id, repo, p), p.get("trigger") or "job")
+        except IngestError as e:
+            metrics.REPO_SYNCS.labels(trigger=p.get("trigger") or "job", outcome="failed").inc()
+            if _transient(str(e)):
+                raise
+            raise PermanentError(str(e))
+        if out["graph_moved"]:
+            s = kf_settings(store)
+            if s["enabled"] and s["auto_relink"]:
+                kf_enqueue(queue, store.tenant_id, "kf_bridge", f"repository {repo.name} moved")
+        sweep_next(queue, store)                                   # keeps the scheduled sweep chain alive
+        return out
+
+    def repo_sweep(job):
+        """The scheduled sweep (configuration scan.schedule_minutes): ask each remote repository where its tracked branch is (git ls-remote,
+        nothing fetched) and queue a sync only for those that moved. Schedules the next sweep whatever happens (C.2)."""
+        store = Store(db, job.tenant_id, audit_key)
+        svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts)
+        moved, checked, failed = [], 0, []
+        try:
+            for repo in svc.list():
+                if repo.kind != "remote":
+                    continue
+                checked += 1
+                try:
+                    head = svc.remote_head(repo.name, sync_token(job.tenant_id, repo, {}))
+                except (IngestError, gitutil.GitError) as e:
+                    failed.append({"repo": repo.name, "error": str(e)[:200]})
+                    continue
+                if head:
+                    svc.note_remote(repo.name, head)
+                if head and head != repo.analysed_commit:
+                    sync_enqueue(queue, job.tenant_id, repo.name, "sweep", commit=head)
+                    moved.append(repo.name)
+        finally:
+            sweep_next(queue, store)
+        return {"checked": checked, "moved": moved, "failed": failed}
+
+    def graph_rescan(job):
+        """POST /api/v1/graph/rescan?async=true: the full rescan of every repository, as a job."""
+        store = Store(db, job.tenant_id, audit_key)
+        svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts)
+        out = rescan_landscape(svc, store)
+        return {"graph_id": out.get("graph_id"), "graph_drift": out.get("graph_drift"), "repositories": len(out.get("repositories") or [])}
+
     return {"impact_analysis": impact_analysis, "github_pull_request": github_pull_request, "ado_pull_request": ado_pull_request,
-            "kf_bridge": kf_bridge, "kf_poll": kf_poll,
+            "kf_bridge": kf_bridge, "kf_poll": kf_poll, "repo_sync": repo_sync, "repo_sweep": repo_sweep, "graph_rescan": graph_rescan,
             "scm_pull_request": scm_pull_request}
 
 
@@ -1403,6 +1481,69 @@ def kf_watchdog(db, queue, audit_key: Optional[bytes] = None) -> int:
         except Exception:                                          # noqa: BLE001 - one tenant's problem never stops the others
             continue
     return made
+
+
+# ---- a graph that stays current (docs/plans/CONSUMER-VALUE-PLAN.md part C) ----------------------------------------------------------
+SYNC_KINDS = ("repo_sync", "repo_sweep")
+PUSH_DELAY_S = 60                                   # a burst of pushes to one repository is one sync: the newest queued job wins
+
+
+def sync_enqueue(queue, tenant: str, repo: str, trigger: str, commit: Optional[str] = None, extra: Optional[dict] = None,
+                 delay_s: Optional[float] = None) -> dict:
+    """Queue a sync + rescan of one repository. Jobs of one repository share a group, so a newer one supersedes a queued older one."""
+    stamp = commit or datetime.now(timezone.utc).isoformat(timespec="microseconds")
+    key = hashlib.sha256(f"repo_sync:{tenant}:{repo}:{trigger}:{stamp}".encode()).hexdigest()
+    return queue.enqueue(tenant, "repo_sync", {"repo": repo, "trigger": trigger, **({"commit": commit} if commit else {}), **(extra or {})},
+                         key, group_key=f"repo_sync:{tenant}:{repo}", delay_s=PUSH_DELAY_S if delay_s is None and trigger == "push" else (delay_s or 0))
+
+
+def sweep_next(queue, store: Store) -> Optional[dict]:
+    """Schedule the organisation's next sweep (configuration scan.schedule_minutes; one job per period bucket, so several workers keep one
+    chain). None when the schedule is off or there is nothing to sweep."""
+    minutes = store.effective_config().scan_schedule_minutes
+    if not minutes or not any(r.kind == "remote" for r in store.list_repos()):
+        return None
+    period = minutes * 60
+    bucket = int(datetime.now(timezone.utc).timestamp() // period) + 1
+    key = hashlib.sha256(f"repo_sweep:{store.tenant_id}:{bucket}:{minutes}".encode()).hexdigest()
+    # no group: a sweep started by hand must not supersede the scheduled one (the key already makes it one job per period)
+    return queue.enqueue(store.tenant_id, "repo_sweep", {"bucket": bucket}, key,
+                         delay_s=max(1.0, bucket * period - datetime.now(timezone.utc).timestamp()))
+
+
+def scan_watchdog(db, queue, audit_key: Optional[bytes] = None) -> int:
+    """Start (or re-create) the sweep chain of every active organisation that has a remote repository (sweep_next checks that under the
+    organisation's own row-level security). Run by the worker every 10 minutes with the Knowledge Fabric watchdog, so registering a
+    repository queues nothing by itself. -> chains created."""
+    with db.pool.connection() as conn:
+        tenants = [str(r[0]) for r in conn.execute("select * from tia_active_tenants()")]
+        busy = {str(r[0]) for r in conn.execute(
+            "select distinct tenant_id from jobs where kind = 'repo_sweep' and status in ('queued', 'running')")}
+    made = 0
+    for tid in tenants:
+        if tid in busy:
+            continue
+        try:
+            if sweep_next(queue, Store(db, tid, audit_key)):
+                made += 1
+        except Exception:                                          # noqa: BLE001 - one tenant's problem never stops the others
+            continue
+    return made
+
+
+def sync_repository(svc: RepoService, store: Store, name: str, token: Optional[str], trigger: str) -> dict:
+    """Fetch the tracked branch and bring the landscape graph up to date (what POST /repositories/{name}/sync does, as a job)."""
+    before = svc.get(name).analysed_commit
+    try:
+        svc.sync(name, token)
+    except IngestError as e:
+        refresh_landscape(svc, store)                              # records the failed scan: relationships touching it become stale
+        raise
+    out = refresh_landscape(svc, store)
+    after = svc.get(name)
+    metrics.REPO_SYNCS.labels(trigger=trigger, outcome="moved" if after.analysed_commit != before else "unchanged").inc()
+    return {"repo": name, "commit": after.analysed_commit, "moved": after.analysed_commit != before, "graph_id": out.get("graph_id"),
+            "graph_moved": out.get("moved")}
 
 
 # ---- the Knowledge Fabric section of the web UI (docs/plans/KF-UI-PLAN.md section 7) ------------------------------------------------

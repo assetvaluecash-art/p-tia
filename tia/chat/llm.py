@@ -47,6 +47,31 @@ WORD_SYSTEM = (
     "Use only the facts in the user message. Do not invent callers, tests, files, or relationships. "
     "Do not mention scores or ranking weights. Keep it under 40 words."
 )
+PLAN_SYSTEM = (
+    "You plan how to answer a question about a software code graph with the tools given. TIA runs the tools and supplies every fact; "
+    "you never answer the question yourself. Call 1 to 3 tools, the last one answering the question. Use component names from the code "
+    "snapshot when they fit. Use `filters` for 'without tests' (untested), 'in another service' (other_service), or a severity. "
+    "If a question names no component and none fits, call no tool."
+)
+_FILTERS = {"type": "array", "items": {"type": "string", "enum": ["untested", "other_service", "critical", "high", "breaking"]}}
+PLAN_TOOLS = [
+    {"type": "function", "function": {"name": "graph_query", "description": "Who uses a component (consumers), what it depends on "
+     "(dependencies), which tests exercise it (tests), or what a test covers (covers).", "parameters": {"type": "object", "properties": {
+         "question": {"type": "string", "enum": ["consumers", "dependencies", "tests", "covers"]}, "component": {"type": "string"},
+         "filters": _FILTERS}, "required": ["question", "component"]}}},
+    {"type": "function", "function": {"name": "flow", "description": "The call flow of one entry point (an endpoint as 'METHOD /path').",
+     "parameters": {"type": "object", "properties": {"entry_point": {"type": "string"}}, "required": ["entry_point"]}}},
+    {"type": "function", "function": {"name": "coverage", "description": "Technical test coverage of an entry point, or of all of them.",
+     "parameters": {"type": "object", "properties": {"component": {"type": "string"}}}}},
+    {"type": "function", "function": {"name": "shared_components", "description": "The components most entry points depend on.",
+     "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {"name": "change", "description": "A change named exactly (pull request 'PR 12', a commit hash, an "
+     "issue key): its findings, the tests to rerun, its entry points, its business impact or what could not be checked.",
+     "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}, "aspect": {"type": "string", "enum": [
+         "findings", "tests", "entry_points", "business", "unknowns"]}, "filters": _FILTERS}, "required": ["identifier"]}}},
+]
+PLAN_TOOL_NAMES = tuple(t["function"]["name"] for t in PLAN_TOOLS)
+MAX_PLAN_STEPS = 3
 ALIAS_SYSTEM = (
     "A code-graph name lookup failed for a free-text question. "
     "A code snapshot from that graph is included: prefer exact labels from it. "
@@ -97,7 +122,14 @@ class LlmClient:
         self._private_ok = bool(cfg.get("private_ok"))
 
     def chat(self, messages: list, *, temperature: float = 0.0, max_tokens: int = 200) -> str:
-        body = json.dumps({"model": self.model, "messages": messages, "temperature": temperature, "max_tokens": max_tokens}).encode()
+        return (self.message(messages, temperature=temperature, max_tokens=max_tokens).get("content") or "").strip()
+
+    def message(self, messages: list, *, tools: Optional[list] = None, temperature: float = 0.0, max_tokens: int = 200) -> dict:
+        """The reply message (content and, with tools, tool_calls)."""
+        payload = {"model": self.model, "messages": messages, "temperature": temperature, "max_tokens": max_tokens}
+        if tools:
+            payload.update(tools=tools, tool_choice="auto")
+        body = json.dumps(payload).encode()
         headers = {"Content-Type": "application/json", "User-Agent": "tia"}
         if self._key:
             headers["Authorization"] = f"Bearer {self._key}"
@@ -112,7 +144,10 @@ class LlmClient:
             raise LlmError(f"the gateway answered HTTP {status}")
         try:
             data = json.loads(raw)
-            return (data["choices"][0]["message"]["content"] or "").strip()
+            msg = data["choices"][0]["message"]
+            if not isinstance(msg, dict):
+                raise TypeError("message")
+            return msg
         except (ValueError, KeyError, IndexError, TypeError) as e:
             raise LlmError("the gateway answer was not a chat completion", "unusable") from e
 
@@ -157,14 +192,17 @@ class QuestionReader:
         self.calls: list = []
         self._down = False
 
-    def _ask(self, purpose: str, system: str, user: str, max_tokens: int) -> Optional[str]:
+    def _ask(self, purpose: str, system: str, user: str, max_tokens: int, tools: Optional[list] = None):
+        """The reply text (the whole message when `tools` are given), or None."""
         sent = len(system) + len(user)
         if self._down:
             self.calls.append({"purpose": purpose, "outcome": "skipped", "chars_sent": 0})
             metrics.CHAT_LLM_CALLS.labels(purpose=purpose, outcome="skipped").inc()
             return None
         try:
-            text = self.client.chat([{"role": "system", "content": system}, {"role": "user", "content": user}], max_tokens=max_tokens)
+            messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+            text = (self.client.message(messages, tools=tools, max_tokens=max_tokens) if tools else
+                    self.client.chat(messages, max_tokens=max_tokens))
         except LlmError as e:
             self._down = True
             self.calls.append({"purpose": purpose, "outcome": e.outcome, "chars_sent": sent if e.outcome != "refused" else 0,
@@ -175,8 +213,45 @@ class QuestionReader:
         metrics.CHAT_LLM_CALLS.labels(purpose=purpose, outcome="ok").inc()
         return text
 
-    def _unusable(self) -> None:
+    def _unusable(self, reason: str = "not_json") -> None:
+        """The reply could not be used. `reason` (not_json, missing_fields, empty, ungrounded, bad_plan) tells an operator what to fix in
+        the gateway or the model; the model's text itself is never kept."""
         self.calls[-1]["outcome"] = "unusable"
+        self.calls[-1]["reason"] = reason
+        metrics.CHAT_LLM_CALLS.labels(purpose=self.calls[-1]["purpose"], outcome=f"unusable_{reason}").inc()
+
+    def plan(self, question: str, history: Optional[list] = None, index=None) -> Optional[list]:
+        """A plan for a question the rules could not read: [{"tool", "args"}] using PLAN_TOOLS (A.9), from tool calls or, for a gateway that
+        returns JSON instead, {"steps": [...]}. The conversation's last turns (questions and one-line summaries) travel as history."""
+        hist = "".join(f"Earlier question: {h.get('question')}\nTIA answered: {str(h.get('summary') or '')[:200]}\n" for h in (history or [])[-6:])
+        msg = self._ask("plan", PLAN_SYSTEM, hist + _user_with_snapshot(question, index), 300, tools=PLAN_TOOLS)
+        if msg is None:
+            return None
+        steps = []
+        for tc in (msg.get("tool_calls") or []) if isinstance(msg, dict) else []:
+            fn = (tc or {}).get("function") or {}
+            try:
+                args = json.loads(fn.get("arguments") or "{}")
+            except ValueError:
+                args = None
+            steps.append({"tool": fn.get("name"), "args": args})
+        if not steps and isinstance(msg, dict):
+            obj = _json_object(msg.get("content") or "")
+            steps = (obj or {}).get("steps") if isinstance((obj or {}).get("steps"), list) else []
+            if obj is None and (msg.get("content") or "").strip():
+                self._unusable("not_json")
+                return None
+        if not steps:
+            self._unusable("empty")
+            return None
+        good = []
+        for st in steps[:MAX_PLAN_STEPS]:
+            tool, args = (st or {}).get("tool"), (st or {}).get("args")
+            if tool not in PLAN_TOOL_NAMES or not isinstance(args, dict) or any(not isinstance(v, (str, list)) for v in args.values()):
+                self._unusable("bad_plan")
+                return None
+            good.append({"tool": tool, "args": {k: (v[:200] if isinstance(v, str) else [str(x)[:40] for x in v[:5]]) for k, v in args.items()}})
+        return good
 
     def read(self, question: str, index=None) -> Optional[dict]:
         raw = self._ask("read", READ_SYSTEM, _user_with_snapshot(question, index), 220)
@@ -186,7 +261,7 @@ class QuestionReader:
         intent = (obj or {}).get("intent")
         mentions, aliases = _str_list((obj or {}).get("mentions")), _str_list((obj or {}).get("aliases"))
         if not obj or intent not in INTENTS or mentions is None or aliases is None:
-            self._unusable()
+            self._unusable("not_json" if not obj else "missing_fields")
             return None
         return {"intent": intent, "mentions": mentions, "aliases": aliases}
 
@@ -204,7 +279,14 @@ class QuestionReader:
             return None
         text = " ".join(text.split())
         if not text or len(text) > 280:
-            self._unusable()
+            self._unusable("empty" if not text else "missing_fields")
+            return None
+        # grounding: every name the model writes like code must be one TIA returned in this answer (A.9)
+        known = {str(x).lower() for a in (answer.get("answers") or []) for x in (a.get("name"), a.get("component"))}
+        known |= {str(r.get("name")).lower() for r in answer.get("resolved") or []}
+        named = {t.lower().strip(".,;:()") for t in text.split() if re.search(r"[_/]|[a-z][A-Z]|\(\)", t)}
+        if any(n and not any(n in k or k in n for k in known if k) for n in named):
+            self._unusable("ungrounded")
             return None
         return text
 
@@ -215,7 +297,7 @@ class QuestionReader:
         obj = _json_object(raw)
         got = _str_list((obj or {}).get("aliases")) if obj else None
         if not got:
-            self._unusable()
+            self._unusable("not_json" if not obj else "missing_fields")
             return []
         return got
 
@@ -278,4 +360,7 @@ class _Refused:
         self.err = err
 
     def chat(self, *a, **k):
+        raise self.err
+
+    def message(self, *a, **k):
         raise self.err

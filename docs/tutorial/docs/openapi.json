@@ -304,6 +304,19 @@
        }
       ]
      },
+     "conversation_id": {
+      "anyOf": [
+       {
+        "pattern": "^[0-9a-f-]{36}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "continue this conversation (from a previous answer); absent: a new conversation starts",
+      "title": "Conversation Id"
+     },
      "intent": {
       "anyOf": [
        {
@@ -316,6 +329,20 @@
       ],
       "description": "overrides the phrase rules: consumers, dependencies, tests, covers, flow, coverage or hotspots",
       "title": "Intent"
+     },
+     "page_size": {
+      "anyOf": [
+       {
+        "maximum": 100.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "rows in the first page (default 10); the rest are paged or exported",
+      "title": "Page Size"
      },
      "question": {
       "maxLength": 1000,
@@ -347,6 +374,7 @@
         "type": "null"
        }
       ],
+      "description": "the page size (an older name for page_size)",
       "title": "Top N"
      }
     },
@@ -354,6 +382,58 @@
      "question"
     ],
     "title": "ChatIn",
+    "type": "object"
+   },
+   "ChatPageIn": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "default": 10,
+      "maximum": 500.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "offset": {
+      "default": 0,
+      "maximum": 100000.0,
+      "minimum": 0.0,
+      "title": "Offset",
+      "type": "integer"
+     }
+    },
+    "title": "ChatPageIn",
+    "type": "object"
+   },
+   "ChatVocabularyIn": {
+    "additionalProperties": false,
+    "properties": {
+     "means": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the word the code uses (null removes the entry)",
+      "title": "Means"
+     },
+     "word": {
+      "description": "the word people use in questions",
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "Word",
+      "type": "string"
+     }
+    },
+    "required": [
+     "word",
+     "means"
+    ],
+    "title": "ChatVocabularyIn",
     "type": "object"
    },
    "ChunkItem": {
@@ -588,6 +668,51 @@
      "provider"
     ],
     "title": "DiscoverIn",
+    "type": "object"
+   },
+   "DiscoveredDecisionIn": {
+    "additionalProperties": false,
+    "description": "A repository listed under \"seen but not registered\" (GET /api/v1/repositories/discovered).",
+    "properties": {
+     "action": {
+      "enum": [
+       "register",
+       "ignore"
+      ],
+      "title": "Action",
+      "type": "string"
+     },
+     "full_name": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Full Name",
+      "type": "string"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the name to register it under (default: from its URL)",
+      "title": "Name"
+     },
+     "provider": {
+      "maxLength": 20,
+      "title": "Provider",
+      "type": "string"
+     }
+    },
+    "required": [
+     "provider",
+     "full_name",
+     "action"
+    ],
+    "title": "DiscoveredDecisionIn",
     "type": "object"
    },
    "EntityRef": {
@@ -2947,7 +3072,7 @@
   },
   "/api/v1/chat": {
    "post": {
-    "description": "A question in plain words about the code the caller may read: who uses a component, what it depends on, which tests exercise it,\nwhat one test covers, the flow of an entry point, technical coverage, the most shared components, or a change named exactly (pull\nrequest, commit, issue key). The answer says how the question was read, which components it could also have meant and what TIA could\nnot see. Deterministic unless the organisation switched on the operator's language model (`llm` says what was sent).",
+    "description": "A question in plain words about the code the caller may read: who uses a component, what it depends on, which tests exercise it,\nwhat one test covers, the flow of an entry point, technical coverage, the most shared components, or a change named exactly (pull\nrequest, commit, issue key). The answer says how the question was read, which components it could also have meant, what TIA\ncould not see, and how current the graph is (`freshness`). Every answer belongs to a conversation (`conversation_id`): send it\nback and \"show me the rest\", \"the second one\", \"same for X\" or, after a change, \"which tests should I rerun?\" are understood.\nDeterministic unless the organisation switched on the operator's language model (`llm` says what was sent).",
     "operationId": "chat_api_v1_chat_post",
     "parameters": [
      {
@@ -3001,9 +3126,257 @@
     "x-tia-permission": "read"
    }
   },
+  "/api/v1/chat/conversations": {
+   "get": {
+    "description": "The caller's own conversations, newest first (kept `retention.chat_days`, default 30 days, after the last question).",
+    "operationId": "chat_conversations_api_v1_chat_conversations_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Chat Conversations",
+    "x-tia-permission": "read"
+   }
+  },
+  "/api/v1/chat/conversations/{cid}": {
+   "delete": {
+    "description": "Forget one of the caller's conversations now (questions and answers).",
+    "operationId": "chat_conversation_delete_api_v1_chat_conversations__cid__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "cid",
+      "required": true,
+      "schema": {
+       "title": "Cid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Chat Conversation Delete",
+    "x-tia-permission": "read"
+   },
+   "get": {
+    "description": "One of the caller's conversations: every question and its answer (first page), oldest first.",
+    "operationId": "chat_conversation_view_api_v1_chat_conversations__cid__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "cid",
+      "required": true,
+      "schema": {
+       "title": "Cid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-tia-readable-repos",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Tia-Readable-Repos"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Chat Conversation View",
+    "x-tia-permission": "read"
+   }
+  },
+  "/api/v1/chat/conversations/{cid}/turns/{seq}/page": {
+   "post": {
+    "description": "Rows `offset`..`offset+limit` of one answer (the *Show more* button): read from the stored answer, re-filtered through the reader's\ncurrent access; nothing is asked of the graph again.",
+    "operationId": "chat_turn_page_api_v1_chat_conversations__cid__turns__seq__page_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "cid",
+      "required": true,
+      "schema": {
+       "title": "Cid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "seq",
+      "required": true,
+      "schema": {
+       "title": "Seq",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-tia-readable-repos",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Tia-Readable-Repos"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChatPageIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Chat Turn Page",
+    "x-tia-permission": "read"
+   }
+  },
+  "/api/v1/chat/conversations/{cid}/turns/{seq}/rows.csv": {
+   "get": {
+    "description": "Every row of one answer as CSV (rank, name, type, repository, file, line, why, evidence), for a spreadsheet or a test plan.",
+    "operationId": "chat_turn_csv_api_v1_chat_conversations__cid__turns__seq__rows_csv_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "cid",
+      "required": true,
+      "schema": {
+       "title": "Cid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "seq",
+      "required": true,
+      "schema": {
+       "title": "Seq",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-tia-readable-repos",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Tia-Readable-Repos"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Chat Turn Csv",
+    "x-tia-permission": "read"
+   }
+  },
   "/api/v1/chat/status": {
    "get": {
-    "description": "Whether Ask TIA may use a language model here (available: the operator configured one; enabled: this organisation switched it\non; active: both), the question types, and the graph version answers come from.",
+    "description": "Ask TIA question types and graph version. `llm` reports gateway availability for operators; the product UI does not surface it.",
     "operationId": "chat_status_api_v1_chat_status_get",
     "responses": {
      "200": {
@@ -3017,6 +3390,80 @@
     },
     "summary": "Chat Status",
     "x-tia-permission": "read"
+   }
+  },
+  "/api/v1/chat/unread-words": {
+   "get": {
+    "description": "Words of questions that matched nothing in the code, the most asked first (only the words and how often, never a question):\nadd the organisation's own word with POST /api/v1/chat/vocabulary so the next question is understood (CONSUMER-VALUE-PLAN A.8).",
+    "operationId": "chat_unread_words_api_v1_chat_unread_words_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Chat Unread Words",
+    "x-tia-permission": "config_write"
+   }
+  },
+  "/api/v1/chat/vocabulary": {
+   "post": {
+    "description": "Teach Ask TIA one of the organisation's words: `word` (as people ask) means `means` (as the code says it), e.g. terminate -> cancel.\nA new configuration version (chat.vocabulary), audited; `means: null` removes the word.",
+    "operationId": "chat_vocabulary_add_api_v1_chat_vocabulary_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-tia-actor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Tia-Actor"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChatVocabularyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Chat Vocabulary Add",
+    "x-tia-permission": "config_write"
    }
   },
   "/api/v1/config": {
@@ -3774,6 +4221,52 @@
     "x-tia-permission": "evidence_write"
    }
   },
+  "/api/v1/freshness": {
+   "get": {
+    "description": "How current and complete the graph is: per readable repository its tracked branch, scanned commit, scan age, whether the remote\nhas moved on (behind), failed or missing scans, and how many repositories send events to TIA without being registered; `line` is\nthe one sentence the web UI shows under answers.",
+    "operationId": "freshness_view_api_v1_freshness_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-tia-readable-repos",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Tia-Readable-Repos"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Freshness View",
+    "x-tia-permission": "read"
+   }
+  },
   "/api/v1/graph": {
    "get": {
     "operationId": "graph_api_v1_graph_get",
@@ -4301,8 +4794,20 @@
   },
   "/api/v1/graph/rescan": {
    "post": {
-    "description": "Full rescan of every repository (ignores caches), with drift detection against the incremental result.",
+    "description": "Full rescan of every repository (ignores caches), with drift detection against the incremental result. async=true queues it as a\njob (follow GET /api/v1/jobs/{id}); a large landscape should always use it.",
     "operationId": "graph_rescan_api_v1_graph_rescan_post",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "async",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Async",
+       "type": "boolean"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "content": {
@@ -4311,6 +4816,16 @@
        }
       },
       "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
      }
     },
     "summary": "Graph Rescan",
@@ -7179,6 +7694,108 @@
     "x-tia-permission": "repo_write"
    }
   },
+  "/api/v1/repositories/discovered": {
+   "get": {
+    "description": "Repositories whose webhooks reached TIA although they are not registered (newest first). Registering one makes its pushes and\npull requests analysed.",
+    "operationId": "discovered_view_api_v1_repositories_discovered_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "default": "new",
+       "enum": [
+        "new",
+        "ignored",
+        "registered",
+        "all"
+       ],
+       "title": "Status",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Discovered View",
+    "x-tia-permission": "repo_write"
+   }
+  },
+  "/api/v1/repositories/discovered/decision": {
+   "post": {
+    "description": "register: registers the repository from its clone URL (as POST /api/v1/repositories) and closes the entry; ignore: hides it (a\nnew event does not bring it back; `status=ignored` lists it).",
+    "operationId": "discovered_decide_api_v1_repositories_discovered_decision_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-tia-actor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Tia-Actor"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DiscoveredDecisionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Discovered Decide",
+    "x-tia-permission": "repo_write"
+   }
+  },
   "/api/v1/repositories/{name}": {
    "delete": {
     "operationId": "delete_api_v1_repositories__name__delete",
@@ -7332,6 +7949,7 @@
   },
   "/api/v1/repositories/{name}/sync": {
    "post": {
+    "description": "Fetch the tracked branch and rescan. async=true queues it as a job (the answer is the job; follow GET /api/v1/jobs/{id}).",
     "operationId": "sync_api_v1_repositories__name__sync_post",
     "parameters": [
      {
@@ -7341,6 +7959,16 @@
       "schema": {
        "title": "Name",
        "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "async",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Async",
+       "type": "boolean"
       }
      }
     ],
@@ -8104,7 +8732,7 @@
   },
   "/api/v1/webhooks/github": {
    "post": {
-    "description": "GitHub pull_request events. Returns quickly: verification and matching happen here, the work is queued.",
+    "description": "GitHub pull_request and push events. Returns quickly: verification and matching happen here, the work is queued. A push to a\nregistered repository's tracked branch rescans it (subscribe the App or webhook to `push`).",
     "operationId": "github_webhook_api_v1_webhooks_github_post",
     "parameters": [
      {

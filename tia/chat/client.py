@@ -26,10 +26,13 @@ class Client:
 
     def __init__(self, fingerprint: str, *, graph_head: Callable[[], Optional[str]], graph_view: Callable[..., dict],
                  graph_query: Callable[..., dict], flows: Callable[..., dict], coverage: Callable[..., dict],
-                 shared_components: Callable[..., dict], resolve: Callable[[list], dict], query_tia: Callable[[dict], dict]):
+                 shared_components: Callable[..., dict], resolve: Callable[[list], dict], query_tia: Callable[[dict], dict],
+                 report: Optional[Callable[[str], dict]] = None, removed: Optional[Callable[[list], list]] = None):
         self.fingerprint = fingerprint
         self._head, self._view, self._query, self._flows = graph_head, graph_view, graph_query, flows
         self._coverage, self._shared, self._resolve, self._report = coverage, shared_components, resolve, query_tia
+        self._analysis = report
+        self._removed = removed
 
     # ---- the graph -------------------------------------------------------------------------------------------------------------
     def graph_head(self) -> Optional[str]:
@@ -55,6 +58,17 @@ class Client:
     def resolve(self, anchors: list) -> dict:
         """Exact lookup of identifiers found in a question (issue key, pull request, commit) to the analyses that name them."""
         return self._resolve(anchors)
+
+    def report(self, analysis_id: str) -> dict:
+        """A finished Change Impact Report as the caller may see it (GET /api/v1/impact-analyses/{id}: redacted to readable repositories)."""
+        if self._analysis is None:
+            raise TiaError(501, "this client cannot read reports")
+        return self._analysis(analysis_id)
+
+    def removed(self, names: list) -> list:
+        """Components with these names in the PREVIOUS graph version that the current one no longer has (A.6), with their callers then
+        and the revision that no longer has them. Empty when the client cannot look back."""
+        return self._removed(names) if self._removed is not None else []
 
     def query_tia(self, request: dict) -> dict:
         """A finished Change Impact Report, named by analysis id. TIA does not read the question text."""

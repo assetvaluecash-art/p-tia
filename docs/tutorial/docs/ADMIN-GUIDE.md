@@ -225,6 +225,10 @@ any version can be restored (as a new version), and reports record which configu
 * `policies` holds the release policy (section 16) and `itsm` the change-management integration (section 17).
 * `chat.llm` (`true` | `false`, default `false`) lets Ask TIA use the language-model gateway the operator configured (section 18f). Without an
   operator gateway it changes nothing; when it is `false` the setting is left out of the saved configuration, so it never changes an identity.
+* `chat.vocabulary` (word -> word of the code, at most 500) teaches Ask TIA the organisation's own words: `{"terminate": "cancel"}`. It is
+  usually filled from the list of words people asked that matched nothing (section 18f).
+* `scan.schedule_minutes` (default 1440, minimum 15, `null` = off): how often every remote repository is checked for new commits on its
+  tracked branch (section 18g). Like `chat`, it is saved only when it differs from the default.
 
 From the command line: `python -m tia.tenants config-show acme-bank` and `python -m tia.tenants config-set acme-bank --file config.json --comment "why" --actor terraform`.
 
@@ -406,12 +410,48 @@ when **both** of these are set:
    `TIA_CHAT_LLM_ALLOW_PRIVATE=true` allows plain http to a private address inside your network. There is no default gateway;
 2. the organisation switches it on in its configuration: `"chat": {"llm": true}` (`config_write`, versioned like every setting).
 
-`GET /api/v1/chat/status` shows `available` (1), `enabled` (2) and `active` (both). What is sent: the question and a catalogue of up to 100
-names, types, files and line numbers from the asking person's own readable index; never source code or evidence. The calls go through the
-same outbound guard as other connectors (no redirects, a size cap, a 20-second deadline) and are refused under air gap unless the gateway
-host is in `TIA_AIRGAP_ALLOWED_HOSTS`. A failure falls back to the rules. Each question that used the model writes the audit event
-`chat_llm_used` (model, gateway host, purposes, outcomes and characters sent; the question only as its SHA-256 and length). Metrics:
-`tia_chat_questions_total`, `tia_chat_llm_calls_total`.
+`GET /api/v1/chat/status` shows `available` (1), `enabled` (2) and `active` (both). Rules come first: the model is asked only when no phrase
+rule read the question. It may then (a) read the question, (b) suggest names, (c) propose a **plan** with TIA's tools (`graph_query`,
+`flow`, `coverage`, `shared_components`, `change`, with filters), which TIA runs with its own permission checks, and (d) word the summary.
+Every row of an answer comes from TIA; a worded summary that names something TIA did not return is dropped ("ungrounded"). The gateway
+needs OpenAI-compatible tool calling for (c); without it the plan step reports `unusable` and the rules answer. What is sent: the question,
+the conversation's last six questions with TIA's one-line answers, and a catalogue of up to 100 names, types, files and line numbers from the
+asking person's own readable index; never source code or evidence. Run a model inside your own network (for example behind
+`TIA_CHAT_LLM_ALLOW_PRIVATE=true`) if nothing may leave it. The calls go through the same outbound guard as other connectors (no redirects, a
+size cap, a 20-second deadline) and are refused under air gap unless the gateway host is in `TIA_AIRGAP_ALLOWED_HOSTS`. A failure falls back
+to the rules. Each question that used the model writes the audit event `chat_llm_used` (model, gateway host, purposes, outcomes and
+characters sent; the question only as its SHA-256 and length). An unusable reply records why (`not_json`, `missing_fields`, `empty`,
+`bad_plan`, `ungrounded`), never the reply itself. Metrics: `tia_chat_questions_total`, `tia_chat_llm_calls_total`.
+
+**Conversations.** Each answer belongs to a conversation of the person who asked (`GET /api/v1/chat/conversations`, one with
+`GET /api/v1/chat/conversations/{cid}`, `DELETE` to forget it now). Its rows are kept so that *show me the rest*, *the second one* and the
+CSV export (`GET /api/v1/chat/conversations/{cid}/turns/{seq}/rows.csv`) never query the graph again; every page is filtered again through
+the reader's current access. Conversations are deleted `retention.chat_days` after their last question (default 30, even when retention is
+not configured; the API also removes them as it reads).
+
+**Vocabulary without a model.** `GET /api/v1/chat/unread-words` (`config_write`) lists the words of questions that matched nothing in the
+code, the most asked first (words and counts only, never a question). `POST /api/v1/chat/vocabulary` with `{"word": "payout", "means":
+"payments"}` adds the organisation's word (a new configuration version, `chat.vocabulary`); `"means": null` removes it.
+
+## 18g. Keeping the graph current
+
+Every answer is only as current as the graph. TIA keeps it current in three ways:
+
+1. **Push events.** Subscribe the GitHub App (or repository webhook) to `push` as well as `pull_request`; GitLab `Push events`; Bitbucket
+   `repo:push` (Cloud) or `repo:refs_changed` (Data Center); Azure DevOps `Code pushed` (`git.push`). The same receivers and secrets as for
+   pull requests are used. A push to a registered repository's tracked branch (its default branch, or the branch chosen at registration)
+   queues a `repo_sync` job 60 seconds later; a burst of pushes is one sync (the newest wins). Other branches and tags are ignored.
+2. **A scheduled sweep.** Every `scan.schedule_minutes` (default daily) the worker asks each remote repository where its tracked branch is
+   (`git ls-remote`, nothing is fetched) and syncs only those that moved. The worker re-creates the schedule within 10 minutes if it is ever
+   lost.
+3. **By hand.** `POST /api/v1/repositories/{name}/sync?async=true` and `POST /api/v1/graph/rescan?async=true` queue the work and answer with
+   the job (follow `GET /api/v1/jobs/{job_id}`); without `async` they run in the request as before.
+
+`GET /api/v1/freshness` (`read`) says per readable repository which commit the graph holds, how old that scan is, whether the branch moved on
+since (a push or the sweep saw a newer commit), and which scans failed; Ask TIA, the graph view and the web report show its one-line summary.
+Repositories that send events without being registered are listed by `GET /api/v1/repositories/discovered` and registered or ignored with
+`POST /api/v1/repositories/discovered/decision` (`repo_write`); nothing is registered automatically. Metrics: `tia_repo_sync_total`,
+`tia_graph_age_seconds`, `tia_discovered_repositories`.
 
 ## 18e. Knowledge Fabric bridge
 
@@ -517,14 +557,15 @@ change volume, breaking share, unresolved-dependency share, missing-verification
 Retention is a tenant setting (section 7), applied by a job the operator schedules (daily is enough) with the admin DSN:
 
 ```json
-{"retention": {"graph_days": 90, "analysis_days": 730, "runtime_days": 180, "incident_days": 1095, "audit_days": 2555}}
+{"retention": {"graph_days": 90, "analysis_days": 730, "runtime_days": 180, "incident_days": 1095, "audit_days": 2555, "chat_days": 30}}
 ```
 
 ```
 python -m tia.retention enforce                    # every active tenant; --tenant acme-bank for one
 ```
 
-A missing or `null` value keeps data forever (the default). Minimums: 30 days for analyses and incidents, 365 for audit. Removing audit entries keeps an
+A missing or `null` value keeps data forever (the default), except Ask TIA conversations, which are kept 30 days unless `chat_days` says
+otherwise. Minimums: 30 days for analyses and incidents, 365 for audit, 1 for conversations. Removing audit entries keeps an
 **anchor** (the last removed entry's sequence number and hash), so `GET /api/v1/audit/verify` still verifies the remaining chain and reports the anchor;
 the purge itself is the first entry written after it. `GET /api/v1/audit/report?start=...&end=...` summarises a period by event and by actor.
 

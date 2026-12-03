@@ -315,6 +315,102 @@ class Store:
             rows = c.execute("select data from repositories order by name").fetchall()
         return [Repo(**r[0]) for r in rows]
 
+    # ---- Ask TIA conversations (CONSUMER-VALUE-PLAN A.2): every query filters on the principal who started it -------------------------
+    def chat_prune(self, days: int) -> int:
+        with self.db.tx(self.tenant_id) as c:
+            return c.execute("delete from chat_conversations where updated_at < now() - make_interval(days => %s)", (int(days),)).rowcount
+
+    def chat_new(self, cid: str, principal: str, title: str) -> None:
+        with self.db.tx(self.tenant_id) as c:
+            c.execute("insert into chat_conversations (tenant_id, id, principal, title) values (%s, %s, %s, %s)",
+                      (self.tenant_id, cid, principal, title[:120]))
+
+    def chat_get(self, cid: str, principal: str) -> Optional[dict]:
+        with self.db.tx(self.tenant_id) as c:
+            r = c.execute("select id, title, created_at, updated_at from chat_conversations where id = %s and principal = %s",
+                          (cid, principal)).fetchone()
+            if not r:
+                return None
+            n = c.execute("select count(*) from chat_turns where conversation_id = %s", (cid,)).fetchone()[0]
+        return {"id": str(r[0]), "title": r[1], "created_at": r[2].isoformat(), "updated_at": r[3].isoformat(), "turns": n}
+
+    def chat_list(self, principal: str, limit: int = 50) -> list:
+        with self.db.tx(self.tenant_id) as c:
+            rows = c.execute("select c.id, c.title, c.created_at, c.updated_at, (select count(*) from chat_turns t where t.tenant_id = c.tenant_id "
+                             "and t.conversation_id = c.id) from chat_conversations c where c.principal = %s order by c.updated_at desc limit %s",
+                             (principal, limit)).fetchall()
+        return [{"id": str(r[0]), "title": r[1], "created_at": r[2].isoformat(), "updated_at": r[3].isoformat(), "turns": r[4]} for r in rows]
+
+    def chat_delete(self, cid: str, principal: str) -> bool:
+        with self.db.tx(self.tenant_id) as c:
+            return bool(c.execute("delete from chat_conversations where id = %s and principal = %s returning 1", (cid, principal)).fetchone())
+
+    def chat_turn(self, cid: str, seq: Optional[int] = None) -> Optional[dict]:
+        """One turn (the newest when seq is None) of a conversation the caller already proved to own (chat_get)."""
+        with self.db.tx(self.tenant_id) as c:
+            r = c.execute("select seq, question, status, intent, context, graph_version, rows, rows_total, answer, created_at from chat_turns "
+                          "where conversation_id = %s and (%s::int is null or seq = %s) order by seq desc limit 1", (cid, seq, seq)).fetchone()
+        return None if not r else {"seq": r[0], "question": r[1], "status": r[2], "intent": r[3], "context": r[4], "graph_version": r[5],
+                                   "rows": r[6] or [], "rows_total": r[7], "answer": r[8], "created_at": r[9].isoformat()}
+
+    def chat_turns(self, cid: str) -> list:
+        with self.db.tx(self.tenant_id) as c:
+            rows = c.execute("select seq, question, answer, created_at from chat_turns where conversation_id = %s order by seq", (cid,)).fetchall()
+        return [{"seq": r[0], "question": r[1], "answer": r[2], "created_at": r[3].isoformat()} for r in rows]
+
+    def chat_add_turn(self, cid: str, question: str, answer: dict, rows: list, context: Optional[dict]) -> int:
+        with self.db.tx(self.tenant_id) as c:
+            seq = c.execute("select coalesce(max(seq), 0) + 1 from chat_turns where conversation_id = %s", (cid,)).fetchone()[0]
+            c.execute("insert into chat_turns (tenant_id, conversation_id, seq, question, status, intent, context, graph_version, rows, rows_total, "
+                      "answer) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                      (self.tenant_id, cid, seq, question, answer.get("status") or "ok", Jsonb(answer.get("intent")), Jsonb(context),
+                       answer.get("graph_version"), Jsonb(rows), answer.get("answers_total") or len(rows), Jsonb(answer)))
+            c.execute("update chat_conversations set updated_at = now() where id = %s", (cid,))
+        return seq
+
+    def chat_unread(self, words: list) -> None:
+        """Count words that matched nothing in the code (never the question itself)."""
+        with self.db.tx(self.tenant_id) as c:
+            for w in sorted({str(x).lower()[:40] for x in words if x})[:10]:
+                c.execute("insert into chat_unread_words (tenant_id, word) values (%s, %s) on conflict (tenant_id, word) do update "
+                          "set asked = chat_unread_words.asked + 1, last_seen = now()", (self.tenant_id, w))
+
+    def chat_unread_list(self, limit: int = 100) -> list:
+        with self.db.tx(self.tenant_id) as c:
+            rows = c.execute("select word, asked, last_seen from chat_unread_words order by asked desc, last_seen desc limit %s", (limit,)).fetchall()
+        return [{"word": r[0], "asked": r[1], "last_seen": r[2].isoformat()} for r in rows]
+
+    def chat_unread_forget(self, word: str) -> None:
+        with self.db.tx(self.tenant_id) as c:
+            c.execute("delete from chat_unread_words where word = %s", (word.lower(),))
+
+    # ---- repositories seen in webhooks but not registered (CONSUMER-VALUE-PLAN C.3) ----------------------------------------------
+    def discovered_seen(self, provider: str, full_name: str, clone_url: str, event: str) -> None:
+        with self.db.tx(self.tenant_id) as c:
+            c.execute("insert into discovered_repositories (tenant_id, provider, full_name, clone_url, last_event) values (%s, %s, %s, %s, %s) "
+                      "on conflict (tenant_id, provider, full_name) do update set last_seen = now(), events = discovered_repositories.events + 1, "
+                      "last_event = excluded.last_event, clone_url = excluded.clone_url",
+                      (self.tenant_id, provider, full_name[:300], clone_url[:500], event[:60]))
+
+    def discovered(self, status: Optional[str] = "new") -> list:
+        with self.db.tx(self.tenant_id) as c:
+            rows = c.execute("select provider, full_name, clone_url, first_seen, last_seen, events, last_event, status, decided_by, decided_at "
+                             "from discovered_repositories where (%s::text is null or status = %s) order by last_seen desc limit 500",
+                             (status, status)).fetchall()
+        return [{"id": f"{r[0]}:{r[1]}", "provider": r[0], "full_name": r[1], "clone_url": r[2], "first_seen": r[3].isoformat(),
+                 "last_seen": r[4].isoformat(), "events": r[5], "last_event": r[6], "status": r[7], "decided_by": r[8],
+                 "decided_at": r[9].isoformat() if r[9] else None} for r in rows]
+
+    def discovered_count(self) -> int:
+        with self.db.tx(self.tenant_id) as c:
+            return c.execute("select count(*) from discovered_repositories where status = 'new'").fetchone()[0]
+
+    def discovered_decide(self, provider: str, full_name: str, status: str, actor: Optional[str]) -> bool:
+        with self.db.tx(self.tenant_id) as c:
+            r = c.execute("update discovered_repositories set status = %s, decided_by = %s, decided_at = now() "
+                          "where provider = %s and full_name = %s returning 1", (status, actor, provider, full_name)).fetchone()
+        return bool(r)
+
     def delete_repo(self, name: str):
         with self.db.tx(self.tenant_id) as c:
             c.execute("delete from repositories where name = %s", (name,))

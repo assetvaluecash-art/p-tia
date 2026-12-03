@@ -41,7 +41,7 @@ from . import communities as communities_mod
 from . import diagram as diagram_mod
 from . import structure as structure_mod
 from .findings_catalog import enrich_all
-from .kfbridge import business_impact as kf_business_impact, issue_keys as kf_issue_keys
+from .kfbridge import business_impact as kf_business_impact, business_paths as kf_business_paths, issue_keys as kf_issue_keys
 from .kfsettings import canonical as kf_canonical
 
 
@@ -1012,6 +1012,7 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
         section, kf_unknowns = kf_business_impact(ctx["data"] if ctx else None, affected, repo_of, suite, kf, touched=touched,
                                                   issue_refs=refs, target_repo=req.target, entry_points=eps)
         if section:
+            section["paths"] = kf_business_paths(section, report["test_scope"])       # CONSUMER-VALUE-PLAN B.2
             report["business_impact"] = section
             reg = report["test_scope"].get("regression")
             if reg is not None:

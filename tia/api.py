@@ -10,13 +10,17 @@ administrator on the deployment's one tenant. X-TIA-Readable-Repos can only narr
 """
 from __future__ import annotations
 
+import csv
 import dataclasses
 import hashlib
+import io
 import json
+import uuid
 from datetime import datetime, timezone
 import os
 import re
 import threading
+import logging
 import time
 from pathlib import Path
 from typing import Any, Literal, Optional
@@ -30,6 +34,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from . import airgap, authapi, kfadapter, kfinbox, kflinks, kfontology, kfreview, neo4jgraph, rbac
 from . import chat as chatmod
+from .chat.text import norm_route
 from .chat import llm as chatllm
 from .airgap import AirGapError
 from .identity import current_principal
@@ -38,7 +43,7 @@ from .analysis_service import (KF_JOB_KINDS, KfBridgeBusy, KfBridgeError, Review
                                kf_enqueue, kf_inbox_receive, kf_last_run, kf_next_poll, kf_node, kf_overlay, kf_review_decide, kf_review_get,
                                kf_item_for, kf_review_history, kf_review_measures, kf_reviews, kf_run_links, kf_settings, kf_settings_patch, kf_status, kf_unlink,
                                coordination_status, execute, notify_owners, group_key, job_key, landscape_extracts, pr_event_group_key, pr_event_job_key,
-                               refresh_landscape, reproduce, rescan_landscape, resolve)
+                               refresh_landscape, reproduce, rescan_landscape, resolve, sweep_next, sync_enqueue)
 from .graphstore import LANDSCAPE, get_or_build
 from .testscope import labels_of, rule_gaps, shared_components
 from .automation import api_inventory, summarise_api, ui_inventory
@@ -51,7 +56,7 @@ from .evidence import (KINDS as EVIDENCE_KINDS, RESULTS, EvidenceError, Evidence
 from .enrich import deployment_view
 from .temporal import compare as temporal_compare, consumers_of, deployed_at
 from .incidents import investigate, parse_incident
-from .retention import audit_report
+from .retention import CHAT_DEFAULT_DAYS, audit_report
 from . import calibration, findingfilter, ratelimit
 from .kms import TenantKeyWrapper
 from .saas import PlanError, TenantPlan, usage as saas_usage
@@ -66,9 +71,9 @@ from .scrub import scrub_json
 from .publish import PublishError, audit_publication, comment_scope, publish_to_github
 from .reportpage import not_found_page, render_page
 from .tenantconfig import DEFAULT as DEFAULT_CONFIG, ConfigConflict, ConfigError, diff as config_diff, parse as parse_config
-from .webhooks import (ScmConfig, github_full_name, match_repo, parse_pull_request, verify_signature, with_stored_token,
+from .webhooks import (ScmConfig, github_full_name, match_repo, parse_pull_request, parse_push, repo_key, verify_signature, with_stored_token,
                        with_tenant_config)
-from . import CONFIG_VERSION, EXTRACTOR_VERSION, metrics, obs, tracing
+from . import CONFIG_VERSION, EXTRACTOR_VERSION, freshness, metrics, obs, tracing
 from . import health as probes      # not 'health': create_app defines an endpoint function of that name
 from .gate import GateError, TenantGate
 from .jobs import JobQueue
@@ -154,6 +159,15 @@ class ConfigIn(BaseModel):
 
 class SyncIn(BaseModel):
     token: Optional[str] = None
+
+
+class DiscoveredDecisionIn(BaseModel):
+    """A repository listed under "seen but not registered" (GET /api/v1/repositories/discovered)."""
+    model_config = ConfigDict(extra="forbid")
+    provider: str = Field(..., max_length=20)
+    full_name: str = Field(..., min_length=1, max_length=300)
+    action: Literal["register", "ignore"]
+    name: Optional[str] = Field(None, max_length=200, description="the name to register it under (default: from its URL)")
 
 
 class ChangeRecordIn(BaseModel):
@@ -307,8 +321,23 @@ class ChatIn(BaseModel):
     component: Optional[str] = Field(None, max_length=500, description="a node id chosen from the previous answer's alternatives")
     intent: Optional[str] = Field(None, max_length=40, description="overrides the phrase rules: consumers, dependencies, tests, covers, "
                                                                     "flow, coverage or hotspots")
-    top_n: Optional[int] = Field(None, ge=1, le=20)
+    top_n: Optional[int] = Field(None, ge=1, le=20, description="the page size (an older name for page_size)")
+    page_size: Optional[int] = Field(None, ge=1, le=100, description="rows in the first page (default 10); the rest are paged or exported")
+    conversation_id: Optional[str] = Field(None, pattern=r"^[0-9a-f-]{36}$", description="continue this conversation (from a previous "
+                                                                                          "answer); absent: a new conversation starts")
     context: Optional[ChatContextIn] = None
+
+
+class ChatVocabularyIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    word: str = Field(..., min_length=1, max_length=60, description="the word people use in questions")
+    means: Optional[str] = Field(..., max_length=60, description="the word the code uses (null removes the entry)")
+
+
+class ChatPageIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    offset: int = Field(0, ge=0, le=100000)
+    limit: int = Field(10, ge=1, le=500)
 
 
 class KfLinksIn(BaseModel):
@@ -336,6 +365,9 @@ class AnalysisIn(BaseModel):
     change_record: Optional[str] = None
     max_depth: Optional[int] = None     # default and ceiling: the tenant's configured limit
     max_results: Optional[int] = None
+
+
+log = logging.getLogger("tia.api")
 
 
 def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos", allow_local: bool = False,
@@ -834,8 +866,58 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             store.kf_set_repo_scope(r["name"], scope, body.kf_nature, verified, actor_of(x_tia_actor))
         refresh_landscape(svc, store)
         gate.invalidate()
+        after_registration(r)
         out = public_if_visible(r)
         return {**out, **({"kf_scope": scope, "kf_nature": body.kf_nature, "kf_scope_verified": verified} if scope else {})}
+
+    def after_registration(r: dict) -> None:
+        """A new repository closes its entry in "seen but not registered" (C.3); this may not fail the registration. (The scheduled sweep
+        is started by the worker's watchdog, C.2, so registering queues no job.)"""
+        try:
+            if r.get("url"):
+                key = repo_key(r["url"])
+                for d in store.discovered("new"):
+                    if d["clone_url"] and repo_key(d["clone_url"]) == key:
+                        store.discovered_decide(d["provider"], d["full_name"], "registered", actor_of(None))
+        except Exception:                                             # noqa: BLE001
+            log.warning("after-registration steps failed", exc_info=True)
+
+    # ---- freshness and repositories seen but not registered (CONSUMER-VALUE-PLAN C.3, C.4) ---------------------------------------
+    def freshness_now(header: Optional[str] = None) -> dict:
+        return freshness.landscape(svc.list(), store.get_head(LANDSCAPE), audience(header), store.discovered_count())
+
+    @app.get("/api/v1/freshness")
+    def freshness_view(x_tia_readable_repos: Optional[str] = Header(None)):
+        """How current and complete the graph is: per readable repository its tracked branch, scanned commit, scan age, whether the remote
+        has moved on (behind), failed or missing scans, and how many repositories send events to TIA without being registered; `line` is
+        the one sentence the web UI shows under answers."""
+        return freshness_now(x_tia_readable_repos)
+
+    @app.get("/api/v1/repositories/discovered")
+    def discovered_view(status: Literal["new", "ignored", "registered", "all"] = "new"):
+        """Repositories whose webhooks reached TIA although they are not registered (newest first). Registering one makes its pushes and
+        pull requests analysed."""
+        rows = store.discovered(None if status == "all" else status)
+        metrics.DISCOVERED_REPOS.set(store.discovered_count())
+        return {"repositories": rows, "new": sum(1 for r in rows if r["status"] == "new") if status in ("new", "all") else store.discovered_count()}
+
+    @app.post("/api/v1/repositories/discovered/decision")
+    def discovered_decide(body: DiscoveredDecisionIn, x_tia_actor: Optional[str] = Header(None)):
+        """register: registers the repository from its clone URL (as POST /api/v1/repositories) and closes the entry; ignore: hides it (a
+        new event does not bring it back; `status=ignored` lists it)."""
+        rows = {(d["provider"], d["full_name"]): d for d in store.discovered(None)}
+        d = rows.get((body.provider, body.full_name))
+        if d is None:
+            raise HTTPException(404, "no such repository was seen")
+        if body.action == "ignore":
+            store.discovered_decide(body.provider, body.full_name, "ignored", actor_of(x_tia_actor))
+            store.audit("discovered_repository_ignored", provider=body.provider, repo=body.full_name)
+            return {**d, "status": "ignored"}
+        if not d["clone_url"]:
+            raise HTTPException(400, "the event carried no clone URL: register the repository by its URL")
+        out = add_repo(RepoIn(url=d["clone_url"], name=body.name), x_tia_actor)
+        store.discovered_decide(body.provider, body.full_name, "registered", actor_of(x_tia_actor))
+        return {**d, "status": "registered", "repository": out}
 
     @app.get("/api/v1/kf/scope-options")
     def kf_scope_options_view():
@@ -916,9 +998,16 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         return {"discovered": found, "ingested": ok, "failed": failed}
 
     @app.post("/api/v1/repositories/{name}/sync")
-    def sync(name: str, body: SyncIn = SyncIn()):
+    def sync(name: str, body: SyncIn = SyncIn(), run_async: bool = Query(False, alias="async")):
+        """Fetch the tracked branch and rescan. async=true queues it as a job (the answer is the job; follow GET /api/v1/jobs/{id})."""
         require_repo(name)
         room()
+        if run_async:
+            if name not in {r.name for r in svc.list()}:
+                raise HTTPException(404, f"repository '{name}' is not registered")
+            job = sync_enqueue(jobs, tid(), name, "manual", delay_s=0)
+            store.audit("repository_sync_queued", name=name, job=job["job_id"])
+            return {**job, "repository": name}
         try:
             repo = svc.get(name)
             tok = body.token or (github_token(repo.url) if tokens.uses_app and repo.provider == "github" else None)
@@ -1221,8 +1310,14 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
                 "stale": sum(1 for r in rows if r["state"] == "stale")}
 
     @app.post("/api/v1/graph/rescan")
-    def graph_rescan():
-        """Full rescan of every repository (ignores caches), with drift detection against the incremental result."""
+    def graph_rescan(run_async: bool = Query(False, alias="async")):
+        """Full rescan of every repository (ignores caches), with drift detection against the incremental result. async=true queues it as a
+        job (follow GET /api/v1/jobs/{id}); a large landscape should always use it."""
+        if run_async:
+            stamp = hashlib.sha256(f"graph_rescan:{tid()}:{time.time()}".encode()).hexdigest()
+            job = jobs.enqueue(tid(), "graph_rescan", {"reason": "manual"}, stamp, group_key=f"graph_rescan:{tid()}")
+            store.audit("graph_rescan_queued", job=job["job_id"])
+            return job
         out = rescan_landscape(svc, store)
         allowed = readable(current_principal.get())
         if allowed is not None:                                  # which repositories exist, at which commit, with which errors: only for those readable
@@ -1885,11 +1980,54 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             flows=lambda endpoint, repos, depth: call(graph_flows, endpoint, repos, depth, header),
             coverage=lambda repos: call(coverage, repos, header),
             shared_components=lambda least, limit: call(graph_shared_components, least, limit, header),
-            resolve=resolve_anchors, query_tia=report)
+            resolve=resolve_anchors, query_tia=report, report=lambda aid: call(get, aid, header),
+            removed=lambda names: chat_removed(names, header))
+
+    def chat_removed(names: list, header: Optional[str]) -> list:
+        """Components with these names in the previous landscape graph that the current one no longer has (CONSUMER-VALUE-PLAN A.6): where
+        they were, who used them then, and the revision that no longer has them. Only repositories the caller may read."""
+        head = store.get_head(LANDSCAPE) or {}
+        if not head.get("previous_id") or not head.get("graph_id"):
+            return []
+        prev, cur = store.get_graph(head["previous_id"]), store.get_graph(head["graph_id"])
+        if not prev or not cur:
+            return []
+        ok = audience(header)
+        wanted = {n.lower() for n in names}
+        label = lambda nid, n: (f"{n.get('method')} {n.get('route') or n.get('path')}" if n.get("type") == "endpoint" else str(n.get("name") or nid))
+        repos = {r.name: r for r in svc.list()}
+        out = []
+        for nid, n in prev["nodes"].items():
+            if nid in cur["nodes"] or n.get("type") in ("callsite", "test") or (ok is not None and n.get("repo") not in ok):
+                continue
+            lab = label(nid, n)
+            if lab.lower() not in wanted and not (n.get("type") == "endpoint" and any(
+                    w.split(" ", 1)[0] == str(n.get("method") or "").lower() and norm_route(w.split(" ", 1)[-1]) == norm_route(str(n.get("route") or n.get("path") or ""))
+                    for w in wanted if " " in w)):
+                continue
+            callers, seen = [], set()
+            for e in prev["edges"]:
+                if e["dst"] != nid or e["src"] in seen or e["rel"] in ("EXPOSES", "HANDLES", "USES_SCHEMA", "INHERITS", "TESTS", "COVERS"):
+                    continue
+                src = e["src"]
+                c = prev["nodes"].get(src) or {}
+                if c.get("type") == "callsite":                     # name the function that makes the call
+                    src = next((x["src"] for x in prev["edges"] if x["dst"] == src and x["rel"] == "ISSUES"), src)
+                    c = prev["nodes"].get(src) or c
+                if src in seen or (ok is not None and c.get("repo") not in ok):
+                    continue
+                seen.add(src)
+                callers.append({"name": label(src, c), "type": c.get("type"), "repo": c.get("repo"), "file": c.get("file"), "line": c.get("line"),
+                                "evidence_status": e.get("status")})
+            r = repos.get(n.get("repo"))
+            out.append({"name": lab, "type": n.get("type"), "repo": n.get("repo"), "file": n.get("file"), "line": n.get("line"), "callers": callers,
+                        "now_revision": r.analysed_commit if r else None})
+        return out[:5]
 
     def chat_llm_state() -> tuple:
-        """Is Ask TIA's optional gateway usable? On by default when the operator configured a gateway and the organisation has not set
-        `chat.llm: false`. Rules-only answering remains the fallback when the gateway is missing or fails. -> (status, gateway cfg|None)."""
+        """Is the language model active for this organisation? Only when the operator configured a gateway AND the organisation switched it
+        on (configuration `chat.llm`, off by default). Under the air gap it stays active so the refusal is recorded on the answer
+        (`llm.calls`, outcome refused) and nothing is sent. -> (what may be shown, the gateway configuration or None)."""
         cfg = chatllm.config_from_env()
         on = bool(store.effective_config().chat_llm)
         state = {**chatllm.describe(cfg), "enabled": on, "active": bool(cfg) and on}
@@ -1898,7 +2036,6 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
                 airgap.guard(cfg["url"], "chat language model")
             except AirGapError as e:
                 state["refused"] = str(e)
-                state["active"] = False
         return state, cfg
 
     @app.get("/api/v1/chat/status")
@@ -1908,11 +2045,57 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         return {"llm": state, "intents": list(chatmod.INTENTS), "max_question": chatmod.MAX_QUESTION,
                 "graph_version": (store.get_head(LANDSCAPE) or {}).get("graph_id")}
 
+    # ---- conversations (CONSUMER-VALUE-PLAN A.2-A.4) -----------------------------------------------------------------------------------
+    def chat_owner() -> str:
+        p = current_principal.get()
+        return f"{p.kind}:{p.subject}" if p is not None and p.kind != "system" else "local"
+
+    def chat_rows_for(rows: list, header: Optional[str]) -> list:
+        """Rows re-filtered through the reader's CURRENT access: a repository taken away since the answer is no longer shown."""
+        ok = audience(header)
+        return [r for r in rows if ok is None or not r.get("repo") or r["repo"] in ok]
+
+    def chat_conversation(cid: str) -> dict:
+        retention = store.effective_config().retention or {}
+        store.chat_prune(retention.get("chat_days") or CHAT_DEFAULT_DAYS)
+        conv = store.chat_get(cid, chat_owner())
+        if conv is None:
+            raise HTTPException(404, "unknown conversation")
+        return conv
+
+    def chat_page(last: dict, rows: list, offset: int, limit: Optional[int], act: str, header: Optional[str]) -> dict:
+        """An answer made of the previous turn's stored rows: no new read of the graph (A.4)."""
+        end = len(rows) if limit is None else min(len(rows), offset + limit)
+        page = rows[offset:end]
+        if act == "all":
+            page = [{**{k: v for k, v in r.items() if k != "text_all"}, **({"text": r["text_all"]} if r.get("text_all") else {})} for r in page]
+        else:
+            page = [{k: v for k, v in r.items() if k != "text_all"} for r in page]
+        prev = last["answer"] or {}
+        head = (store.get_head(LANDSCAPE) or {}).get("graph_id")
+        notes = []
+        if last.get("graph_version") and head and head != last["graph_version"]:
+            notes.append("The code changed since this list was made: ask the question again for the current answer.")
+        if len(rows) < (last.get("rows_total") or len(rows)):
+            notes.append(f"{(last.get('rows_total') or 0) - len(rows)} row(s) of the list are in repositories you can no longer read.")
+        if not page:
+            summary = f"That was all: the answer to \"{last['question']}\" has {len(rows)} row(s)."
+        else:
+            summary = (f"Rows {offset + 1}-{end} of {len(rows)} of the answer to \"{last['question']}\"."
+                       + (" That is all of them." if end >= len(rows) else " Ask \"show me the rest\" for more."))
+        return {"question": None, "status": "ok" if page else "empty", "intent": {**(prev.get("intent") or {}), "how": "follow_up", "matched": act},
+                "resolved": prev.get("resolved") or [], "answers": page, "answers_total": len(rows), "alternatives": [], "summary": summary,
+                "totals": prev.get("totals") or [], "notes": notes, "limits": prev.get("limits") or [], "graph_version": last.get("graph_version"),
+                "context": last.get("context"), "page": {"offset": offset, "size": len(page), "total": len(rows)}, "stale": bool(notes[:1] and head != last.get("graph_version"))}
+
     @app.post("/api/v1/chat")
     def chat(body: ChatIn, x_tia_readable_repos: Optional[str] = Header(None)):
         """A question in plain words about the code the caller may read: who uses a component, what it depends on, which tests exercise it,
         what one test covers, the flow of an entry point, technical coverage, the most shared components, or a change named exactly (pull
-        request, commit, issue key). Uses the configured gateway when available; falls back to rules-only when it is off or unreachable."""
+        request, commit, issue key). The answer says how the question was read, which components it could also have meant, what TIA
+        could not see, and how current the graph is (`freshness`). Every answer belongs to a conversation (`conversation_id`): send it
+        back and "show me the rest", "the second one", "same for X" or, after a change, "which tests should I rerun?" are understood.
+        Deterministic unless the organisation switched on the operator's language model (`llm` says what was sent)."""
         if body.intent is not None and body.intent not in chatmod.INTENTS:
             raise HTTPException(400, f"intent must be one of {', '.join(chatmod.INTENTS)}")
         if body.repository:
@@ -1920,17 +2103,49 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             ok = audience(x_tia_readable_repos)
             if ok is not None and body.repository not in ok:                 # as the graph views: narrowed away = does not exist
                 raise HTTPException(404, f"repository '{body.repository}' is not registered")
+        size = body.page_size or body.top_n or 10
+        conv = chat_conversation(body.conversation_id) if body.conversation_id else None
+        last = store.chat_turn(conv["id"]) if conv else None
+        question = " ".join(body.question.split())
+        fu = chatmod.followup.read(question) if last and last.get("rows") else None
+        if fu and fu["act"] in ("more", "all") and body.component is None:
+            rows = chat_rows_for(last["rows"], x_tia_readable_repos)
+            prev_page = (last["answer"] or {}).get("page") or {"offset": 0, "size": len((last["answer"] or {}).get("answers") or [])}
+            offset = 0 if fu["act"] == "all" else prev_page["offset"] + prev_page["size"]
+            out = chat_page(last, rows, offset, None if fu["act"] == "all" else size, fu["act"], x_tia_readable_repos)
+            out["question"] = question
+            seq = store.chat_add_turn(conv["id"], question, out, last["rows"], last.get("context"))
+            metrics.CHAT_QUESTIONS.labels(status=out["status"], llm="off").inc()
+            return scrub_json({**out, "conversation_id": conv["id"], "turn": seq, "llm": {"active": False, "calls": []}})[0]
         state, cfg = chat_llm_state()
-        # Prefer the gateway; ChatRetriever already falls back to phrase rules / name index when reader is None or a call fails.
         reader = chatllm.reader(cfg) if state["active"] else None
-        bot = chatmod.ChatRetriever(chat_client(x_tia_readable_repos), cache=chat_cache, llm=reader)
+        bot = chatmod.ChatRetriever(chat_client(x_tia_readable_repos), cache=chat_cache, llm=reader,
+                                    settings=chatmod.Settings(vocabulary=store.effective_config().chat_vocabulary))
+        previous = {"context": last.get("context"), "rows": chat_rows_for(last["rows"], x_tia_readable_repos)} if last else None
+        history = ([{"question": t["question"], "summary": (t["answer"] or {}).get("summary")} for t in store.chat_turns(conv["id"])[-6:]]
+                   if conv and reader is not None else None)
         try:
-            out = bot.ask(body.question, top_n=body.top_n, repository=body.repository, component=body.component, intent=body.intent,
-                          context=body.context.model_dump() if body.context else None)
+            out = bot.ask(question, top_n=size, repository=body.repository, component=body.component, intent=body.intent,
+                          context=body.context.model_dump() if body.context and not previous else None, previous=previous, history=history)
         except ValueError as e:
             raise HTTPException(400, str(e))
         except chatmod.TiaError as e:
             raise HTTPException(e.status if 400 <= e.status < 600 else 502, e.detail)
+        rows = out.pop("rows", None) or []
+        unknown = out.get("_unknown") or []
+        if unknown:                                                    # a word the code has nowhere, whatever else was found
+            try:
+                store.chat_unread(unknown)
+            except Exception:                                      # noqa: BLE001 - the learning loop never fails a question
+                log.warning("could not count unread words", exc_info=True)
+        out = {k: v for k, v in out.items() if not k.startswith("_")}
+        fresh = freshness_now(x_tia_readable_repos)
+        out["freshness"] = {k: fresh[k] for k in ("line", "complete", "graph_version", "built_at", "behind", "not_scanned")}
+        if out["status"] in ("empty", "not_found") and out["intent"] and out["intent"].get("value") != "change":
+            note = freshness.incomplete_note(fresh)
+            if note:
+                out["notes"].append(note)                              # zero means zero only when TIA saw everything (C.5)
+        out["page"] = {"offset": 0, "size": len(out["answers"]), "total": out["answers_total"]}
         calls = reader.calls if reader is not None else []
         out["llm"] = {"active": reader is not None, "calls": calls}
         metrics.CHAT_QUESTIONS.labels(status=out["status"], llm="active" if reader is not None else "off").inc()
@@ -1939,7 +2154,95 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             store.audit("chat_llm_used", model=cfg["model"], host=state.get("host"), question_sha256=hashlib.sha256(q.encode()).hexdigest(),
                         question_chars=len(q), calls=[{k: c[k] for k in ("purpose", "outcome", "chars_sent")} for c in calls],
                         chars_sent=sum(c["chars_sent"] for c in calls))
-        return scrub_json(out)[0]
+        if conv is None:
+            conv = {"id": str(uuid.uuid4())}
+            store.chat_new(conv["id"], chat_owner(), question)
+        out = scrub_json(out)[0]
+        rows = scrub_json(rows)[0]
+        seq = store.chat_add_turn(conv["id"], question, {k: v for k, v in out.items() if k != "llm"}, rows, out.get("context"))
+        return {**out, "conversation_id": conv["id"], "turn": seq}
+
+    @app.get("/api/v1/chat/unread-words")
+    def chat_unread_words():
+        """Words of questions that matched nothing in the code, the most asked first (only the words and how often, never a question):
+        add the organisation's own word with POST /api/v1/chat/vocabulary so the next question is understood (CONSUMER-VALUE-PLAN A.8)."""
+        cfg = store.effective_config()
+        return {"words": store.chat_unread_list(), "vocabulary": dict(sorted(cfg.chat_vocabulary.items()))}
+
+    @app.post("/api/v1/chat/vocabulary")
+    def chat_vocabulary_add(body: ChatVocabularyIn, x_tia_actor: Optional[str] = Header(None)):
+        """Teach Ask TIA one of the organisation's words: `word` (as people ask) means `means` (as the code says it), e.g. terminate -> cancel.
+        A new configuration version (chat.vocabulary), audited; `means: null` removes the word."""
+        cur = store.effective_config()
+        voc = dict(cur.chat_vocabulary)
+        w = body.word.strip().lower()
+        if body.means is None:
+            voc.pop(w, None)
+        else:
+            voc[w] = body.means.strip().lower()
+        raw = cur.to_dict()
+        raw["chat"] = {**(raw.get("chat") or {}), "vocabulary": voc}
+        try:
+            saved = store.put_config(raw, comment=f"chat vocabulary: {w} -> {body.means}", actor=actor_of(x_tia_actor), expected_version=cur.version)
+        except ConfigConflict as e:
+            raise HTTPException(409, str(e))
+        except ConfigError as e:
+            raise HTTPException(400, "; ".join(e.problems))
+        store.chat_unread_forget(w)
+        return {"version": saved.get("version"), "vocabulary": voc}
+
+    @app.get("/api/v1/chat/conversations")
+    def chat_conversations():
+        """The caller's own conversations, newest first (kept `retention.chat_days`, default 30 days, after the last question)."""
+        retention = store.effective_config().retention or {}
+        store.chat_prune(retention.get("chat_days") or CHAT_DEFAULT_DAYS)
+        return {"conversations": store.chat_list(chat_owner())}
+
+    @app.get("/api/v1/chat/conversations/{cid}")
+    def chat_conversation_view(cid: str, x_tia_readable_repos: Optional[str] = Header(None)):
+        """One of the caller's conversations: every question and its answer (first page), oldest first."""
+        conv = chat_conversation(cid)
+        ok = audience(x_tia_readable_repos)
+        turns = []
+        for t in store.chat_turns(cid):
+            a = t["answer"] or {}
+            a = {**a, "answers": [r for r in a.get("answers") or [] if ok is None or not r.get("repo") or r["repo"] in ok]}
+            turns.append({**t, "answer": a})
+        return {**conv, "turns": turns}
+
+    @app.delete("/api/v1/chat/conversations/{cid}")
+    def chat_conversation_delete(cid: str):
+        """Forget one of the caller's conversations now (questions and answers)."""
+        if not store.chat_delete(cid, chat_owner()):
+            raise HTTPException(404, "unknown conversation")
+        return {"deleted": cid}
+
+    @app.post("/api/v1/chat/conversations/{cid}/turns/{seq}/page")
+    def chat_turn_page(cid: str, seq: int, body: ChatPageIn, x_tia_readable_repos: Optional[str] = Header(None)):
+        """Rows `offset`..`offset+limit` of one answer (the *Show more* button): read from the stored answer, re-filtered through the reader's
+        current access; nothing is asked of the graph again."""
+        chat_conversation(cid)
+        t = store.chat_turn(cid, seq)
+        if t is None:
+            raise HTTPException(404, "unknown turn")
+        rows = chat_rows_for(t["rows"], x_tia_readable_repos)
+        return chat_page(t, rows, body.offset, body.limit, "page", x_tia_readable_repos)
+
+    @app.get("/api/v1/chat/conversations/{cid}/turns/{seq}/rows.csv")
+    def chat_turn_csv(cid: str, seq: int, x_tia_readable_repos: Optional[str] = Header(None)):
+        """Every row of one answer as CSV (rank, name, type, repository, file, line, why, evidence), for a spreadsheet or a test plan."""
+        chat_conversation(cid)
+        t = store.chat_turn(cid, seq)
+        if t is None:
+            raise HTTPException(404, "unknown turn")
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(["rank", "name", "type", "repository", "file", "line", "why", "evidence"])
+        safe = lambda v: ("'" + v) if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r") else ("" if v is None else v)
+        for r in chat_rows_for(t["rows"], x_tia_readable_repos):
+            w.writerow([safe(r.get(k)) for k in ("rank", "name", "type", "repo", "file", "line", "why", "evidence_status")])
+        return Response(buf.getvalue(), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="tia-answer-{seq}.csv"'})
 
     # ---- ingested evidence (FR-022 to FR-029): pushed before an analysis, never queried live during one -----------------------------
     def evstore():
@@ -2748,10 +3051,36 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         return out
 
     # ---- SCM webhooks (authenticated by signature, not by session) ------------------------------------------------
+    def not_registered(provider: str, full_name: str, url: str, event: str, **audit) -> dict:
+        """An event of a repository TIA does not scan: audited as before, and now listed under "seen but not registered" (C.3)."""
+        store.audit("webhook_ignored", provider=provider, repo=full_name, reason="repository not registered", **audit)
+        try:
+            store.discovered_seen(provider, full_name, url or "", event)
+        except Exception:                                             # noqa: BLE001 - the inbox must never fail the receiver
+            log.warning("could not record a discovered repository", exc_info=True)
+        return {"ignored": f"repository '{full_name}' is not registered in TIA", "discovered": True}
+
+    def on_push(provider: str, ev: dict, extra: Optional[dict] = None, delivery: Optional[str] = None) -> dict:
+        """A push (CONSUMER-VALUE-PLAN C.1): a push to a registered repository's tracked branch queues a sync and rescan (60 s later, the
+        newest push wins); other branches and tags are ignored; an unregistered repository is listed for registration."""
+        url = ev.get("clone_url") or ev.get("remote_url") or ""
+        repo = match_repo(svc.list(), url) if url else None
+        if repo is None:
+            return not_registered(provider, ev["full_name"], url, "push", delivery=delivery)
+        branch = svc.tracked_branch(repo.name)
+        if branch and ev["branch"] != branch:
+            return {"ignored": f"push to '{ev['branch']}': TIA scans '{branch}' of {repo.name}"}
+        svc.note_remote(repo.name, ev["commit"])
+        job = sync_enqueue(jobs, tid(), repo.name, "push", commit=ev["commit"], extra=extra)
+        store.audit("webhook_accepted", provider=provider, delivery=delivery, repo=ev["full_name"], push=ev["branch"], head=ev["commit"],
+                    job=job["job_id"], deduplicated=job["deduplicated"])
+        return {**job, "repository": repo.name, "branch": ev["branch"], "sync": "queued"}
+
     @app.post("/api/v1/webhooks/github")
     async def github_webhook(request: Request, response: Response, x_hub_signature_256: Optional[str] = Header(None),
                              x_github_event: Optional[str] = Header(None), x_github_delivery: Optional[str] = Header(None)):
-        """GitHub pull_request events. Returns quickly: verification and matching happen here, the work is queued."""
+        """GitHub pull_request and push events. Returns quickly: verification and matching happen here, the work is queued. A push to a
+        registered repository's tracked branch rescans it (subscribe the App or webhook to `push`)."""
         if not scm.github_webhook_secret:
             raise HTTPException(503, "GitHub webhook receiver is not configured (TIA_GITHUB_WEBHOOK_SECRET)")
         try:
@@ -2762,6 +3091,22 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             raise HTTPException(401, "invalid webhook signature")        # not audited: unauthenticated callers must not fill the log
         if x_github_event == "ping":
             return {"ok": True, "event": "ping"}
+        if x_github_event == "push":
+            try:
+                pev = parse_push(json.loads(raw))
+            except ValueError as e:
+                raise HTTPException(400, str(e))
+            response.status_code = 202
+            if pev is None:
+                return {"ignored": "push of a tag, a deleted branch or no commit"}
+            if tokens.uses_app:
+                owner = await run_in_threadpool(installation_tenant, db, pev["installation_id"]) if pev.get("installation_id") is not None else None
+                if owner is None:
+                    return {"ignored": "the installation is not linked to an organisation of this server"}
+                authapi.current_tenant.set(owner)
+            await run_in_threadpool(room)
+            return await run_in_threadpool(on_push, "github", pev, {"installation_id": pev["installation_id"]} if pev.get("installation_id") else None,
+                                           x_github_delivery)
         if x_github_event != "pull_request":
             response.status_code = 202
             return {"ignored": f"event '{x_github_event}' is not handled"}
@@ -2784,10 +3129,8 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         await run_in_threadpool(room)
         repo = match_repo(svc.list(), ev["clone_url"])
         if repo is None:
-            store.audit("webhook_ignored", provider="github", delivery=x_github_delivery, repo=ev["full_name"],
-                        reason="repository not registered")
             response.status_code = 202
-            return {"ignored": f"repository '{ev['full_name']}' is not registered in TIA"}
+            return await run_in_threadpool(not_registered, "github", ev["full_name"], ev["clone_url"], "pull_request", delivery=x_github_delivery)
         payload = {"provider": "github", "repo": repo.name, "full_name": ev["full_name"], "pr": ev["pr"],
                    "head_sha": ev["head_sha"], "base_ref": ev["base_ref"]}
         tp = tracing.current_traceparent()
@@ -2817,12 +3160,23 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         if not scmhosts.verify(hcfg, request.headers, raw):
             raise HTTPException(401, "invalid webhook signature or token")          # not audited: unauthenticated callers must not fill the log
         try:
-            ev = scmhosts.parse_event(hcfg, request.headers, json.loads(raw))
+            body = json.loads(raw)
+            ev = scmhosts.parse_event(hcfg, request.headers, body)
+            pev = scmhosts.parse_push(hcfg, request.headers, body) if ev is None else None
         except (ValueError, json.JSONDecodeError) as e:
             raise HTTPException(400, str(e))
-        if ev is None:
+        if ev is None and pev is None:
             response.status_code = 202
             return {"ignored": "event needs no analysis"}
+        if pev is not None:                                             # a push: rescan the tracked branch (CONSUMER-VALUE-PLAN C.1)
+            response.status_code = 202
+            owner = await run_in_threadpool(installation_tenant, db, scm_namespace(provider, pev["full_name"]), provider)
+            if owner:
+                authapi.current_tenant.set(owner)
+            elif await run_in_threadpool(provider_mapped, db, provider):
+                return {"ignored": f"the {provider} namespace is not linked to an organisation of this server"}
+            await run_in_threadpool(room)
+            return await run_in_threadpool(on_push, provider, pev)
         # PL-003: the namespace (GitLab top-level group, Bitbucket workspace or project) says whose event this is
         ns = scm_namespace(provider, ev["full_name"])
         owner = await run_in_threadpool(installation_tenant, db, ns, provider)
@@ -2834,9 +3188,8 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         await run_in_threadpool(room)
         repo = match_repo(svc.list(), ev["remote_url"])
         if repo is None:
-            store.audit("webhook_ignored", provider=provider, repo=ev["full_name"], reason="repository not registered")
             response.status_code = 202
-            return {"ignored": f"repository '{ev['full_name']}' is not registered in TIA"}
+            return await run_in_threadpool(not_registered, provider, ev["full_name"], ev["remote_url"], ev.get("event") or "pull_request")
         payload = {"provider": provider, "repo": repo.name, "pr": ev["pr"], "head_sha": ev["head_sha"], "base_ref": ev["base_ref"]}
         meta = {k: ev[k] for k in ("full_name", "project_id", "source_ref")}
         tp = tracing.current_traceparent()
@@ -2890,9 +3243,21 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         if not ado_mod.verify_basic(ado_cfg, request.headers.get("authorization")):
             raise HTTPException(401, "invalid service-hook credentials")        # not audited: unauthenticated callers must not fill the log
         try:
-            ev = ado_mod.parse_pull_request_event(json.loads(raw))
+            body = json.loads(raw)
+            ev = ado_mod.parse_pull_request_event(body)
+            pev = ado_mod.parse_push_event(body) if ev is None else None
         except ValueError as e:
             raise HTTPException(400, str(e))
+        if pev is not None:                                             # a push: rescan the tracked branch (CONSUMER-VALUE-PLAN C.1)
+            response.status_code = 202
+            coll = ((body.get("resourceContainers") or {}).get("collection") or (body.get("resourceContainers") or {}).get("account") or {}).get("id")
+            owner = await run_in_threadpool(installation_tenant, db, str(coll), "ado") if coll else None
+            if owner:
+                authapi.current_tenant.set(owner)
+            elif await run_in_threadpool(provider_mapped, db, "ado"):
+                return {"ignored": "the Azure DevOps organisation is not linked to an organisation of this server"}
+            await run_in_threadpool(room)
+            return await run_in_threadpool(on_push, "ado", pev)
         if ev is None:
             response.status_code = 202
             return {"ignored": "event needs no analysis"}
@@ -2907,9 +3272,8 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         await run_in_threadpool(room)
         repo = match_repo(svc.list(), ev["remote_url"])
         if repo is None:
-            store.audit("webhook_ignored", provider="ado", repo=f"{ev['project']}/{ev['repository']}", reason="repository not registered")
             response.status_code = 202
-            return {"ignored": f"repository '{ev['repository']}' is not registered in TIA"}
+            return await run_in_threadpool(not_registered, "ado", f"{ev['project']}/{ev['repository']}", ev["remote_url"], ev.get("event") or "pull_request")
         payload = {"provider": "ado", "repo": repo.name, "pr": ev["pr"], "head_sha": ev["head_sha"], "base_ref": ev["base_ref"]}
         ado_meta = {k: ev[k] for k in ("base_url", "project", "repository_id", "repository")}
         tp = tracing.current_traceparent()

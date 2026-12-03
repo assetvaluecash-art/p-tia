@@ -400,6 +400,17 @@ def _business_md(bi: dict | None, max_rows: int) -> list:
             fn = f" > {_md(', '.join(row['functions']))}" if row["functions"] else ""
             L.append(f"| **{_md(row['product_line'])}**{fn} ({_md(row['domain'])}) | {svcs} | {row['entry_points']} | {len(row['test_cases'])} |")
         L.append("")
+    paths = bi.get("paths") or []
+    if paths:                                                     # CONSUMER-VALUE-PLAN B.2: the chain, one line per path, top 5
+        L += ["| Business path | Effect | Business test cases | Open defects |", "|---|---|---|---|"]
+        for p in paths[:5]:
+            cases = p["test_cases"]
+            tc = (f"{len(cases)} ({sum(1 for c in cases if not c['in_suite'])} not in your suite)" if cases else "none linked")
+            weak = " (found by name, not yet confirmed)" if p.get("evidence_status") == "inferred" else ""
+            L.append(f"| {_md(p['title'])}{weak} | {_md(p['change_effect'].replace('_', ' '))} | {tc} | {_md(', '.join(p['defects'][:3])) or '-'} |")
+        if len(paths) > 5:
+            L.append(f"| _+{len(paths) - 5} more business paths in the full report_ | | | |")
+        L.append("")
     L += ["<details><summary>Business impact (Knowledge Fabric)</summary>", ""]
     if bi["test_cases"]:
         L += ["| Business test case | Reached through | Evidence |", "|---|---|---|"]

@@ -41,8 +41,10 @@ SECTIONS = {
     "paths": ("strip_prefixes", "exclude_patterns"), "tests": ("naming_convention",), "severity": ("overrides", "inferred_cap", "stale_cap"),
     "materiality": ("severities", "breaking_on_path"), "comments": ("audience",), "compatibility": ("rules",),
     "itsm": ("provider", "instance_url", "auto_attach"),
-    "retention": ("graph_days", "analysis_days", "runtime_days", "incident_days", "audit_days"), "incidents": ("window_hours",),
-    "chat": ("llm",)}
+    "retention": ("graph_days", "analysis_days", "runtime_days", "incident_days", "audit_days", "chat_days"), "incidents": ("window_hours",),
+    "chat": ("llm", "vocabulary"), "scan": ("schedule_minutes",)}
+SCAN_DEFAULT_MINUTES = 1440                                # a daily sweep of every repository (CONSUMER-VALUE-PLAN C.2, decision D6)
+MAX_VOCABULARY = 500
 TOP_LEVEL = tuple(SECTIONS) + ("criticality", "ownership", "policies", "coordination", "knowledge_fabric")
 
 
@@ -78,7 +80,9 @@ class TenantConfig:
     incident_window_hours: float = 72                      # how far before an incident a deployment counts as time-correlated (FR-031)
     coordination: dict = field(default_factory=lambda: {"auto_notify": False, "channels": {}, "default": None})   # FR-045
     knowledge_fabric: dict = field(default_factory=dict)   # the Knowledge Fabric bridge (tia.kfbridge; docs/KF-BRIDGE.md section 7)
-    chat_llm: bool = True                                 # Ask TIA uses the operator gateway when configured; rules-only is the fallback if it is off or unreachable
+    chat_llm: bool = False                                # Ask TIA may use the operator's language-model gateway; off by default (CONSUMER-VALUE-PLAN D1)
+    chat_vocabulary: dict = field(default_factory=dict)   # the organisation's words: "terminate" -> "cancel" (CONSUMER-VALUE-PLAN A.8)
+    scan_schedule_minutes: Optional[int] = SCAN_DEFAULT_MINUTES   # scheduled sweep of every repository; None = off (C.2)
     version: int = 0                                      # 0 = nothing stored: the built-in defaults
     digest: str = "default"
 
@@ -112,12 +116,19 @@ class TenantConfig:
                 "itsm": {"provider": self.itsm.get("provider"), "instance_url": self.itsm.get("instance_url"),
                          "auto_attach": bool(self.itsm.get("auto_attach", False))},
                 "policies": {"mode": self.policies.get("mode", "advisory"), "rules": list(self.policies.get("rules", []))},
-                "retention": {k: self.retention.get(k) for k in SECTIONS["retention"]},
+                "retention": {**{k: self.retention.get(k) for k in SECTIONS["retention"] if k != "chat_days"},
+                              **({"chat_days": self.retention["chat_days"]} if self.retention.get("chat_days") else {})},   # added later: only when set
                 "incidents": {"window_hours": self.incident_window_hours},
                 "coordination": {"auto_notify": bool(self.coordination.get("auto_notify")), "channels": dict(sorted((self.coordination.get("channels") or {}).items())),
                                  "default": self.coordination.get("default")},
                 "knowledge_fabric": kf_canonical(self.knowledge_fabric),
-                "chat": {"llm": bool(self.chat_llm)}}
+                # sections added later appear only when they differ from the defaults, so a configuration that never mentions them keeps
+                # exactly the identity (settings digest) it had before
+                **({"chat": {**({"llm": True} if self.chat_llm else {}),
+                             **({"vocabulary": dict(sorted(self.chat_vocabulary.items()))} if self.chat_vocabulary else {})}}
+                   if self.chat_llm or self.chat_vocabulary else {}),
+                **({"scan": {"schedule_minutes": self.scan_schedule_minutes}}
+                   if self.scan_schedule_minutes != SCAN_DEFAULT_MINUTES else {})}
 
     def settings_digest(self) -> str:
         return hashlib.sha256(json.dumps(self.to_dict(), sort_keys=True, separators=(",", ":")).encode()).hexdigest()
@@ -351,6 +362,26 @@ def parse(raw) -> TenantConfig:
             kw["chat_llm"] = chat["llm"]
         else:
             problems.append("chat.llm must be true or false")
+    if "vocabulary" in chat:
+        voc = chat["vocabulary"]
+        word = re.compile(r"^[A-Za-z][A-Za-z0-9 _-]{0,59}$")
+        if not isinstance(voc, dict) or len(voc) > MAX_VOCABULARY:
+            problems.append(f"chat.vocabulary must be an object of at most {MAX_VOCABULARY} word -> word of the code entries")
+        else:
+            bad = [k for k, v in voc.items() if not (isinstance(k, str) and isinstance(v, str) and word.match(k) and word.match(v))]
+            if bad:
+                problems.append(f"chat.vocabulary: '{bad[0]}' must map a word to a word (letters, digits, space, - or _; at most 60)")
+            else:
+                kw["chat_vocabulary"] = {k.strip().lower(): v.strip().lower() for k, v in voc.items()}
+    scan = section("scan")
+    if "schedule_minutes" in scan:
+        m = scan["schedule_minutes"]
+        if m is None:
+            kw["scan_schedule_minutes"] = None
+        else:
+            v = _int(problems, "scan.schedule_minutes", m, 15, 10080)
+            if v is not None:
+                kw["scan_schedule_minutes"] = v
     if raw.get("knowledge_fabric") is not None:
         kf = validate_kf(raw["knowledge_fabric"], problems)
         if kf is not None and kf_canonical(kf) != kf_canonical({}):     # the defaults are stored as {}, so a round trip is a fixed point

@@ -375,7 +375,7 @@ About 1,440 automated tests run on a real embedded PostgreSQL, and against a rea
 - **Prometheus metrics:** `tia_analysis_*` (runs, duration, findings, unknowns, traversal size, truncation), `tia_resolution_*` (calls and
   rate by strategy), `tia_extraction_*`, `tia_connector_*`, `tia_jobs_*`, `tia_graph_nodes` / `tia_graph_edges`, `tia_publish_total`,
   `tia_http_*`, `tia_rate_limited_total`, `tia_secrets_withheld_total`, `tia_worker_last_poll_timestamp_seconds`, `tia_chat_*` (Ask TIA questions
-  and language-model calls).
+  and language-model calls), `tia_repo_sync_total`, `tia_graph_age_seconds` and `tia_discovered_repositories` (how current the graph is).
 - JSON logs with a request id, OTLP traces, and health and readiness endpoints for the server and the worker.
 - Platform health (`/api/v1/health`, readiness) is separate from analysis completeness (the report status).
 

@@ -53,6 +53,12 @@ def summary(report: dict, link: Optional[str]) -> str:
         lines += ["", f"Findings: {s.get('findings', 0)} ({s.get('material_findings', 0)} material)"]
         for f in [x for x in report.get("findings", []) if x.get("material")][:15]:
             lines.append(f"- {f['severity'].upper()} {f['component']}: {f['reason'].split('. Change:')[0]}")
+    paths = (report.get("business_impact") or {}).get("paths") or []
+    if paths and st != "failed":                                  # CONSUMER-VALUE-PLAN B.2
+        lines += ["", "Business impact (Knowledge Fabric):"]
+        for p in paths[:10]:
+            lines.append(f"- {p['title']} ({p['change_effect'].replace('_', ' ')}): {len(p['test_cases'])} business test case(s)"
+                         + (f"; open defects {', '.join(p['defects'][:3])}" if p["defects"] else ""))
     pol = report.get("policy") or {}
     if report.get("policy_results"):
         lines += ["", f"Release policy ({pol.get('mode')}): {pol.get('outcome')}"]

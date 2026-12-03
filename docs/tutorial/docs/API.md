@@ -291,7 +291,11 @@ Request body:
 
 ### `POST /api/v1/graph/rescan`
 
-**Needs:** `repo_write` (`engineer`, `release_manager`, `administrator`).  Full rescan of every repository (ignores caches), with drift detection against the incremental result.
+**Needs:** `repo_write` (`engineer`, `release_manager`, `administrator`).  Full rescan of every repository (ignores caches), with drift detection against the incremental result. async=true queues it as a job (follow GET /api/v1/jobs/{id}); a large landscape should always use it.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `async` | query | boolean | no |
 
 ### `GET /api/v1/graph/shared-components`
 
@@ -707,7 +711,7 @@ Request body:
 
 ### `POST /api/v1/chat`
 
-**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  A question in plain words about the code the caller may read: who uses a component, what it depends on, which tests exercise it, what one test covers, the flow of an entry point, technical coverage, the most shared components, or a change named exactly (pull request, commit, issue key). The answer says how the question was read, which components it could also have meant and what TIA could not see. Deterministic unless the organisation switched on the operator's language model (`llm` says what was sent).
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  A question in plain words about the code the caller may read: who uses a component, what it depends on, which tests exercise it, what one test covers, the flow of an entry point, technical coverage, the most shared components, or a change named exactly (pull request, commit, issue key). The answer says how the question was read, which components it could also have meant, what TIA could not see, and how current the graph is (`freshness`). Every answer belongs to a conversation (`conversation_id`): send it back and "show me the rest", "the second one", "same for X" or, after a change, "which tests should I rerun?" are understood. Deterministic unless the organisation switched on the operator's language model (`llm` says what was sent).
 
 Request body:
 
@@ -717,12 +721,78 @@ Request body:
 | `repository` | string (optional) | no | answer from this repository only |
 | `component` | string (optional) | no | a node id chosen from the previous answer's alternatives |
 | `intent` | string (optional) | no | overrides the phrase rules: consumers, dependencies, tests, covers, flow, coverage or hotspots |
-| `top_n` | integer (optional) | no |  |
+| `top_n` | integer (optional) | no | the page size (an older name for page_size) |
+| `page_size` | integer (optional) | no | rows in the first page (default 10); the rest are paged or exported |
+| `conversation_id` | string (optional) | no | continue this conversation (from a previous answer); absent: a new conversation starts |
 | `context` | ChatContextIn (optional) | no |  |
+
+### `GET /api/v1/chat/conversations`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  The caller's own conversations, newest first (kept `retention.chat_days`, default 30 days, after the last question).
+
+### `DELETE /api/v1/chat/conversations/{cid}`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  Forget one of the caller's conversations now (questions and answers).
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `cid` | path | string | yes |
+
+### `GET /api/v1/chat/conversations/{cid}`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  One of the caller's conversations: every question and its answer (first page), oldest first.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `cid` | path | string | yes |
+
+### `POST /api/v1/chat/conversations/{cid}/turns/{seq}/page`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  Rows `offset`..`offset+limit` of one answer (the *Show more* button): read from the stored answer, re-filtered through the reader's current access; nothing is asked of the graph again.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `cid` | path | string | yes |
+| `seq` | path | integer | yes |
+
+Request body:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `offset` | integer | no |  |
+| `limit` | integer | no |  |
+
+### `GET /api/v1/chat/conversations/{cid}/turns/{seq}/rows.csv`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  Every row of one answer as CSV (rank, name, type, repository, file, line, why, evidence), for a spreadsheet or a test plan.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `cid` | path | string | yes |
+| `seq` | path | integer | yes |
 
 ### `GET /api/v1/chat/status`
 
-**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  Whether Ask TIA may use a language model here (available: the operator configured one; enabled: this organisation switched it on; active: both), the question types, and the graph version answers come from.
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  Ask TIA question types and graph version. `llm` reports gateway availability for operators; the product UI does not surface it.
+
+### `GET /api/v1/chat/unread-words`
+
+**Needs:** `config_write` (`release_manager`, `administrator`).  Words of questions that matched nothing in the code, the most asked first (only the words and how often, never a question): add the organisation's own word with POST /api/v1/chat/vocabulary so the next question is understood (CONSUMER-VALUE-PLAN A.8).
+
+### `POST /api/v1/chat/vocabulary`
+
+**Needs:** `config_write` (`release_manager`, `administrator`).  Teach Ask TIA one of the organisation's words: `word` (as people ask) means `means` (as the code says it), e.g. terminate -> cancel. A new configuration version (chat.vocabulary), audited; `means: null` removes the word.
+
+Request body:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `word` | string | yes | the word people use in questions |
+| `means` | string (optional) | yes | the word the code uses (null removes the entry) |
+
+### `GET /api/v1/freshness`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  How current and complete the graph is: per readable repository its tracked branch, scanned commit, scan age, whether the remote has moved on (behind), failed or missing scans, and how many repositories send events to TIA without being registered; `line` is the one sentence the web UI shows under answers.
 
 ### `GET /api/v1/kf/catalog`
 
@@ -1030,6 +1100,27 @@ Request body:
 | `ingest` | boolean | no |  |
 | `names` | array (optional) | no |  |
 
+### `GET /api/v1/repositories/discovered`
+
+**Needs:** `repo_write` (`engineer`, `release_manager`, `administrator`).  Repositories whose webhooks reached TIA although they are not registered (newest first). Registering one makes its pushes and pull requests analysed.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `status` | query | string | no |
+
+### `POST /api/v1/repositories/discovered/decision`
+
+**Needs:** `repo_write` (`engineer`, `release_manager`, `administrator`).  register: registers the repository from its clone URL (as POST /api/v1/repositories) and closes the entry; ignore: hides it (a new event does not bring it back; `status=ignored` lists it).
+
+Request body:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `provider` | string | yes |  |
+| `full_name` | string | yes |  |
+| `action` | string | yes |  |
+| `name` | string (optional) | no | the name to register it under (default: from its URL) |
+
 ### `DELETE /api/v1/repositories/{name}`
 
 **Needs:** `repo_delete` (`administrator`).  
@@ -1064,11 +1155,12 @@ Request body:
 
 ### `POST /api/v1/repositories/{name}/sync`
 
-**Needs:** `repo_write` (`engineer`, `release_manager`, `administrator`).  
+**Needs:** `repo_write` (`engineer`, `release_manager`, `administrator`).  Fetch the tracked branch and rescan. async=true queues it as a job (the answer is the job; follow GET /api/v1/jobs/{id}).
 
 | Parameter | In | Type | Required |
 |---|---|---|---|
 | `name` | path | string | yes |
+| `async` | query | boolean | no |
 
 Request body:
 
@@ -1321,7 +1413,7 @@ Request body:
 
 ### `POST /api/v1/webhooks/github`
 
-**Needs:** public.  GitHub pull_request events. Returns quickly: verification and matching happen here, the work is queued.
+**Needs:** public.  GitHub pull_request and push events. Returns quickly: verification and matching happen here, the work is queued. A push to a registered repository's tracked branch rescans it (subscribe the App or webhook to `push`).
 
 ### `POST /api/v1/webhooks/gitlab`
 

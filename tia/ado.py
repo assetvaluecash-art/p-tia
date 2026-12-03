@@ -81,6 +81,24 @@ def allowed_host(cfg: AdoConfig, url: str) -> bool:
     return u.scheme == "https" and (host in ("dev.azure.com", "vssps.dev.azure.com") or host.endswith(".visualstudio.com"))
 
 
+def parse_push_event(payload: dict) -> Optional[dict]:
+    """An Azure DevOps `git.push` service hook -> {full_name, remote_url, branch, commit, base_url}, or None (CONSUMER-VALUE-PLAN C.1)."""
+    if payload.get("eventType") != "git.push":
+        return None
+    try:
+        r = payload["resource"]
+        repo = r["repository"]
+        coll = (payload.get("resourceContainers") or {}).get("collection") or (payload.get("resourceContainers") or {}).get("account") or {}
+        for u in r.get("refUpdates") or []:
+            name, new = str(u.get("name") or ""), str(u.get("newObjectId") or "")
+            if name.startswith("refs/heads/") and new and set(new) != {"0"}:
+                return {"full_name": f"{(repo.get('project') or {}).get('name')}/{repo.get('name')}", "remote_url": repo.get("remoteUrl") or "",
+                        "branch": name[len("refs/heads/"):], "commit": new, "base_url": (coll.get("baseUrl") or "").rstrip("/") or None}
+        return None
+    except (KeyError, TypeError) as e:
+        raise ValueError(f"malformed push event: {e!r}")
+
+
 def parse_pull_request_event(payload: dict) -> Optional[dict]:
     """Facts needed to analyse, or None when the event needs no analysis (not a PR event, abandoned/completed, a draft). ValueError if malformed."""
     if payload.get("eventType") not in PR_EVENTS:

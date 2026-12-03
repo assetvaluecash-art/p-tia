@@ -136,10 +136,11 @@ def main():
         health.serve_worker_endpoints(int(os.environ["TIA_WORKER_METRICS_PORT"]), db, os.environ.get("TIA_WORKER_METRICS_HOST", "127.0.0.1"))
     logging.getLogger("tia.worker").info("worker started", extra={"kinds": list(handlers)})
     try:
-        from .analysis_service import kf_watchdog
+        from .analysis_service import kf_watchdog, scan_watchdog
         q = JobQueue(db)
         akey = audit_key.encode() if audit_key else None
-        Worker(q, handlers, maintenance=[(600, lambda: kf_watchdog(db, q, akey))]).run_forever(stop)   # the KF poll chain never dies
+        # the Knowledge Fabric poll chain and the scheduled repository sweep never die
+        Worker(q, handlers, maintenance=[(600, lambda: kf_watchdog(db, q, akey)), (600, lambda: scan_watchdog(db, q, akey))]).run_forever(stop)
     except KeyboardInterrupt:
         stop.set()
 

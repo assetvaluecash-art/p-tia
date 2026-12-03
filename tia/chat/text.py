@@ -30,6 +30,7 @@ test tests tested testing retest cover covers covered covering coverage exercise
 flow flows happen happens happened walk through step steps trace work works
 code component components part parts piece pieces thing things shared common hotspot hotspots
 directly indirectly currently really actually exactly else anything anyone something someone
+blow blows up fall falls over goes wrong touch
 """.split())
 
 # words that name the kind of component wanted

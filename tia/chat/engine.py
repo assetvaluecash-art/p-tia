@@ -19,10 +19,11 @@ from typing import Callable, Optional
 
 from ..kfbridge import ISSUE_KEY
 from ..kfrouter import COMMIT, NOT_ISSUE_PREFIXES, PR, anchors
-from . import retrieve
+from . import followup, planner, retrieve
+from .split import split
 from .client import TiaError
 from .index import IndexCache
-from .intent import answer_type, aspect, classify
+from .intent import COMPONENT_INTENTS, answer_type, classify
 from .rank import top
 from .resolve import Candidate, Resolution, resolve
 from .settings import Settings
@@ -51,6 +52,21 @@ def spans(question: str) -> list:
     return out
 
 
+_REPO_PHRASE = re.compile(r"\b(?:in|of|from|inside|within|for)\s+(?:the\s+)?(?:repo(?:sitory)?\s+)?([A-Za-z0-9][A-Za-z0-9._-]*)(?:\s+repo(?:sitory)?)?", re.I)
+
+
+def _repository_in(q: str, repos: set) -> tuple:
+    """"In KFabric-Ingestion-V2, who calls stop_job?" -> ("KFabric-Ingestion-V2", "who calls stop_job?"): a registered repository the caller
+    can read, named after in/of/from, is a filter and not the component (A.6)."""
+    low = {r.lower(): r for r in repos}
+    for m in _REPO_PHRASE.finditer(q):
+        name = low.get(m.group(1).lower())
+        if name:
+            rest = (q[:m.start()] + " " + q[m.end():]).strip(" ,")
+            return name, " ".join(rest.split())
+    return None, q
+
+
 def _plural(n, one: str, many: Optional[str] = None) -> str:
     return f"{n} {one if n == 1 else (many or one + 's')}"
 
@@ -73,9 +89,12 @@ class ChatRetriever:
 
     # ---- the whole flow -----------------------------------------------------------------------------------------------------------
     def ask(self, question: str, *, top_n: Optional[int] = None, repository: Optional[str] = None, context: Optional[dict] = None,
-            component: Optional[str] = None, intent: Optional[str] = None) -> dict:
-        """context: the `context` of the previous answer in the same conversation ("and its tests?" is then asked of the same
-        component). component: a node id chosen from `alternatives`. intent: overrides the phrase rules."""
+            component: Optional[str] = None, intent: Optional[str] = None, previous: Optional[dict] = None,
+            history: Optional[list] = None, filters: Optional[list] = None) -> dict:
+        """previous: the previous turn of the same conversation ({"context", "rows"}): "the second one", "same for X", "it" and, after a
+        change, "which tests should I rerun?" are read against it (A.3). context: the previous answer's `context` alone, for a client
+        that keeps no conversation. component: a node id chosen from `alternatives`. intent: overrides the phrase rules.
+        The answer carries every ranked row in `rows` (at most retrieve.MAX_ROWS) and the first page (top_n) in `answers`."""
         q = " ".join(str(question or "").split())
         if not q:
             raise ValueError("the question is empty")
@@ -83,15 +102,63 @@ class ChatRetriever:
             raise ValueError(f"the question is longer than {MAX_QUESTION} characters")
         s = self.settings.with_(top_n=top_n)
         index = self.cache.get(self.client, repository)
+        prev_ctx = (previous or {}).get("context") or context or {}
         out = {"question": q, "status": "ok", "intent": None, "resolved": [], "answers": [], "answers_total": 0, "alternatives": [],
                "summary": "", "totals": [], "notes": [], "limits": list(index.notes), "graph_version": index.graph_version,
-               "context": context or None}
+               "context": prev_ctx or None, "rows": []}
         if not index.entries:
             out.update(status="not_found", intent=classify(q, intent),
                        summary="TIA has no analysed code you can read: ingest a repository first.")
             return out
-        # phase 5: pass the name-index snapshot so the LLM can ground aliases in real labels
-        read = self.llm.read(q, index=index) if self.llm is not None else None
+        # 0. a follow-up of the previous answer (A.3): phrase rules, no model
+        fu = followup.read(q) if (previous or context) and component is None else None
+        follow = None
+        if fu and fu["act"] in ("more", "all"):
+            out.update(status="no_component", intent={"value": prev_ctx.get("intent") or "none", "how": "follow_up", "matched": fu["act"]},
+                       summary="There is no earlier list in this conversation to continue: ask a question first.")
+            return out
+        if fu and fu["act"] == "pick":
+            rows = (previous or {}).get("rows") or []
+            i = fu["index"]
+            row = rows[-1] if i == -1 and rows else rows[i - 1] if 0 < i <= len(rows) else None
+            if row is None:
+                out.update(status="not_found", intent={"value": prev_ctx.get("intent") or "none", "how": "follow_up", "matched": fu["said"]},
+                           summary=(f"The last list has {len(rows)} row(s): there is no row {i}." if rows else
+                                    "There is no earlier list in this conversation to pick from."))
+                return out
+            if row.get("node") in index.by_id:
+                component, follow = row["node"], f"{fu['said']} of the previous list ({row.get('name')})"
+                q = fu["rest"] or q
+                if intent is None and classify(q)["how"] == "default":
+                    intent = prev_ctx.get("intent") if prev_ctx.get("intent") in COMPONENT_INTENTS + ("flow",) else "consumers"
+            else:                                                    # a test case, a business item: say what TIA knows about the row
+                out.update(intent={"value": prev_ctx.get("intent") or "none", "how": "follow_up", "matched": fu["said"]},
+                           answers=[{"rank": 1, **row}], rows=[{"rank": 1, **row}], answers_total=1,
+                           summary=f"{row.get('name')}: {row.get('why') or row.get('type') or ''}".strip())
+                return out
+        if fu and fu["act"] == "same_question" and intent is None and classify(fu["text"])["how"] == "default" \
+                and prev_ctx.get("intent") in COMPONENT_INTENTS + ("flow", "coverage"):
+            q, intent, follow = fu["text"], prev_ctx["intent"], f"the same question about {fu['text']}"
+        if follow:
+            out["notes"].append(f"Read as a follow-up: {follow}.")
+        # several questions in one message (A.5): each is answered in turn
+        if component is None and fu is None:
+            parts = split(q)
+            if len(parts) > 1:
+                return self._parts(out, parts, s, repository, previous, context)
+        # "in <repository>": a filter, never the subject (A.6)
+        if repository is None:
+            repo, q2 = _repository_in(q, {e.repo for e in index.entries if e.repo})
+            if repo:
+                repository, q = repo, q2
+                index = self.cache.get(self.client, repository)
+                out["notes"].append(f"Answered within repository {repo}.")
+        plan = planner.read(q)
+        if plan["intent"] and intent is None:
+            intent = plan["intent"]
+        out["_filters"] = plan["filters"] + list(filters or [])
+        # rules first (A.9): the model reads the question only when no phrase rule did
+        read = self.llm.read(q, index=index) if self.llm is not None and classify(q, intent)["how"] == "default" else None
 
         # 1. a named change (pull request, commit, issue key): the finished report, never a guess
         named = change_anchors(q) if component is None else []
@@ -105,17 +172,27 @@ class ChatRetriever:
                 out["notes"].append(f"TIA could not look up {what}: {e}")
             if analyses:
                 out["intent"] = {"value": "change", "how": "anchor", "matched": what}
-                found = retrieve.change(self.client, q, analyses, aspect(q), s)
-                return self._finish(out, found, s, self._change_summary)
+                return self._change(out, q, analyses, s)
             out["notes"].append(f"TIA has no analysis that names {what}. It does not guess a change from a question: analyse the change "
                                 "in TIA first, then ask again.")
+        # 1b. after a change answer, "which tests should I rerun?", "and the business impact?" are about that change (A.3)
+        prev_an = prev_ctx.get("analysis")
+        if prev_an and not named and component is None and intent is None:
+            asp, rule0 = retrieve.change_aspect(q), classify(q)
+            if asp or rule0["how"] == "default" or rule0.get("focus") == "impact":
+                out["intent"] = {"value": "change", "how": "follow_up", "matched": f"analysis {prev_an.get('analysis_id')}"}
+                return self._change(out, q, [prev_an], s)
 
         # 2. what is asked (phrase rules win when they match; the LLM fills in only when rules have no phrase)
         rule = classify(q, intent)
         if intent is None and read and read.get("intent") and rule["how"] == "default":
             out["intent"] = {"value": read["intent"], "how": "llm", "matched": None}
+        elif intent is None and rule["how"] == "default" and prev_ctx.get("intent") in COMPONENT_INTENTS + ("flow",):
+            out["intent"] = {"value": prev_ctx["intent"], "how": "follow_up", "matched": "the previous question"}   # no phrase: same question
         else:
             out["intent"] = rule
+        if follow and out["intent"]["how"] == "given":
+            out["intent"] = {**out["intent"], "how": "follow_up", "matched": follow}
         kind = out["intent"]["value"]
         if kind == "change":
             out.update(status="not_found", summary=_NOT_ANALYSED if named else
@@ -125,6 +202,7 @@ class ChatRetriever:
         if out["intent"]["how"] == "default":
             out["notes"].append(_DEFAULT_NOTE)
         if kind == "hotspots":
+            out["context"] = {"components": [], "intent": "hotspots"}
             return self._finish(out, retrieve.hotspots(self.client, s), s, self._hotspot_summary)
 
         # 3. which component ("which endpoints call X": `endpoints` is the kind of answer wanted, not part of X's name)
@@ -133,13 +211,19 @@ class ChatRetriever:
             skip += (said,)
         res = self._resolve(q, read, index, s, kind, skip, component, context)
         out["notes"] += res.notes
+        out["_unknown"] = list(res.unknown)                        # words the code has nowhere: counted for the vocabulary (A.8)
         out["resolved"] = [c.public() for c in res.resolved]
         out["alternatives"] = [c.public() for c in res.alternatives]
         landscape = kind == "coverage" and res.status in ("not_found", "none_named")
         if landscape and res.words:
             out["notes"].append(f"No component matches {', '.join(res.words)}: coverage is shown for all entry points.")
         if not landscape and res.status in ("not_found", "none_named", "needs_choice"):
-            return self._unresolved(out, res, kind, named)
+            ans = self._unresolved(out, res, kind, named)
+            if ans["status"] in ("not_found", "no_component") and not res.action and self.llm is not None and hasattr(self.llm, "plan"):
+                planned = self._planned(q, s, repository, index, history)
+                if planned is not None:
+                    return planned
+            return ans
         if res.resolved:
             out["context"] = {"components": [{"node": c.entry.id, "score": round(c.score, 3)} for c in res.resolved], "intent": kind}
 
@@ -226,7 +310,93 @@ class ChatRetriever:
                 return Resolution("ok" if len(kept) == 1 else "ambiguous", kept, close=len(kept), notes=res.notes)
         return res
 
+    _ASPECT_WORDS = {"tests": "which tests should I rerun", "entry_points": "which entry points should I test",
+                     "business": "what is the business impact", "unknowns": "what could not be checked", "findings": "what breaks"}
+
+    def _planned(self, q: str, s: Settings, repository, index, history) -> Optional[dict]:
+        """The language model's plan for a question the rules could not read (A.9). Each step is run by TIA's rules (a retriever with no
+        model), the last step's answer is returned: every row is TIA's. None when the model gave no usable plan."""
+        steps = self.llm.plan(q, history=history, index=index)
+        if not steps:
+            return None
+        rules = ChatRetriever(self.client, self.settings, self.cache)
+        last, done = None, []
+        for st in steps:
+            a, tool = st["args"], st["tool"]
+            flt = [{"kind": "untested", "said": "untested"} if f == "untested" else {"kind": "other_service", "said": "in another service"}
+                   if f == "other_service" else {"kind": "severity", "value": f, "said": f} for f in a.get("filters") or []]
+            if tool == "graph_query" and a.get("question") in COMPONENT_INTENTS and a.get("component"):
+                last = rules.ask(a["component"], intent=a["question"], top_n=s.top_n, repository=repository, filters=flt)
+            elif tool == "flow" and a.get("entry_point"):
+                last = rules.ask(a["entry_point"], intent="flow", top_n=s.top_n, repository=repository)
+            elif tool == "coverage":
+                last = rules.ask(a.get("component") or "what is not tested", intent="coverage", top_n=s.top_n, repository=repository)
+            elif tool == "shared_components":
+                last = rules.ask("which components are most shared", intent="hotspots", top_n=s.top_n, repository=repository)
+            elif tool == "change" and a.get("identifier"):
+                last = rules.ask(f"{self._ASPECT_WORDS.get(a.get('aspect') or 'findings', 'what breaks')} for {a['identifier']}",
+                                 top_n=s.top_n, repository=repository, filters=flt)
+            else:
+                continue
+            done.append(f"{tool}({', '.join(f'{k}={v}' for k, v in a.items())})")
+        if last is None:
+            return None
+        last["question"] = q
+        last["intent"] = {**(last.get("intent") or {}), "how": "llm_plan", "matched": "; ".join(done)}
+        last["notes"] = [f"Planned by the language model: {'; then '.join(done)}. Every row comes from TIA."] + (last.get("notes") or [])
+        if last.get("answers"):
+            text = self.llm.word(last)
+            if text:
+                last["summary_rules"], last["summary"], last["summary_by"] = last["summary"], text, "llm"
+        return last
+
+    def _parts(self, out: dict, parts: list, s: Settings, repository, previous, context) -> dict:
+        answers = [self.ask(p, top_n=s.top_n, repository=repository, previous=previous, context=context) for p in parts]
+        for a in answers:
+            a.pop("rows", None)
+            a.pop("_filters", None)
+        ok = [a for a in answers if a["status"] in ("ok", "ambiguous")]
+        out.update(status="ok" if ok else answers[0]["status"], parts=answers, intent={"value": "several", "how": "rule", "matched": f"{len(parts)} questions"},
+                   summary=" ".join(f"({i}) {a['summary']}" for i, a in enumerate(answers, 1)), context=answers[-1].get("context"),
+                   answers_total=sum(a["answers_total"] for a in answers))
+        out["notes"].append(f"The message holds {len(parts)} questions: each is answered on its own.")
+        out.pop("_filters", None)
+        return out
+
+    def _removed(self, out: dict, q: str) -> Optional[dict]:
+        """A component the current code no longer has: say when it went and who used it before, instead of "not found" (A.6)."""
+        names = [t for t in re.findall(r"[A-Za-z_][\w.]*", q) if ("_" in t or re.search(r"[a-z][A-Z]", t)) and len(t) > 2]
+        names += [f"{m.group(1).upper()} {m.group(2)}" for m in re.finditer(r"\b(GET|POST|PUT|PATCH|DELETE)\s+(/\S+)", q, re.I)]
+        if not names:
+            return None
+        try:
+            gone = self.client.removed(names)
+        except TiaError:
+            return None
+        if not gone:
+            return None
+        rows = []
+        for g in gone:
+            for c in g.get("callers") or []:
+                rows.append({"name": c.get("name"), "type": c.get("type"), "node": None, "repo": c.get("repo"), "file": c.get("file"),
+                             "line": c.get("line"), "why": f"called {g['name']} in the previous version", "evidence_status": c.get("evidence_status")})
+        first = gone[0]
+        out.update(status="removed", rows=[{"rank": i, **r} for i, r in enumerate(rows, 1)], answers_total=len(rows),
+                   intent=out.get("intent") or {"value": "consumers", "how": "default", "matched": None},
+                   summary=(f"{first['name']} is not in the current code of {first.get('repo')}: the revision TIA scans now"
+                            + (f" ({first['now_revision'][:7]})" if first.get("now_revision") else "") + " no longer has it. "
+                            + (f"In the previous version it was used by {len(rows)} component(s); they are listed." if rows else
+                               "In the previous version nothing used it.")
+                            + (f" Changes analysed since: {', '.join(first['analyses'][:3])}." if first.get("analyses") else "")))
+        out["answers"] = out["rows"][:10]
+        out["notes"].append("Answered from the previous version of the graph: the component was removed or renamed since.")
+        return out
+
     def _unresolved(self, out: dict, res: Resolution, kind: str, named: list) -> dict:
+        if res.status == "not_found" and not res.action:
+            gone = self._removed(out, out["question"])
+            if gone is not None:
+                return gone
         if res.status == "needs_choice":
             out["status"] = "needs_choice"
             out["summary"] = (f"{res.close} components fit \"{' '.join(res.words) or out['question']}\" about equally, too many to answer "
@@ -238,14 +408,34 @@ class ChatRetriever:
         elif res.status == "none_named":
             out["status"] = "no_component"
             out["summary"] = "The question names no component. Name a function, an endpoint (GET /path), a class, a test or a file."
+        elif res.action:
+            rest = " ".join(w for w in res.words if w != res.action)
+            out["status"] = "not_found"
+            out["summary"] = (f"No component in the analysed code does \"{res.action}\"" + (f" for \"{rest}\"" if rest else "") + ". TIA does "
+                              "not answer with a component that does something else (see notes)" +
+                              ("; related components are listed as alternatives." if res.alternatives else "."))
         else:
             out["status"] = "not_found"
             out["summary"] = "No component in the analysed code matches" + (f" \"{' '.join(res.words)}\"." if res.words else " the question.")
         return out
 
+    def _change(self, out: dict, q: str, analyses: list, s: Settings) -> dict:
+        asp = retrieve.change_aspect(q)
+        an = analyses[0]
+        out["context"] = {"components": [], "intent": "change", "aspect": asp or "findings",
+                          "analysis": {k: an.get(k) for k in ("analysis_id", "repository", "status", "pull_request", "proposed_revision")}}
+        return self._finish(out, retrieve.change(self.client, q, analyses, asp, s), s, self._change_summary)
+
     def _finish(self, out: dict, found, s: Settings, summarise, res: Optional[Resolution] = None) -> dict:
-        out["answers"] = ([{"rank": i, **a} for i, a in enumerate(found.answers[:s.top_n], 1)] if found.ranked
-                          else top(found.answers, s.top_n))
+        filters = out.pop("_filters", None) or []
+        if filters and found.answers:
+            own = {c.entry.service for c in (res.resolved if res else []) if c.entry.service}
+            found.answers, notes = planner.apply(found.answers, filters, own)
+            out["notes"] += notes
+        ranked = ([{"rank": i, **a} for i, a in enumerate(found.answers[:retrieve.MAX_ROWS], 1)] if found.ranked
+                  else top(found.answers, retrieve.MAX_ROWS))
+        out["rows"] = ranked
+        out["answers"] = [{k: v for k, v in a.items() if k != "text_all"} for a in ranked[:s.top_n]]
         out["answers_total"] = len(found.answers)
         out["totals"] = found.totals
         out["notes"] += found.notes
@@ -267,7 +457,8 @@ class ChatRetriever:
     @staticmethod
     def _shown(out: dict) -> str:
         n, total = len(out["answers"]), out["answers_total"]
-        return "" if not n else (f" All {n} are shown." if n == total and n > 1 else f" The top {n} of {total} are shown." if n < total else "")
+        return "" if not n else (f" All {n} are shown." if n == total and n > 1 else
+                                 f" 1-{n} of {total} are shown: ask \"show me the rest\" or \"show all\" for more." if n < total else "")
 
     def _component_summary(self, out: dict) -> str:
         kind = out["intent"]["value"]
@@ -333,5 +524,21 @@ class ChatRetriever:
         of = f" of {t['repository']}" if t.get("repository") else ""
         pr = f", pull request {t['pull_request']}" if t.get("pull_request") else ""
         rev = f", revision {t['revision']}" if t.get("revision") else ""
-        return (f"Analysis {t['component']}{of}{pr}{rev} (status {t.get('status')}): {_plural(t.get('findings', 0), 'finding')} besides "
-                f"what TIA could not determine (see limits)." + self._shown(out))
+        head = f"Analysis {t['component']}{of}{pr}{rev} ({t.get('status_words') or t.get('status')})"
+        a = t.get("aspect")
+        if a == "tests" and t.get("written_tests"):
+            body = (f"rerun {_plural(t.get('selected', 0), 'written test case')}"
+                    + (f"; {t['unmapped']} name nothing TIA can match: check them by hand" if t.get("unmapped") else "")
+                    + (f"; {t['not_selected']} are not reached by the change" if t.get("not_selected") else ""))
+        elif a == "tests":
+            body = f"{_plural(t.get('automated', 0), 'automated test')} exercise what the change reaches"
+        elif a == "entry_points":
+            body = f"{_plural(t.get('entry_points', 0), 'entry point')} to test, the strongest change effect first"
+        elif a == "business":
+            body = (f"{_plural(t.get('business', 0), 'business item')} reached" if t.get("business") else "no business impact recorded")
+        elif a == "unknowns":
+            body = f"{_plural(t.get('unknowns', 0), 'thing')} TIA could not fully check, those that limit the report first"
+        else:
+            body = (f"{_plural(t.get('findings', 0), 'finding')}" + (f", {t['need_attention']} need attention" if t.get("need_attention") else "")
+                    + "; the ones that need attention come first. Ask \"which tests should I rerun?\" or \"what could not be checked?\"")
+        return f"{head}: {body}." + self._shown(out)

@@ -41,6 +41,7 @@ _RULES = (
                   r"|\b(?:used|called|consumed|referenced|imported|invoked) (?:by|from)\b|\bcallers?\b|\bconsumers?\b|\busages?\b|\bupstream\b|\bdependents?\b"
                   r"|\bincoming calls?\b|\b(?:what|which .*?) (?:breaks?|(?:is|are|gets?|would be|will be|could be|might be) (?:affected|impacted|broken))\b"
                   r"|\bimpact(?:s|ed)?\b|\bblast radius\b|\baffect(?:s|ed)?\b|\bsafe to (?:change|modify|remove|delete|rename|refactor)\b"
+                  r"|\bblows? up\b|\bfalls? over\b|\bgoes wrong\b"
                   r"|\bif (?:i|we|someone|you) (?:change|modify|remove|delete|rename|touch|refactor|break)\b|\bdepend(?:s|ing)? on\b"),
 )
 RULES = tuple((name, re.compile(rx)) for name, rx in _RULES)
@@ -49,7 +50,7 @@ RULES = tuple((name, re.compile(rx)) for name, rx in _RULES)
 _CHANGE = re.compile(r"\bwhat (?:has |have |was |were |got )?changed\b|\brecent(?:ly)? chang(?:es?|ed)\b"
                      r"|\b(?:last|latest|recent|this|my|our) (?:commit|pull request|pr|merge request|mr|release|deployment|diff|branch)s?\b")
 # a `consumers` question that asks what a change would break, rather than who the callers are: the entry points matter most
-_IMPACT = re.compile(r"\bbreaks?\b|\bbroken\b|\baffect(?:s|ed)?\b|\bimpact(?:s|ed)?\b|\bblast radius\b|\bsafe to\b|\bretest\b"
+_IMPACT = re.compile(r"\bbreaks?\b|\bbroken\b|\baffect(?:s|ed)?\b|\bimpact(?:s|ed)?\b|\bblast radius\b|\bsafe to\b|\bretest\b|\bblows? up\b"
                      r"|\bif (?:i|we|someone|you) (?:change|modify|remove|delete|rename|touch|refactor|break)\b")
 # "which endpoints call X": the kind of row wanted, named right after the question word
 _ANSWER_TYPE = re.compile(r"^(?:and |so |ok |then )?(?:which|what|list|show|name)(?: me)?(?: all| the| other)*"

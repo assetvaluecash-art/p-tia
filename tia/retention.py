@@ -10,6 +10,8 @@ the runtime role can never delete audit records:
   incident   incidents, incident links and verdicts older than the limit
   audit      audit entries older than the limit: the last removed entry's sequence number and hash are kept as an ANCHOR, so the remaining
              chain still verifies, and the purge itself is the first audit entry written afterwards
+  chat       Ask TIA conversations not touched for `chat_days` (default CHAT_DEFAULT_DAYS even when nothing is configured: questions are
+             user content, CONSUMER-VALUE-PLAN D2); the API also removes them as it reads
 Every run reports what it removed, per tenant and category.
 """
 from __future__ import annotations
@@ -23,8 +25,9 @@ from typing import Optional
 
 import psycopg
 
-KEYS = ("graph_days", "analysis_days", "runtime_days", "incident_days", "audit_days")
-MINIMUM = {"graph_days": 1, "analysis_days": 30, "runtime_days": 1, "incident_days": 30, "audit_days": 365}
+KEYS = ("graph_days", "analysis_days", "runtime_days", "incident_days", "audit_days", "chat_days")
+MINIMUM = {"graph_days": 1, "analysis_days": 30, "runtime_days": 1, "incident_days": 30, "audit_days": 365, "chat_days": 1}
+CHAT_DEFAULT_DAYS = 30
 RUNTIME_KINDS = ("runtime_edge", "deployment", "test_run", "coverage")
 INCIDENT_KINDS = ("incident", "incident_link", "verdict")
 
@@ -37,7 +40,7 @@ def validate(raw, problems: list) -> Optional[dict]:
     for k, v in raw.items():
         if k not in KEYS:
             problems.append(f"unknown setting 'retention.{k}' (one of {', '.join(KEYS)})")
-        elif v is not None and (not isinstance(v, int) or isinstance(v, bool) or v < MINIMUM[k] or v > 36500):
+        elif v is not None and (not isinstance(v, int) or isinstance(v, bool) or v < MINIMUM[k] or v > (3650 if k == "chat_days" else 36500)):
             problems.append(f"retention.{k} must be a whole number of days from {MINIMUM[k]} to 36500, or null")
         else:
             out[k] = v
@@ -68,6 +71,8 @@ def enforce_tenant(c, tenant_id: str, retention: dict, now: Optional[datetime] =
     if "incident_days" in cut:
         out["incident"] = c.execute("delete from evidence_records where tenant_id = %s and kind = any(%s) and ingested_at < %s",
                                     (t, list(INCIDENT_KINDS), cut["incident_days"])).rowcount
+    chat_cut = now - timedelta(days=(retention or {}).get("chat_days") or CHAT_DEFAULT_DAYS)
+    out["chat"] = c.execute("delete from chat_conversations where tenant_id = %s and updated_at < %s", (t, chat_cut)).rowcount
     if "audit_days" in cut:
         iso = cut["audit_days"].isoformat(timespec="seconds")
         last = c.execute("select seq, hash from audit_log where tenant_id = %s and ts < %s order by seq desc limit 1", (t, iso)).fetchone()

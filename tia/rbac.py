@@ -86,6 +86,12 @@ ROUTES = {
     ("GET", "/api/v1/impact-analyses/{aid}"): "read", ("GET", "/analyses/{aid}"): "read",
     ("GET", "/api/v1/impact-analyses/{aid}/tester-pack"): "read", ("GET", "/api/v1/graph/query"): "read",
     ("POST", "/api/v1/chat"): "read", ("GET", "/api/v1/chat/status"): "read",          # Ask TIA (tia.chat): reads only
+    ("GET", "/api/v1/chat/conversations"): "read", ("GET", "/api/v1/chat/conversations/{cid}"): "read",
+    ("DELETE", "/api/v1/chat/conversations/{cid}"): "read", ("POST", "/api/v1/chat/conversations/{cid}/turns/{seq}/page"): "read",
+    ("GET", "/api/v1/chat/conversations/{cid}/turns/{seq}/rows.csv"): "read",                  # the caller's own conversations only (A.2)
+    ("GET", "/api/v1/chat/unread-words"): "config_write", ("POST", "/api/v1/chat/vocabulary"): "config_write",        # A.8
+    ("GET", "/api/v1/freshness"): "read",                                                   # CONSUMER-VALUE-PLAN C.4
+    ("GET", "/api/v1/repositories/discovered"): "repo_write", ("POST", "/api/v1/repositories/discovered/decision"): "repo_write",   # C.3
     ("GET", "/api/v1/impact-analyses/{aid}/graph"): "read", ("GET", "/api/v1/impact-analyses/{aid}/comment"): "read",
     ("GET", "/api/v1/impact-analyses/{aid}/evidence"): "read", ("GET", "/api/v1/impact-analyses/{aid}/paths"): "read",
     ("GET", "/api/v1/impact-analyses/{aid}/unknowns"): "read", ("GET", "/api/v1/evidence-snapshots/{sid}"): "read",

@@ -26,7 +26,7 @@ or the [administrator guide](ADMIN-GUIDE.md), that the operator must run and evi
 | CC6.1, C1.1 | 8.24 | Tenant secrets AES-256-GCM, per-tenant keys wrapped outside the database; customer-managed keys (AWS KMS, Azure Key Vault, Vault Transit) | Product | `tests/test_secretstore.py`, `tests/test_saas.py` |
 | CC6.7 | 8.24 | TLS required to the database off-machine and for credential-carrying outbound calls; HSTS | Product | `tia/transport.py`, `tests/test_credentials.py` |
 | C1.1 | 8.12 | Credentials found in source, logs, evidence or reports are withheld | Product | `tests/test_secretstore.py` |
-| C1.2, P4.2 | 8.10 | Retention per tenant; offboarding deletes every tenant row and its keys (crypto-shredding of backups) | Product + Ops | `tia/retention.py`, `tests/test_release3.py`, `tests/test_tenants.py` |
+| C1.2, P4.2 | 8.10 | Retention per tenant; offboarding deletes every tenant row and its keys (crypto-shredding of backups); Ask TIA questions are user content, kept only in the asker's own conversations for `retention.chat_days` (default 30) and deletable at once (`DELETE /api/v1/chat/conversations/{cid}`) | Product + Ops | `tia/retention.py`, `tests/test_release3.py`, `tests/test_tenants.py`, `tests/test_chat.py` |
 | — | 5.34 | Data residency by region; air-gapped installation | Product | `tests/test_saas.py`, `tests/test_airgap.py` |
 
 ## 3. Logging, monitoring and integrity

@@ -92,6 +92,20 @@ def parse_pull_request(payload: dict) -> Optional[dict]:
         raise ValueError(f"malformed pull_request event: {e!r}")
 
 
+def parse_push(payload: dict) -> Optional[dict]:
+    """A GitHub `push` event -> {full_name, clone_url, branch, commit, installation_id}, or None for a tag, a deleted branch or an empty push
+    (CONSUMER-VALUE-PLAN C.1: a push to the tracked branch rescans the repository). Raises ValueError if malformed."""
+    try:
+        ref, repo = str(payload["ref"]), payload["repository"]
+        if not ref.startswith("refs/heads/") or payload.get("deleted") or not payload.get("after") or set(str(payload["after"])) == {"0"}:
+            return None
+        return {"full_name": repo["full_name"], "clone_url": repo.get("clone_url") or repo.get("html_url") or "",
+                "branch": ref[len("refs/heads/"):], "commit": str(payload["after"]),
+                "installation_id": (payload.get("installation") or {}).get("id")}
+    except (KeyError, TypeError) as e:
+        raise ValueError(f"malformed push event: {e!r}")
+
+
 def github_full_name(url: Optional[str]) -> Optional[str]:
     """'owner/name' of a GitHub clone URL, or None when the URL is not an https/ssh GitHub style remote."""
     if not url or url.startswith(("file:", "/")) or "://" not in url and "@" not in url:

@@ -52,6 +52,9 @@ class Repo:
     analysed_commit: Optional[str] = None       # revision of the last extraction that completed
     last_successful_scan: Optional[float] = None
     scan_files_failed: int = 0
+    # what the remote has (CONSUMER-VALUE-PLAN C.4): the newest commit of the tracked branch seen in a push event or a scheduled sweep
+    remote_commit: Optional[str] = None
+    remote_seen: Optional[float] = None
 
     def public(self) -> dict:
         d = asdict(self)
@@ -269,6 +272,8 @@ class RepoService:
                     pass                # keep the last known default rather than fail the sync
             repo = self._refresh_meta(repo, None)
             repo.last_error = None
+            if repo.kind == "remote":                               # a fetch is the freshest view of the remote there is
+                repo.remote_commit, repo.remote_seen = repo.last_commit, time.time()
         except IngestError as e:
             repo.last_error = str(e)
             repo.scan_status, repo.scan_error = "failed", str(e)
@@ -278,6 +283,35 @@ class RepoService:
         self.store.put_repo(repo)
         self.store.audit("repository_synced", name=repo.name, commit=repo.last_commit)
         return repo
+
+    def tracked_branch(self, name: str) -> Optional[str]:
+        """The branch TIA scans (the remote's default branch unless one was chosen at registration); None for a local or uploaded one."""
+        repo = self.get(name)
+        if repo.kind != "remote":
+            return None
+        return None if repo.default_branch in (None, "", "HEAD") else repo.default_branch
+
+    def note_remote(self, name: str, commit: str) -> None:
+        """The remote's tracked branch is at `commit` (a push event or a sweep said so): kept to tell whether the scan is behind."""
+        repo = self.get(name)
+        if repo.remote_commit != commit:
+            repo.remote_commit, repo.remote_seen = commit, time.time()
+            self.store.put_repo(repo)
+
+    def remote_head(self, name: str, token: Optional[str] = None) -> Optional[str]:
+        """The commit the remote's tracked branch points at now (git ls-remote; nothing is fetched). None for local and uploaded
+        repositories."""
+        repo = self.get(name)
+        if repo.kind != "remote":
+            return None
+        _require_tls_for_token(repo.url, token)
+        ref = f"refs/heads/{repo.default_branch}" if repo.default_branch not in (None, "", "HEAD") else "HEAD"
+        out = _git(["ls-remote", "origin", ref], cwd=repo.path, provider=repo.provider, token=token)
+        for line in out.splitlines():
+            sha, _, name_ = line.partition("\t")
+            if name_.strip() == ref and sha:
+                return sha.strip()
+        return None
 
     def record_scan(self, name: str, commit: Optional[str] = None, files_failed: int = 0, error: Optional[str] = None):
         """Record the outcome of an extraction (called after the fetch): ok, partial or failed.

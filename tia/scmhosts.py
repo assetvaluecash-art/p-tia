@@ -127,6 +127,43 @@ def parse_event(cfg: HostConfig, headers, payload: dict) -> Optional[dict]:
         raise ValueError(f"malformed {cfg.provider} event: {e!r}")
 
 
+def parse_push(cfg: HostConfig, headers, payload: dict) -> Optional[dict]:
+    """A push to a branch -> {full_name, remote_url, branch, commit}, or None (not a push, a tag, a deleted branch). GitLab `Push Hook`,
+    Bitbucket Cloud `repo:push`, Bitbucket Data Center `repo:refs_changed` (CONSUMER-VALUE-PLAN C.1). ValueError if malformed."""
+    zero = lambda sha: not sha or set(str(sha)) == {"0"}
+    try:
+        if cfg.provider == "gitlab":
+            if payload.get("object_kind") != "push":
+                return None
+            ref = str(payload["ref"])
+            if not ref.startswith("refs/heads/") or zero(payload.get("after")):
+                return None
+            proj = payload["project"]
+            return {"full_name": proj["path_with_namespace"], "remote_url": proj.get("git_http_url") or proj.get("http_url") or "",
+                    "branch": ref[len("refs/heads/"):], "commit": str(payload["after"]), "project_id": str(proj.get("id") or "") or None}
+        key = headers.get("x-event-key") or ""
+        if key == "repo:push":                                                        # Bitbucket Cloud
+            repo = payload["repository"]
+            for ch in (payload.get("push") or {}).get("changes") or []:
+                new = ch.get("new") or {}
+                if new.get("type") == "branch" and (new.get("target") or {}).get("hash"):
+                    return {"full_name": repo["full_name"], "remote_url": f"https://bitbucket.org/{repo['full_name']}.git",
+                            "branch": new["name"], "commit": new["target"]["hash"], "project_id": None}
+            return None
+        if key == "repo:refs_changed":                                                # Bitbucket Data Center
+            repo = payload["repository"]
+            clone = next((l["href"] for l in (repo.get("links") or {}).get("clone", []) if l.get("name") in ("http", "https")), "")
+            for ch in payload.get("changes") or []:
+                ref = (ch.get("ref") or {}).get("id") or ch.get("refId") or ""
+                if ref.startswith("refs/heads/") and ch.get("type") != "DELETE" and not zero(ch.get("toHash")):
+                    return {"full_name": f"{repo['project']['key']}/{repo['slug']}", "remote_url": clone,
+                            "branch": ref[len("refs/heads/"):], "commit": ch["toHash"], "project_id": None}
+            return None
+        return None
+    except (KeyError, TypeError) as e:
+        raise ValueError(f"malformed {cfg.provider} push event: {e!r}")
+
+
 # ---- REST ------------------------------------------------------------------------------------------------------------------------------
 def _call(cfg: HostConfig, method: str, url: str, token: str, payload=None, operation: str = "publish"):
     if not allowed(cfg, url):

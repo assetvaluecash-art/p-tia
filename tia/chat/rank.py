@@ -75,6 +75,8 @@ def score_rows(intent: str, match: float, rows: list, component: dict, settings:
             a["relationship"] = r["relationship"]
         if r.get("covers"):
             a["covers"] = r["covers"]
+        if "tests_attached" in r:
+            a["tests_attached"] = r["tests_attached"]
         out.append(a)
     return out
 

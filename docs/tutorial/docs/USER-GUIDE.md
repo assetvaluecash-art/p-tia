@@ -405,15 +405,52 @@ The **Ask TIA** button at the top of the page opens a side panel. Ask in plain w
 | *what does PR 12 break?*, *what does commit a31c7f78 break?* | the finished report of that analysed change (TIA never guesses a change) |
 
 * Name a component as it is written in the code (a function, a class, a test, a file), or an endpoint by its HTTP method and route; plain
-  words such as *job client* also work, and small typing mistakes are corrected (the answer says so).
+  words such as *job client* or *payment fetcher* also work, and small typing mistakes are corrected (the answer says so).
+* **The action you ask about decides.** *How do I activate a payment account?* is answered with the code that activates (or enables) one,
+  never with the code that deactivates or deletes it; when nothing does what you asked, TIA says so and names the opposite in one line.
 * Each answer says how the question was read (*Read as ...*) and which component it is about. When two components fit about equally, both
-  are answered; when more fit, TIA asks you to choose one of the buttons. A follow-up such as *and its tests?* asks about the same
-  component; **New conversation** starts again.
+  are answered; when more fit, TIA asks you to choose one of the buttons.
+* **It is a conversation.** TIA remembers the answers of the panel's conversation, so you can go on with:
+
+  | You say next | TIA |
+  |---|---|
+  | *show me the rest*, *continue*, *show all* | the next rows of the last list, or all of them |
+  | *who uses the second one?*, *the first one's tests?* | asks about that row of the last list |
+  | *same for load_payments*, *and its tests?* | the same question about another component, or another question about the same one |
+  | after a change: *which tests should I rerun?*, *which entry points should I test?*, *and the business impact?*, *what could not be checked?* | answered from that change's finished report |
+
+  Two questions in one message (*who uses X and what does Y depend on?*) are answered one after the other. *In payments-service, who uses
+  X?* answers within that repository only.
+* Every list shows how many rows there are (*1-10 of 34*), with **Show more**, **Show all** and **CSV**. Each row has buttons for the next
+  question about it (who uses it, its tests, what it depends on, its flow).
+* Filters in plain words work without any language model: *which users of list_payments are not tested?*, *which endpoints reached by PR 12
+  have no tests?*, *is X used in another service?*
+* A component that was removed since the last scan is explained (*stop_job is not in the current code ... in the previous version it was
+  used by ...*) instead of "not found".
+* The line under each answer says **how current the graph is**: how old the oldest scan is, a repository whose branch moved on since its
+  scan, a failed scan, repositories that send events to TIA but are not registered. When such a gap exists, an empty answer says so: "used by
+  0 components" is only "nobody" when TIA saw everything.
 * Answers are ranked by how well the question named the component, the evidence for each link, how close it is, and whether it is the
   kind of thing asked. Each line says why it is there; inferred links are marked as leads, not facts. Read the notes and limits.
-* The panel shows **rules only** unless your organisation switched on a language model, which can help read a question and word the
-  summary. The answer then says what the model did; TIA's own summary is kept next to it.
-* The same is available to tools as `POST /api/v1/chat`.
+* Everything above works with **no language model**. If your organisation switched one on, it is asked only for wording the rules could not
+  read: it proposes which of TIA's views to use, TIA runs them, and every row comes from TIA. The line under the answer says which.
+* Conversations are yours only and are kept 30 days after the last question (the organisation can change this). **Earlier conversations**
+  reopens one; **New conversation** starts again.
+* The same is available to tools as `POST /api/v1/chat` (send back `conversation_id`); `GET /api/v1/chat/conversations` lists yours.
+
+## 4g3. Business impact paths and how current the graph is
+
+When the Knowledge Fabric bridge is on, a report's business impact starts with **what this change means for the business**: one row per
+path *changed code -> entry point (its change effect) -> service -> business system or item*, with the user stories and requirements on it,
+the business test cases (marked *not in your suite* or *selected* for regression) and the open defects and incidents. The strongest change
+effect comes first. A link TIA found by name and nobody confirmed yet says so. **Show path** draws only that path in the graph. The same rows
+are in the shared report page, the top five in the pull-request comment, and the list in the change-record attachment.
+
+In the graph view, a code node with Knowledge Fabric links shows *[N KF]* at every level (a service counts what is inside it); the full
+overlay (**Show Knowledge Fabric links**) is still there for people who check the bridge.
+
+Under the repository list and the graph, one line says how current the graph is (`GET /api/v1/freshness`). Repositories that send events to
+TIA without being registered are listed under **Seen but not registered**, with **Register** and **Ignore** (permission `repo_write`).
 
 ## 4h. Releases, environments and incidents
 

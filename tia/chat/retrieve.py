@@ -4,6 +4,7 @@ totals, and the limits and notes that must travel with them. Facts come from TIA
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -12,6 +13,7 @@ from .resolve import Candidate
 from .settings import Settings
 from .client import TiaError
 
+MAX_ROWS = 500                                       # rows kept per answer: paged, shown in full or exported (CONSUMER-VALUE-PLAN A.4)
 ROWS_OF = {"consumers": ("consumers",), "dependencies": ("dependencies",), "tests": ("tests",), "covers": ("attached_to", "also_exercises")}
 KF_INTENT = {"tests": "regression_scope", "coverage": "test_coverage"}        # how a question about a change is put to POST /query/tia
 
@@ -64,6 +66,10 @@ def component_rows(client, intent: str, cands: list, settings: Settings, reposit
             continue
         comp = _component(cand, r)
         rows = [row for key in ROWS_OF[intent] for row in (r.get("results") or {}).get(key) or []]
+        if intent == "consumers":                   # which users have a test of their own (planner filter "untested", A.8)
+            tested = {str(t.get("covers"))[len("through "):] for t in (r.get("results") or {}).get("tests") or []
+                      if str(t.get("covers") or "").startswith("through ")}
+            rows = [{**row, "tests_attached": row.get("name") in tested} for row in rows]
         if only_type:
             kept = [row for row in rows if row.get("type") in _SAME_TYPE.get(only_type, (only_type,))]
             if kept:
@@ -144,10 +150,11 @@ def flows(client, index, cands: list, settings: Settings, repository: Optional[s
         shown = lines[:settings.flow_lines]
         out.answers.append({"score": round(score, 4), "parts": {"match": round(score, 3)}, "name": flow.get("entry_point") or entry.label,
                             "type": entry.type, "node": entry.id, "repo": entry.repo, "service": entry.service, "file": flow.get("file"),
-                            "line": flow.get("line"), "text": shown, "lines_total": len(lines), "why": reason})
+                            "line": flow.get("line"), "text": shown, "lines_total": len(lines), "why": reason,
+                            **({"text_all": lines} if len(lines) > len(shown) else {})})
         out.totals.append({"component": flow.get("entry_point") or entry.label, "node": entry.id, "lines": len(lines)})
         if len(lines) > len(shown):
-            out.add_limits([f"The flow of {flow.get('entry_point')} has {len(lines)} lines; the first {len(shown)} are shown."])
+            out.notes.append(f"The flow of {flow.get('entry_point')} has {len(lines)} steps; the first {len(shown)} are shown. Ask \"show the whole flow\" for all of them.")
         if flow.get("truncated"):
             out.add_limits([f"TIA cut the flow of {flow.get('entry_point')} at its depth limit: deeper calls are not listed."])
         out.add_limits([flow.get("note")])
@@ -210,7 +217,7 @@ def coverage(client, cands: list, settings: Settings, repository: Optional[str] 
 # ---- hotspots ---------------------------------------------------------------------------------------------------------------------
 def hotspots(client, settings: Settings) -> Found:
     """The components the most entry points depend on (TIA's shared components: confirmed relationships only)."""
-    sc = client.shared_components(limit=max(settings.top_n, 50))
+    sc = client.shared_components(limit=MAX_ROWS)
     out = Found()
     out.add_limits([sc.get("basis")])
     rows = sc.get("shared_components") or []
@@ -226,41 +233,169 @@ def hotspots(client, settings: Settings) -> Found:
     out.totals.append({"component": "the whole landscape", "shared_components": len(rows), "rule_gaps": len(sc.get("rule_gaps") or [])})
     if sc.get("withheld"):
         out.notes.append(f"{sc['withheld']} shared component(s) are in repositories you cannot read and are not shown.")
-    if len(rows) >= max(settings.top_n, 50):
+    if len(rows) >= MAX_ROWS:
         out.add_limits([f"Only the first {len(rows)} shared components were read from TIA."])
     return out
 
 
-# ---- a named change ---------------------------------------------------------------------------------------------------------------
-def change(client, question: str, analyses: list, intent_rule: str, settings: Settings) -> Found:
-    """The finished report of the newest analysis the question's identifiers resolve to (POST /query/tia). TIA's own ranking is kept;
-    its `unknown` findings become limits, so they are never ranked away."""
+# ---- a named change: its finished report (CONSUMER-VALUE-PLAN A.7) ----------------------------------------------------------------------
+SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "unknown": 4}
+EFFECT_WORDS = {"breaking": "breaking", "behaviour_change": "behaviour change", "compatible_change": "compatible change",
+                "no_functional_change": "no functional change", "unknown": "unknown effect"}
+STATUS_WORDS = {"complete": "complete", "complete_with_gaps": "finished with gaps", "partial": "incomplete", "failed": "failed",
+                "running": "still running"}
+_ASPECTS = (
+    ("unknowns", re.compile(r"\bnot (?:fully |been )?(?:checked|verified|analy[sz]ed)\b|\bcould ?n[o']t\b|\bunknowns?\b"
+                            r"|\bgaps?\b|\blimits?\b|\bblind spots?\b|\bconfidence\b")),
+    ("tests", re.compile(r"\bre-?run\b|\bre-?test\b|\bregression\b|\btest ?cases?\b|\btests?\b|\bwhat (?:should|do|must|shall) (?:i|we) test\b")),
+    ("entry_points", re.compile(r"\bendpoints?\b|\bentry ?points?\b|\bapis?\b|\bpages?\b|\bscreens?\b|\broutes?\b")),
+    ("business", re.compile(r"\bbusiness\b|\bsystems?\b|\buser stor(?:y|ies)\b|\bstor(?:y|ies)\b|\brequirements?\b|\bproducts?\b"
+                            r"|\bcapabilit(?:y|ies)\b|\bprocess(?:es)?\b")),
+)
+
+
+def change_aspect(question: str) -> Optional[str]:
+    """What is asked about a change: tests (to rerun), entry_points, business, unknowns; None = its findings."""
+    q = " ".join(str(question or "").lower().split())
+    # "which endpoints ... have no tests": entry points, filtered (the planner's `untested`), not the tests to rerun
+    if dict(_ASPECTS)["entry_points"].search(q) and re.search(r"\b(?:no|without|missing|not) (?:any )?(?:tests?|tested|covered)\b|\buntested\b", q):
+        return "entry_points"
+    for name, rx in _ASPECTS:
+        if rx.search(q):
+            return name
+    return None
+
+
+def _short(node: Optional[str]) -> str:
+    n = str(node or "")
+    return n.split("::", 1)[1] if "::" in n else n.split(":", 1)[-1]
+
+
+_NAMED = ("function", "endpoint", "listener", "page", "entity", "table", "topic", "schema")
+
+
+def _named(f: dict) -> str:
+    """A finding in words: the function, endpoint or data it is about (a call site is named by the function that makes the call)."""
+    node = f.get("node")
+    if (f.get("node_type") or "") in _NAMED:
+        return _short(node)
+    if f.get("node_type") == "callsite":                  # the consumer's call (its function is not on the impact path)
+        return f"call at {_short(node)}"
+    for p in reversed(f.get("path") or []):
+        if p.get("type") in _NAMED and p.get("repo") == f.get("repository"):
+            where = f" (call at {_short(node)})" if f.get("node_type") == "callsite" else ""
+            return _short(p.get("node")) + where
+    return _short(node)
+
+
+def _last_file(path: list) -> tuple:
+    for p in reversed(path or []):
+        if p.get("file"):
+            return p["file"], p.get("line")
+    return None, None
+
+
+def change(client, question: str, analyses: list, aspect_: Optional[str], settings: Settings) -> Found:
+    """The newest analysis the question's identifiers (or the conversation) name, read from its finished report as the caller may see it:
+    findings in words (default), the tests to rerun, the entry points to test, the business impact, or what could not be fully checked."""
     out = Found(ranked=True)
     an = analyses[0]
-    k = max(settings.top_n, 10)
-    r = client.query_tia({"intent": KF_INTENT.get(intent_rule, "change_impact"), "query": question[:4000], "domain": "",
-                          "analysis_id": an["analysis_id"], "top_k_semantic": k, "top_k_graph": k, "include_tester_pack": False})
-    chunks = r.get("reranked_chunks") or []
-    for c in chunks:
-        if c.get("category") == "unknown":
-            out.add_limits([c.get("text")])
-            continue
-        try:
-            fields = json.loads(c.get("extracted_fields") or "{}")
-        except ValueError:
-            fields = {}
-        out.answers.append({"score": c.get("score"), "parts": {"tia_score": c.get("score")}, "name": c.get("block_id"),
-                            "type": c.get("category"), "node": c.get("block_id"), "file": c.get("source_file") or None,
-                            "text": [c.get("text")], "evidence_status": fields.get("evidence_status"),
-                            "why": f"{c.get('category')} of analysis {an['analysis_id']}, in the order TIA ranked it"})
-    for p in (r.get("reranked_paths") or [])[:settings.top_n]:
-        out.notes.append(f"path: {p.get('path_text')}" + (f" [{p.get('source_evidence')}]" if p.get("source_evidence") else ""))
-    meta = r.get("metadata") or {}
-    out.add_limits([e for e in meta.get("errors") or [] if not str(e).startswith("unknown:")])
-    out.totals.append({"component": an["analysis_id"], "repository": an.get("repository"), "status": an.get("status"),
-                       "pull_request": an.get("pull_request"), "revision": (an.get("proposed_revision") or "")[:12] or None,
-                       "generated_at": an.get("generated_at"), "findings": len(out.answers)})
+    aid = an["analysis_id"]
+    rep = client.report(aid)
+    ch = rep.get("change") or {}
+    status = rep.get("status") or an.get("status")
+    total = {"component": aid, "analysis_id": aid, "repository": ch.get("repository") or an.get("repository"), "status": status,
+             "status_words": STATUS_WORDS.get(status, status), "pull_request": ch.get("pull_request") or an.get("pull_request"),
+             "revision": (ch.get("proposed_revision") or an.get("proposed_revision") or "")[:12] or None, "aspect": aspect_ or "findings",
+             "findings": (rep.get("summary") or {}).get("findings", len(rep.get("findings") or [])),
+             "need_attention": (rep.get("summary") or {}).get("material_findings", 0)}
+    unknowns = rep.get("unknowns") or []
+    out.add_limits([u.get("reason") for u in unknowns if u.get("affects_confidence")][:5])
+    if aspect_ == "tests":
+        _change_tests(rep, out, total)
+    elif aspect_ == "entry_points":
+        for e in (rep.get("test_scope") or {}).get("entry_points") or []:
+            out.answers.append({"name": e.get("entry_point"), "type": f"entry point, {EFFECT_WORDS.get(e.get('change_effect'), e.get('change_effect'))}",
+                                "node": e.get("node"), "repo": e.get("repo"), "file": e.get("file"), "line": e.get("line"),
+                                "evidence_status": e.get("evidence_status"), "why": e.get("why"),
+                                "tests": [t.get("name") for t in e.get("tests") or []][:10]})
+        total["entry_points"] = len(out.answers)
+    elif aspect_ == "business":
+        _change_business(rep, out, total)
+    elif aspect_ == "unknowns":
+        for u in sorted(unknowns, key=lambda u: (not u.get("affects_confidence"), u.get("area") or "")):
+            out.answers.append({"name": str(u.get("area") or "").replace("_", " "), "repo": None, "node": None,
+                                "type": "limits this report" if u.get("affects_confidence") else "for information", "why": u.get("reason")})
+        out.limits = []
+        total["unknowns"] = len(out.answers)
+    else:
+        fs = sorted(rep.get("findings") or [], key=lambda f: (not f.get("material"), SEVERITY_ORDER.get(f.get("severity"), 9), f.get("depth") or 0))
+        for f in fs:
+            file, line = _last_file(f.get("path"))
+            reason = str(f.get("reason") or "").split(". Change:")[0]
+            out.answers.append({"name": f"{f.get('component')}: {_named(f)}", "type": f"{f.get('severity')} finding",
+                                "node": f.get("node"), "repo": f.get("repository"), "file": file, "line": line, "severity": f.get("severity"),
+                                "need_attention": bool(f.get("material")), "evidence_status": f.get("evidence_status"), "why": reason,
+                                "tests": [t.get("name") for t in f.get("tests") or []][:10]})
+        withheld = (rep.get("redacted") or {}).get("findings")
+        if withheld:
+            out.notes.append(f"{withheld} finding(s) in repositories you cannot read are not shown.")
+    out.totals.append(total)
     if len(analyses) > 1:
-        out.notes.append(f"{len(analyses)} analyses match; the newest is answered. The others: "
-                         + ", ".join(a["analysis_id"] for a in analyses[1:6]))
+        out.notes.append(f"{len(analyses)} analyses match; the newest is answered. The others: " + ", ".join(a["analysis_id"] for a in analyses[1:6]))
     return out
+
+
+def _change_tests(rep: dict, out: Found, total: dict) -> None:
+    reg = (rep.get("test_scope") or {}).get("regression")
+    if reg and (reg.get("selected") or reg.get("unmapped") or reg.get("not_selected")):
+        for c in reg.get("selected") or []:
+            out.answers.append({"name": f"{c.get('id')} {c.get('title') or ''}".strip(), "type": "test case to rerun", "node": None,
+                                "repo": c.get("repo"), "file": c.get("file") or None, "line": c.get("line") or None, "why": c.get("reason"),
+                                "priority": c.get("priority") or None})
+        for c in reg.get("unmapped") or []:
+            out.answers.append({"name": f"{c.get('id')} {c.get('title') or ''}".strip(), "type": "test case to check by hand", "node": None,
+                                "repo": c.get("repo"), "file": c.get("file") or None, "line": c.get("line") or None, "why": c.get("reason")})
+        total.update(selected=len(reg.get("selected") or []), unmapped=len(reg.get("unmapped") or []),
+                     not_selected=len(reg.get("not_selected") or []), written_tests=True)
+        return
+    seen = set()
+    for e in (rep.get("test_scope") or {}).get("entry_points") or []:
+        for t in e.get("tests") or []:
+            k = (t.get("repo"), t.get("file"), t.get("name"))
+            if k in seen:
+                continue
+            seen.add(k)
+            out.answers.append({"name": t.get("name"), "type": "automated test", "node": None, "repo": t.get("repo"), "file": t.get("file"),
+                                "evidence_status": t.get("evidence_status"), "why": f"exercises {e.get('entry_point')}, which this change reaches"})
+    for f in rep.get("findings") or []:
+        for t in f.get("tests") or []:
+            k = (t.get("repo"), t.get("file"), t.get("name"))
+            if k not in seen:
+                seen.add(k)
+                out.answers.append({"name": t.get("name"), "type": "automated test", "node": None, "repo": t.get("repo"), "file": t.get("file"),
+                                    "why": f"exercises {f.get('component')}, which this change affects"})
+    total.update(automated=len(out.answers), written_tests=False)
+    out.notes.append("No written test cases were found in the analysed repositories: these are the automated tests that exercise what the "
+                     "change reaches.")
+
+
+def _change_business(rep: dict, out: Found, total: dict) -> None:
+    bi = rep.get("business_impact") or {}
+    if not bi:
+        out.notes.append("This report has no business impact: the Knowledge Fabric bridge is not on, or had not run when the change was analysed.")
+        total["business"] = 0
+        return
+    for p in bi.get("paths") or []:
+        out.answers.append({"name": p.get("title") or p.get("system"), "type": "business path", "node": p.get("code_node"), "repo": p.get("repo"),
+                            "why": p.get("text"), "evidence_status": p.get("evidence_status")})
+    if not out.answers:
+        for s in bi.get("systems") or []:
+            out.answers.append({"name": s.get("system"), "type": "business system", "node": None, "repo": s.get("repo"),
+                                "why": f"{s.get('service')} realises it ({(s.get('link') or {}).get('status', 'linked')})"
+                                       + (f"; requirements: {', '.join(map(str, s.get('requirements')[:3]))}" if s.get("requirements") else "")})
+        for tc in bi.get("test_cases") or []:
+            via = (tc.get("via") or [{}])[0]
+            out.answers.append({"name": tc.get("id"), "type": "business test case" + (" (in your suite)" if tc.get("also_in_repository_suite") else ""),
+                                "node": None, "repo": via.get("repo"), "why": f"covers {via.get('system')}" + (f" through {via['through']}" if via.get("through") else "")})
+    total["business"] = len(out.answers)

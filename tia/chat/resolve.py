@@ -24,9 +24,10 @@ import re
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
+from . import actions
 from .index import TYPE_ORDER, Entry, NameIndex
 from .settings import Settings
-from .text import ENDPOINT, content_words, is_code_like, norm_route, raw_tokens, similarity
+from .text import ENDPOINT, content_words, is_code_like, norm_route, raw_tokens, similarity, stem
 
 PATH_SHARE = 0.6            # a question word found only in the file path explains this much of it
 TYPO_SHARE = 0.9            # a corrected typing mistake counts this much of its edit-distance ratio
@@ -55,6 +56,7 @@ class Resolution:
     hint: Optional[str] = None                            # the kind of component the question asked for
     notes: list = field(default_factory=list)
     close: int = 0                                        # how many candidates were about equally good
+    action: Optional[str] = None                          # the action the question asks for, when no component has it
 
 
 def _best(word: str, targets: tuple) -> float:
@@ -63,21 +65,37 @@ def _best(word: str, targets: tuple) -> float:
 
 def _typo(word: str, vocabulary: list) -> Optional[tuple]:
     """-> (the word of the code this was most likely meant to be, how alike they are), or None. Two letters swapped, or a letter
-    dropped or added, is a typing mistake; one letter replaced in a short word is more often another word (touch / torch)."""
+    dropped or added, is a typing mistake; one letter replaced in a short word is more often another word (touch / torch). A
+    correction that changes the action is not a typing mistake: "activate" is never read as "deactivate" (actions.changes_meaning)."""
     for near in difflib.get_close_matches(word, vocabulary, n=3, cutoff=TYPO_CUTOFF):
+        if actions.changes_meaning(word, near):
+            continue
         ratio = difflib.SequenceMatcher(None, word, near).ratio()
         if sorted(word) == sorted(near) or ratio >= 0.85:
             return near, ratio
     return None
 
 
-def _word_candidates(words: list, index: NameIndex, settings: Settings) -> tuple[list, list, dict]:
-    """-> (candidates, words unknown to the code, {mistyped word: the word it was read as})."""
+def _word_candidates(words: list, index: NameIndex, settings: Settings) -> tuple[list, list, dict, dict]:
+    """-> (candidates, words unknown to the code, {mistyped word: the word it was read as}, {action word: the code's word for the
+    same action})."""
     typos: dict = {}
+    same: dict = {}
     unknown = []
     vocab = None
+    vocabulary = {stem(k): stem(v) for k, v in (settings.vocabulary or ())}
     for w in words:
         if index.known(w):
+            continue
+        mine = vocabulary.get(w)
+        if mine and index.known(mine):                              # the organisation's own word (configuration chat.vocabulary)
+            typos[w] = (mine, 1.0 / TYPO_SHARE)
+            same[w] = mine + " (your organisation's vocabulary)"
+            continue
+        alike = next((s for s in actions.same_action_words(w) if index.known(s)), None)
+        if alike:                                                   # "activate" when the code says "enable": the same action
+            typos[w] = (alike, 1.0 / TYPO_SHARE)
+            same[w] = alike
             continue
         if len(w) >= 4:
             vocab = vocab or sorted(set(index.idf) | set(index.path_idf))
@@ -92,7 +110,7 @@ def _word_candidates(words: list, index: NameIndex, settings: Settings) -> tuple
     total = sum(weight.values())
     out = []
     if not total:
-        return out, unknown, {}
+        return out, unknown, {}, {}
     p = settings.precision_share
     for e in index.entries:
         # pair each question word with at most one word of the entry (and the reverse), best pairs first: one word of a name
@@ -130,7 +148,7 @@ def _word_candidates(words: list, index: NameIndex, settings: Settings) -> tuple
             f1 = recall * ((1 - p) + p * precision)
             if f1 < settings.min_f1:
                 continue
-            if all(w in typos for w in named):
+            if all(w in typos and w not in same for w in named):
                 out.append(Candidate(e, min(0.60, 0.45 + 0.15 * f1), "fuzzy", f"{how} in {e.label}{where}"))
             else:
                 out.append(Candidate(e, 0.60 + 0.25 * f1, "identifier_words", f"{how} in {e.label}{where}"))
@@ -139,7 +157,7 @@ def _word_candidates(words: list, index: NameIndex, settings: Settings) -> tuple
                 out.append(Candidate(e, 0.50 + 0.15 * recall, "qualifier_words", f"{how} in the qualifier of {e.label}{where}"))
             else:
                 out.append(Candidate(e, 0.50 + 0.20 * recall, "path_words", f"{', '.join(by_path)} in the path {e.file}"))
-    return out, unknown, {w: v[0] for w, v in typos.items()}
+    return out, unknown, {w: v[0] for w, v in typos.items() if w not in same}, same
 
 
 def resolve(text: str, index: NameIndex, settings: Settings, *, only_tests: bool = False, prefer_type: Optional[str] = None,
@@ -215,11 +233,13 @@ def resolve(text: str, index: NameIndex, settings: Settings, *, only_tests: bool
     notes: list = []
     exact = [c for c in found.values() if c.score >= 0.90]
     if not exact and words:
-        cands, unknown, typos = _word_candidates(words, index, settings)
+        cands, unknown, typos, same = _word_candidates(words, index, settings)
         for c in cands:
             offer(c.entry, c.score, c.match, c.detail)
         for w, as_ in typos.items():
             notes.append(f"'{w}' is not a word in the code: read as '{as_}'.")
+        for w, as_ in same.items():
+            notes.append(f"'{w}' is not a word in the code: read as '{as_}'" + ("." if "vocabulary" in as_ else ", a word for the same action."))
     elif len(exact) > 1 and words:
         # several components have the exact name: the other words (a class, a folder) put the one they describe first
         weight = {w: index.weight(w) for w in words}
@@ -234,8 +254,19 @@ def resolve(text: str, index: NameIndex, settings: Settings, *, only_tests: bool
         for nid, score, detail in semantic(text):
             if nid in index.by_id:
                 cands.append(Candidate(index.by_id[nid], score, "semantic", detail))
-    # ---- which kind of component ----------------------------------------------------------------------------------------------------
+    # ---- which action -------------------------------------------------------------------------------------------------------------
     cands = [c for c in cands if c.score >= settings.min_score]
+    cands, related, missing = _by_action(cands, words, notes, text)
+    asked = actions.asked(text, words)
+    if not cands and not related and asked - actions.PASSIVE and not any(n.startswith("The opposite action") for n in notes):
+        # nothing does the asked action; say so, and name (never answer) the opposite when the code has it for the same subject
+        subject = [w for w in words if not actions.of_word(w)]
+        opp = sorted({e.label for e in index.entries if actions.of_entry(e) & actions.opposite(asked)
+                      and any(similarity(w, x) for w in subject for x in e.name_words)})
+        missing = missing or (next((w for w in words if actions.of_word(w) & asked), None) or min(asked))
+        if opp:
+            notes.append("The opposite action is not answered: " + ", ".join(opp[:3]) + ".")
+    # ---- which kind of component ----------------------------------------------------------------------------------------------------
     if only_tests:
         cands = [c for c in cands if c.entry.type == "test"]
     elif any(c.entry.type != "test" for c in cands):
@@ -250,14 +281,44 @@ def resolve(text: str, index: NameIndex, settings: Settings, *, only_tests: bool
             cands = [c for c in cands if c.entry.type == prefer_type]
     if unknown and not exact:
         notes.append("No name or path in the code has the word" + ("s" if len(unknown) > 1 else "") + f": {', '.join(unknown)}.")
-    base = dict(words=words, unknown=unknown, hint=hint, notes=notes)
+    base = dict(words=words, unknown=unknown, hint=hint, notes=notes, action=missing)
+    related.sort(key=lambda c: (-round(c.score, 6), TYPE_ORDER.get(c.entry.type, 9), len(c.entry.label), c.entry.id))
     if not cands:
         named = bool(words or consumed or [t for t in tokens if is_code_like(t)])
-        return Resolution("not_found" if named else "none_named", **base)
+        return Resolution("not_found" if named else "none_named", [], related[:settings.max_alternatives], **base)
     top = cands[0].score
     close = [c for c in cands if top - c.score < settings.margin]
     if len(close) == 1:
-        return Resolution("ok", close, cands[1:1 + settings.max_alternatives], close=1, **base)
+        return Resolution("ok", close, (cands[1:] + related)[:settings.max_alternatives], close=1, **base)
     if len(close) <= settings.max_resolved:
-        return Resolution("ambiguous", close, cands[len(close):len(close) + settings.max_alternatives], close=len(close), **base)
+        return Resolution("ambiguous", close, (cands[len(close):] + related)[:settings.max_alternatives], close=len(close), **base)
     return Resolution("needs_choice", [], close[:settings.max_alternatives + 3], close=len(close), **base)
+
+
+EXACT = ("node_id", "endpoint", "route", "exact_name", "path", "chosen", "follow_up")     # named by the user: never filtered by action
+
+
+def _by_action(cands: list, words: list, notes: list, text: str = "") -> tuple[list, list, Optional[str]]:
+    """The action the question asks about decides (actions.py). -> (candidates that may answer, related ones that may only be
+    offered, the asked action word when no component has it)."""
+    asked = actions.asked(text, words)
+    if not asked:
+        return cands, [], None
+    keep, related, opposite, other = [], [], [], []
+    for c in cands:
+        why = None if c.match in EXACT else actions.conflicts(asked, actions.of_entry(c.entry))
+        (opposite if why == "opposite" else other if why == "other" else keep).append(c)
+    if opposite:
+        notes.append("The opposite action is not answered: " + ", ".join(sorted({c.entry.label for c in opposite})[:3]) + ".")
+    if other:
+        notes.append("Components that do another change are left out: " + ", ".join(sorted({c.entry.label for c in other})[:3]) + ".")
+    if asked & actions.PASSIVE == asked:
+        return keep, [], None                                       # a read or an update question: nothing more to decide
+    doing = [c for c in keep if c.match in EXACT or actions.of_entry(c.entry) & asked]
+    if doing:
+        return doing, [c for c in keep if c not in doing], None
+    word = (next((w for w in words if actions.of_word(w) & asked), None) or min(asked))
+    if keep or opposite or other:
+        notes.append(f"No component in the code you can read has the action '{word}' (or another word for it)"
+                     + (": the closest are offered as related, not as the answer." if keep else "."))
+    return [], keep, word

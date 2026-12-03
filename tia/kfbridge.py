@@ -1007,6 +1007,66 @@ def business_impact(context: Optional[dict], services: list, repo_of: dict, suit
     return section, unknowns
 
 
+EFFECT_ORDER = {"breaking": 4, "behaviour_change": 3, "unknown": 2, "compatible_change": 1, "no_functional_change": 0}
+EFFECT_WORDS = {"breaking": "breaking", "behaviour_change": "behaviour change", "compatible_change": "compatible change",
+                "no_functional_change": "no functional change", "unknown": "unknown effect"}
+LINK_WORDS = {"source_confirmed": "confirmed", "contract_confirmed": "confirmed", "inferred": "found by name, not yet confirmed"}
+
+
+def _names(xs, n: int = 5) -> list:
+    out = []
+    for x in xs or []:
+        v = x if isinstance(x, str) else (x.get("name") or x.get("key") or x.get("id") or x.get("entity_id")) if isinstance(x, dict) else None
+        if v and v not in out:
+            out.append(str(v))
+    return out[:n]
+
+
+def business_paths(section: dict, test_scope: dict) -> list:
+    """The business impact of a change as one list (docs/plans/CONSUMER-VALUE-PLAN.md B.2): for every entry point the change reaches and
+    every Knowledge Fabric item its service is linked to, the chain changed code -> entry point (change effect) -> service -> business system
+    or item -> user stories and requirements -> business test cases (in the repository suite? selected for regression?) -> open defects and
+    incidents. The strongest change effect first, then the most test cases. Pure: computed from the report's own sections."""
+    selected = {c.get("id") for c in ((test_scope or {}).get("regression") or {}).get("selected") or []}
+    entries: dict = {}
+    for e in (test_scope or {}).get("entry_points") or []:
+        entries.setdefault(e.get("service"), []).append(e)
+    stories = _names([s.get("key") for s in section.get("user_stories") or []])
+
+    def cases_for(service: str, system: str) -> list:
+        out = []
+        for tc in section.get("test_cases") or []:
+            if any(v.get("service") == service and v.get("system") == system for v in tc.get("via") or []):
+                out.append({"id": tc["id"], "in_suite": bool(tc.get("also_in_repository_suite")), "selected": tc["id"] in selected})
+        return out
+
+    rows = []
+    targets = [("System", s["system"], s["service"], s.get("repo"), s.get("domain"), (s.get("link") or {}).get("status"), s) for s in section.get("systems") or []]
+    targets += [(i.get("kf_label"), i.get("kf_name"), i.get("service"), i.get("repo"), i.get("domain"), (i.get("link") or {}).get("status"), i)
+                for i in section.get("items") or []]
+    for label, name, service, repo, domain, status, src in targets:
+        eps = entries.get(service) or [None]
+        for e in eps:
+            effect = (e or {}).get("change_effect") or "unknown"
+            cases = cases_for(service, name)
+            code = ((e or {}).get("changes") or [None])[0] or (src.get("tia_name") if label != "System" else None)
+            ep = (e or {}).get("entry_point")
+            title = " -> ".join(x for x in (code, ep, service, f"{label} {name}") if x)
+            weak = status == "inferred" or (e or {}).get("evidence_status") == "inferred"
+            text = (f"{ep or 'The change'} ({EFFECT_WORDS.get(effect, effect)}) in {service} reaches the business {label.lower()} {name}"
+                    + (f" ({LINK_WORDS.get(status, status)})" if status else "") + "."
+                    + (f" {len(cases)} business test case(s)" + (f", {sum(1 for c in cases if not c['in_suite'])} not in your repository suite" if cases else "") + "."
+                       if cases else " No business test case is linked to it.")
+                    + (f" Open defects: {', '.join(_names(src.get('defects'), 3))}." if src.get("defects") else ""))
+            rows.append({"title": title, "code": code, "code_node": (((e or {}).get("path") or [{}])[0] or {}).get("node"), "entry_point": ep,
+                         "entry_node": (e or {}).get("node"), "change_effect": effect, "service": service, "repo": repo, "kf_label": label, "kf_name": name,
+                         "system": name, "domain": domain, "link_status": status, "evidence_status": "inferred" if weak else (status or "unknown"),
+                         "user_stories": _names(src.get("user_stories")) or stories, "requirements": _names(src.get("requirements")),
+                         "test_cases": cases, "defects": _names(src.get("defects")), "incidents": _names(src.get("incidents")), "text": text})
+    rows.sort(key=lambda r: (-EFFECT_ORDER.get(r["change_effect"], 2), -len(r["test_cases"]), r["title"]))
+    return rows
+
+
 def summarise(section: dict) -> dict:
     """The headline and totals of a business impact section, computed from its lists: called when it is built and again after redaction,
     so nothing a reader sees (a product name, a count, a phrase) comes from parts they may not read. Systems, forms, data entities,
@@ -1052,6 +1112,8 @@ def redact(section: Optional[dict], readable: set) -> int:
         return 0
     keys = ("systems", "items", "user_stories", "test_cases", "products")
     before = sum(len(section.get(k) or []) for k in keys)
+    if "paths" in section:                   # a path runs through one service: shown only when its repository may be read
+        section["paths"] = [p for p in section["paths"] if p.get("repo") in readable]
     for k in ("systems", "items", "user_stories"):
         section[k] = [s for s in section.get(k) or [] if s.get("repo") in readable]
     for c in section["test_cases"]:

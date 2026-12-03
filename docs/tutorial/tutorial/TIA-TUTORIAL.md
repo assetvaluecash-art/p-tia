@@ -462,9 +462,9 @@ Here is the real comment TIA wrote for our change. (It normally also contains a 
 
 `payments-service` <commit> -> <commit> - change type: **api_change**
 
-> **Warning:** the analysis ran to completion but has unknowns that limit confidence. This is not a clean impact assessment.
+> **Warning:** the analysis finished, but some gaps mean you should not treat every path as fully checked.
 
-**4 finding(s), 4 material** - 4 high
+**4 finding(s), 4 need attention** - 4 high
 
 **Regression-test 7 of your 9 test case(s) (1 not affected by this change; 1 could not be mapped - review by hand).**
 
@@ -531,9 +531,9 @@ _Diagram summarises evidence edges among services in this analysis; not a full l
 **Contract changes**
 - BREAKING: Payment.disputed removed
 
-**Coverage:** 3 repo(s) analysed; 3/7 outbound calls resolved (43%).
+**Coverage:** 3 repo(s) analysed; 3/7 external calls identified (43%).
 
-**Unknowns that affect confidence**
+**What we could not fully check**
 - 4 outbound call site(s)/contract interaction(s) could not be resolved to a provider.
 - Event consumers are analysed for Kafka (code and tia-services.yaml declarations) only; consumers over other messaging (AMQP, JMS, cloud queues) are not seen.
 - Consumers outside the 3 analysed repositories cannot be seen; no external consumer inventory is connected.
@@ -560,8 +560,8 @@ TIA's code is in the folder `tia/`, split into ten layers. A layer may use the l
 | # | Layer | What it is responsible for | Files |
 |---|---|---|---|
 | 1 | Entry points | The processes and commands that start everything: the API server, the queue worker, the command line and the schema migration. | 5 |
-| 2 | HTTP API, web UI and agent surfaces | Every way in: the REST API and web UI, sign-in, permissions on each request, the shareable report page, MCP for coding assistants, Ask TIA (questions in plain words, answered from the same views; `chat`) and the Knowledge Fabric adapter. | 23 |
-| 3 | Orchestration, ingestion and jobs | Turns a request into work: resolves revisions, registers and syncs repositories, queues jobs and runs an analysis end to end, the same way for the UI, the API and a pull-request webhook. | 8 |
+| 2 | HTTP API, web UI and agent surfaces | Every way in: the REST API and web UI, sign-in, permissions on each request, the shareable report page, MCP for coding assistants, Ask TIA (questions in plain words, answered from the same views; `chat`) and the Knowledge Fabric adapter. | 27 |
+| 3 | Orchestration, ingestion and jobs | Turns a request into work: resolves revisions, registers and syncs repositories, queues jobs and runs an analysis end to end, the same way for the UI, the API and a pull-request webhook. | 9 |
 | 4 | Source-control and change-management connectors | Talks to the outside on the platform's behalf: webhooks in, pull-request comments and check runs out, repository permissions mirrored from the host, ServiceNow change records, and the Neo4j mirror of the graph for Knowledge Fabric. | 12 |
 | 5 | Impact engine and tester views | The deterministic core: diff the change, walk the graph within bounds, attach evidence, score with the rule table, and turn the result into the report and the tester views (test scope, regression test selection, configuration checks, coverage, automation inventory, tester pack, graph questions). | 19 |
 | 6 | Graph and identity resolution | Connects facts from many repositories into one typed graph: who calls which endpoint, which code reads which table, with the resolution strategy and evidence on every edge, plus the use-case structure (screens, elements, locators, requests, fields, rules). | 9 |

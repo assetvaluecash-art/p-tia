@@ -316,6 +316,18 @@ def _business(report: dict) -> str:
     if not bi:
         return ""
     out = f"<h2>Business impact (Knowledge Fabric)</h2><p><b>{_e(bi['summary']['headline'])}</b></p>"
+    if bi.get("paths"):                                           # CONSUMER-VALUE-PLAN B.2: what the change means for the business, one row per path
+        rows = []
+        for p in bi["paths"]:
+            cases = ", ".join(_e(c["id"]) + ("" if c["in_suite"] else ' <span class="mut">(not in your suite)</span>')
+                              + (' <b>selected</b>' if c["selected"] else "") for c in p["test_cases"][:8]) or '<span class="mut">none linked</span>'
+            weak = ' <span class="mut">(found by name, not yet confirmed)</span>' if p.get("evidence_status") == "inferred" else ""
+            rows.append(f"<tr><td>{_e(p['title'])}{weak}</td><td>{_e(p['change_effect'].replace('_', ' '))}</td>"
+                        f"<td>{_e(', '.join(p['user_stories'] + p['requirements'][:3])) or '-'}</td><td>{cases}</td>"
+                        f"<td>{_e(', '.join(p['defects'] + p['incidents'])) or '-'}</td></tr>")
+        out += ('<div class="wrap"><table class="stack"><thead><tr><th>Business path (code -> entry point -> service -> business item)</th>'
+                "<th>Change effect</th><th>Stories and requirements</th><th>Business test cases</th><th>Open defects and incidents</th></tr></thead>"
+                "<tbody>" + "".join(rows) + "</tbody></table></div>")
     if bi.get("products"):
         rows = []
         for row in bi["products"]:

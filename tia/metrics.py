@@ -195,6 +195,10 @@ TRACE_EXPORT = C("tia_trace_export_spans_total", "Spans handed to the trace expo
 COLLECTOR_ERRORS = C("tia_metrics_collector_errors_total", "Scrape-time collectors that raised.")
 SECRETS_WITHHELD = C("tia_secrets_withheld_total", "Secret-like values withheld from records and reports.")
 CHAT_QUESTIONS = C("tia_chat_questions_total", "Ask TIA questions by answer status and whether the language model was active.", ("status", "llm"))
+REPO_SYNCS = C("tia_repo_sync_total", "Repository syncs by trigger (push, sweep, manual, job) and outcome (moved, unchanged, failed).",
+               ("trigger", "outcome"))
+GRAPH_AGE = G("tia_graph_age_seconds", "Age of the oldest successful repository scan in any organisation this process served.")
+DISCOVERED_REPOS = G("tia_discovered_repositories", "Repositories that sent events but are not registered, over every organisation served.")
 CHAT_LLM_CALLS = C("tia_chat_llm_calls_total", "Calls to the optional chat language-model gateway by purpose and outcome.", ("purpose", "outcome"))
 
 # ---- analysis ---------------------------------------------------------------------------------------------------------------------

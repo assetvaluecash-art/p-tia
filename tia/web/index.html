@@ -70,7 +70,9 @@
   #chatlog{flex:1;overflow:auto;padding:10px 14px} #chatform{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:6px}
   .chatq{font-weight:600;margin:14px 0 4px} .chata{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:4px 0}
   .chata ol{padding-left:20px;margin:6px 0} .chata li{margin:5px 0} .chata .why{color:var(--mut);font-size:12px} .chata pre{max-height:240px;font-size:12px;margin:4px 0}
-  .chata .alts button{margin:3px 4px 0 0;padding:2px 8px;font-size:12px}
+  .chata .alts button,.chata .chips button,.chata .more button{margin:3px 4px 0 0;padding:2px 8px;font-size:12px}
+  .chata .chips{margin-top:2px} .chata .more{margin-top:6px;font-size:12px} .chata .fresh{font-size:12px;color:var(--mut);margin-top:6px}
+  .chata .fresh.warn{color:#9a6700} #chatold{max-width:150px;font-size:12px} #chatpanel a{color:var(--acc)}
 </style>
 </head>
 <body>
@@ -137,7 +139,14 @@
     <p><button id="addlocal">Register</button> <span id="localmsg"></span></p>
   </div>
 
+  <p id="repofresh" class="mut" style="margin:4px 0"></p>
   <table id="repos"><thead><tr><th>Name</th><th>Provider</th><th>Default branch</th><th>Latest commit</th><th>Branches</th><th>Synced</th><th></th></tr></thead><tbody></tbody></table>
+  <div id="discwrap" class="hidden" style="margin-top:12px">
+    <h3 style="margin:0 0 4px;font-size:15px">Seen but not registered (<span id="disccount">0</span>)</h3>
+    <p class="mut" style="margin:0 0 6px">These repositories send pull-request or push events to TIA, but TIA does not scan them: an answer such as
+      "used by 0 components" may miss what they contain. Register them to include them.</p>
+    <table id="disctable"><thead><tr><th>Repository</th><th>Provider</th><th>Events</th><th>Last seen</th><th></th></tr></thead><tbody></tbody></table>
+  </div>
 </section>
 
 <section>
@@ -153,6 +162,7 @@
     <div id="gkfwrap" class="hidden"><label class="roles" style="margin:0"><input type="checkbox" id="gkf" style="width:auto"> Show Knowledge Fabric links</label></div>
   </div>
   <div id="ginfo" class="mut" style="margin-top:6px"></div>
+  <div id="gfresh" class="mut" style="margin-top:2px;font-size:12px"></div>
   <div id="gwrap"><div id="cy"></div><div id="gside"><span class="mut">Click a node or edge.</span></div></div>
   <div class="legend" id="typelegend" aria-label="Component types"></div>
   <div class="legend">
@@ -477,6 +487,7 @@
 
 <aside id="chatpanel" class="hidden" aria-label="Ask TIA">
   <div id="chathead"><strong>Ask TIA</strong>
+    <select id="chatold" aria-label="Earlier conversations"><option value="">Earlier conversations</option></select>
     <button class="sec" id="chatnew" type="button">New conversation</button><button class="sec" id="chatclose" type="button">Close</button></div>
   <div id="chatlog"></div>
   <form id="chatform"><input id="chatq" maxlength="1000" autocomplete="off" placeholder="Ask about the code you can read" aria-label="Question">
@@ -1258,7 +1269,23 @@ async function kfOverlay(on) {
   const nl = Object.keys(by).length;
   msg("ginfo", ($("ginfo").textContent.split("  |  Knowledge Fabric")[0]) + `  |  Knowledge Fabric: ${nl ? `${KF.overlay.links.filter(l => by[l.tia_id]).length} link(s) on ${nl} node(s) shown` : "no node in this view has a link (services link at every level; entities and tables at Functions level)"}`);
 }
-$("gkf").onchange = () => kfOverlay($("gkf").checked);
+$("gkf").onchange = () => { kfOverlay($("gkf").checked); if (!$("gkf").checked) kfBadges(); };
+// a small "N KF" on each code node with Knowledge Fabric links, counted at every level (a service counts what is inside it), so nobody has
+// to switch levels to find a link; the full overlay stays for people who check the bridge (CONSUMER-VALUE-PLAN B.3)
+async function kfBadges() {
+  if (!cy || !KF.status || !KF.status.last_run || gmode === "path") return;
+  const runId = KF.status.last_run.run_evidence_id;
+  if (!KF.overlay || KF.overlay.run_evidence_id !== runId) { try { KF.overlay = await api("/api/v1/kf/overlay"); } catch { return; } }
+  const links = KF.overlay.links || [];
+  cy.nodes().forEach(n => {
+    if (n.hasClass("kfo")) return;
+    const d = n.data(), id = n.id();
+    const k = links.filter(l => l.tia_id === id || (d.type === "service" && d.repo && (l.repo === d.repo || String(l.tia_id).startsWith(d.repo + ":")))).length;
+    if (!k) return;
+    if (d.label0 === undefined) n.data("label0", d.label);
+    n.data("label", `${n.data("label0")}  [${k} KF]`); n.data("kfcount", k);
+  });
+}
 // the domains and product lines Knowledge Fabric's Ingestion Studio offers this organisation, for registering a repository under one
 async function kfScopeChoices() {
   let o;
@@ -1328,11 +1355,38 @@ async function loadRepos() {
     <td>${r.kind === "upload" ? `<button class="sec" onclick="useUpload('${esc(r.name)}')">Analyse vs previous upload</button>` : `<button class="sec" onclick="syncRepo('${esc(r.name)}')">Sync</button>`} <button class="sec" onclick="delRepo('${esc(r.name)}')">Remove</button>${KF.status && KF.status.last_run ? ` <button class="sec" type="button" data-kfa="map-product" data-repo="${esc(r.name)}" title="Choose the domain and product line this repository serves">Product&hellip;</button>` : ""}</td></tr>`).join("")
     || `<tr><td colspan="7" class="mut">No repositories yet.</td></tr>`;
   fillRepoFilter();
+  loadFreshness(); loadDiscovered();
   const cur = $("target").value;
   $("target").innerHTML = repos.map(r => `<option ${r.name===cur?"selected":""}>${esc(r.name)}</option>`).join("");
   REPO_BRANCHES = Object.fromEntries(repos.map(r => [r.name, r.branches || []]));
   fillHeadChoices();
 }
+// how current the graph is (CONSUMER-VALUE-PLAN C.4), shown under the repositories, the graph and every chat answer
+async function loadFreshness() {
+  try {
+    const f = await api("/api/v1/freshness");
+    for (const id of ["repofresh", "gfresh"]) { $(id).textContent = f.line; $(id).style.color = f.complete ? "" : "#9a6700"; }
+  } catch {}
+}
+// repositories whose webhooks reach TIA but that are not registered (C.3): register or ignore them in one click
+async function loadDiscovered() {
+  if (typeof can === "function" && !can("repo_write")) return $("discwrap").classList.add("hidden");
+  let d;
+  try { d = await api("/api/v1/repositories/discovered"); } catch { return $("discwrap").classList.add("hidden"); }
+  $("disccount").textContent = d.repositories.length;
+  $("discwrap").classList.toggle("hidden", !d.repositories.length);
+  $("disctable").querySelector("tbody").innerHTML = d.repositories.map(r => `<tr><td><b>${esc(r.full_name)}</b><br><span class="mut">${esc(r.clone_url)}</span></td>
+    <td>${esc(r.provider)}</td><td>${r.events} (last: ${esc(r.last_event || "")})</td><td class="mut">${esc(new Date(r.last_seen).toLocaleString())}</td>
+    <td><button class="sec" type="button" data-disc="register" data-p="${esc(r.provider)}" data-n="${esc(r.full_name)}">Register</button>
+        <button class="sec" type="button" data-disc="ignore" data-p="${esc(r.provider)}" data-n="${esc(r.full_name)}">Ignore</button></td></tr>`).join("");
+}
+$("disctable").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-disc]"); if (!b) return;
+  busy(b, true);
+  try { await api("/api/v1/repositories/discovered/decision", {method: "POST", body: {provider: b.dataset.p, full_name: b.dataset.n, action: b.dataset.disc}}); }
+  catch (err) { alert(err.message); }
+  busy(b, false); loadRepos();
+});
 // the Head box suggests the branches that already exist in the chosen repository (typing anything else still works)
 let REPO_BRANCHES = {};
 function fillHeadChoices() {
@@ -1760,11 +1814,12 @@ function show(rep, comment, opts) {
     failed: null,
   };
   $("status").textContent = STATUS_LABEL[rep.status] || rep.status;
+  loadFreshness();
   $("warn").innerHTML = rep.status === "complete" ? "" : `<div class="banner">${rep.status === "failed" ? "The analysis failed: " + esc(rep.failure_reason) : esc(WARN_COPY[rep.status] || "The analysis did not finish a full check. See \"What we could not fully check\" below.")}</div>`;
   const s = rep.summary || {};
   const CHANGE_TYPE = {api_change: "API change", data_change: "data change", behaviour_change: "behaviour change", unknown: "unknown change type"};
   $("summary").textContent = rep.status === "failed" ? "" : `${rep.change.repository} ${rep.change.base_revision.slice(0,7)} → ${rep.change.proposed_revision.slice(0,7)}  ·  ${CHANGE_TYPE[rep.change.change_type] || rep.change.change_type}  ·  ${s.findings} finding(s)${s.material_findings ? `, ${s.material_findings} need attention` : ""}` + (rep.coverage && rep.coverage.outbound_call_sites ? `  ·  ${rep.coverage.outbound_call_sites_resolved}/${rep.coverage.outbound_call_sites} external calls identified` : "") + (s.message ? "  ·  " + s.message : "") + (rep.redacted && rep.redacted.note ? "  ·  " + rep.redacted.note : "");
-  CUR_AID = rep.analysis_id;
+  CUR_AID = rep.analysis_id; LASTREP = rep;
   FILTERS.forEach(k => { $("f_" + k).value = "" }); $("fcount").textContent = "";
   $("findings").querySelector("tbody").innerHTML = findingRows(rep.findings || []) || `<tr><td colspan="7" class="mut">No findings.</td></tr>`;
   $("vfinding").innerHTML = (rep.findings || []).map(f => `<option value="${esc(f.id)}">${esc(f.id)} ${esc(f.severity)} ${esc(f.component)}</option>`).join("");
@@ -1841,6 +1896,40 @@ function scopeHtml(ts) {
 // Knowledge Fabric: the business side of the change (docs/KF-BRIDGE.md)
 let LASTBI = null;
 const kfNameLink = n => `<a href="#kfsec" data-kfa="links-filter" data-q="${esc(n)}" title="Show in the Knowledge Fabric links">${esc(n)}</a>`;
+// the business impact of a change as one list of paths (CONSUMER-VALUE-PLAN B.2); "Show path" draws only that path (B.3)
+let LASTREP = null;
+const EFFECT_TXT = {breaking: "breaking", behaviour_change: "behaviour change", compatible_change: "compatible change", no_functional_change: "no functional change", unknown: "unknown effect"};
+function bizPathsHtml(bi) {
+  const ps = bi.paths || [];
+  if (!ps.length) return "";
+  return `<h3 style="margin:12px 0 4px">What this change means for the business (${ps.length} path${ps.length > 1 ? "s" : ""})</h3>
+    <div class="wrapx"><table id="bizPaths"><thead><tr><th>Business path</th><th style="width:11%">Effect</th><th style="width:20%">Stories and requirements</th><th style="width:20%">Business test cases</th><th style="width:13%">Open defects</th><th style="width:8%"></th></tr></thead><tbody>` +
+    ps.map((x, i) => `<tr><td>${esc(x.title)}${x.evidence_status === "inferred" ? ' <span class="err">(found by name, not yet confirmed)</span>' : ""}</td>
+      <td>${esc(EFFECT_TXT[x.change_effect] || x.change_effect)}</td><td class="mut">${esc([...x.user_stories, ...x.requirements.slice(0, 3)].join(", ")) || "-"}</td>
+      <td>${x.test_cases.length ? x.test_cases.slice(0, 6).map(c => `<code>${esc(c.id)}</code>${c.in_suite ? "" : ' <span class="mut">(not in your suite)</span>'}${c.selected ? " <b>selected</b>" : ""}`).join("<br>") : '<span class="mut">none linked</span>'}</td>
+      <td class="mut">${esc([...x.defects, ...x.incidents].join(", ")) || "-"}</td>
+      <td><button class="sec" type="button" data-bizpath="${i}">Show path</button></td></tr>`).join("") + "</tbody></table></div>";
+}
+function bizPathGraph(i) {
+  const x = ((LASTBI || {}).paths || [])[i]; if (!x) return;
+  const ep = ((LASTREP && LASTREP.test_scope && LASTREP.test_scope.entry_points) || []).find(e => e.node === x.entry_node);
+  const short = id => String(id || "").includes("::") ? String(id).split("::").pop() : String(id || "").split(":").slice(1).join(":") || String(id || "");
+  const nodes = [], edges = [], seen = new Set();
+  const add = n => { if (!seen.has(n.id)) { seen.add(n.id); nodes.push(n); } };
+  const path = (ep && ep.path) || (x.entry_node ? [{node: x.entry_node, type: "endpoint", repo: x.repo}] : []);
+  path.forEach((n, k) => add({id: n.node, label: k === path.length - 1 && x.entry_point ? x.entry_point : short(n.node), type: n.type, repo: n.repo, file: n.file, line: n.line, role: k === 0 ? "changed" : ""}));
+  path.slice(1).forEach((n, k) => { const pe = ((ep && ep.path_edges) || [])[k] || {};
+    edges.push({id: `bp:${k}`, source: path[k].node, target: n.node, rel: pe.rel || "REACHES", status: pe.status || ""}); });
+  const svc = "svc:" + x.service, kf = "kfpath:" + x.kf_name;
+  add({id: svc, label: x.service, type: "service", repo: x.repo});
+  add({id: kf, label: `${x.kf_label} · ${x.kf_name}`, type: "knowledge_fabric", kf: x.kf_label, kfcolor: "#7b1fa2"});
+  if (path.length) edges.push({id: "bp:svc", source: path[path.length - 1].node, target: svc, rel: "SERVED_BY", status: ""});
+  edges.push({id: "bp:kf", source: svc, target: kf, rel: x.kf_label === "System" ? "REALIZES" : "LINKED_TO", status: x.link_status || ""});
+  gmode = "path"; renderGraph({nodes, edges}, true); $("legimpact").classList.remove("hidden");
+  msg("ginfo", `Business path ${i + 1}: ${x.title}. Only this path is drawn; press Load graph for the whole landscape.`);
+  $("cy").scrollIntoView({behavior: "smooth", block: "center"});
+}
+document.addEventListener("click", ev => { const b = ev.target.closest("button[data-bizpath]"); if (b) bizPathGraph(+b.dataset.bizpath); });
 function businessHtml(bi) {
   if (!bi) return "";
   LASTBI = bi;
@@ -1858,7 +1947,7 @@ function businessHtml(bi) {
   const reqLine = xs => (xs || []).length ? `<br><span class="mut">Requirements: ${xs.slice(0, 8).map(x => esc(x.name || "")).join(", ")}</span>` : "";
   const its = (bi.items || []).map(i => `<li>${esc(i.kind)} <code>${esc(i.tia_name)}</code> <span class="mut">(${esc(i.service)})</span> ${esc(i.rel.toLowerCase())} ${what[i.kf_label] || esc(i.kf_label)} <b>${esc(i.kf_name)}</b> <span class="mut">(${esc(i.domain)}, ${esc(i.link.status)})</span>${reqLine(i.requirements)}</li>`).join("") +
     (bi.user_stories || []).map(s => `<li>implements user story <b>${esc(s.key)}</b> ${s.story !== s.key ? esc(s.story) : ""} <span class="mut">(${[s.commits.length ? "commit " + s.commits.slice(0, 3).map(c => esc(c.slice(0, 7))).join(", ") : ""].concat((s.named_in || []).map(x => esc(x.replace("_", " ")))).filter(Boolean).join(", ")})</span>${reqLine(s.requirements)}</li>`).join("");
-  return `<h2 style="margin-top:16px">${esc(bi.summary.headline)}</h2>` +
+  return `<h2 style="margin-top:16px">${esc(bi.summary.headline)}</h2>` + bizPathsHtml(bi) +
     (prods ? `<table id="prodTable"><thead><tr><th style="width:34%">Product affected</th><th>Services</th><th style="width:12%">Entry points to test</th><th style="width:12%">Business test cases</th></tr></thead><tbody>${prods}</tbody></table>` : "") +
     (tc ? `<p><label class="roles" style="display:inline"><input type="checkbox" id="bizonly" style="width:auto"> Only test cases not in your repository suite</label>
       <button class="sec" type="button" id="bizcsv">Export business test cases (CSV)</button></p><table id="bizTable"><thead><tr><th style="width:24%">Business test case</th><th>Reached through</th><th style="width:16%">Evidence</th></tr></thead><tbody>${tc}</tbody></table>` : "") +
@@ -2179,7 +2268,7 @@ function renderGraph(data, impact) {
   cy.on("tap", "edge", e => showEdge(e.target.data()));
   cy.on("tap", evt => { if (evt.target === cy) $("gside").innerHTML = '<span class="mut">Click a node or edge.</span>'; });
   cy.on("dbltap", "node", e => { if (!impact && !e.target.hasClass("kfo")) { $("gq").value = ""; gload(e.target.id()); } });
-  if ($("gkf").checked) kfOverlay(true);
+  if ($("gkf").checked) kfOverlay(true); else kfBadges();
 }
 function dl(obj, skip) {
   return "<dl>" + Object.entries(obj).filter(([k, v]) => !skip.includes(k) && v !== null && v !== undefined && v !== "" && !(Array.isArray(v) && !v.length))
@@ -2192,7 +2281,7 @@ function showNode(d) {
 function showEdge(d) { $("gside").innerHTML = `<b>${esc(d.rel)}</b> <span class="pill">${esc(d.status || "")}</span>${dl(d, ["id","label","rel","status","source","target"])}<dl><dt>from</dt><dd>${esc(d.source)}</dd><dt>to</dt><dd>${esc(d.target)}</dd></dl>`; }
 
 async function gload(focus) {
-  busy($("gload"), true); msg("ginfo", "Loading graph...");
+  busy($("gload"), true); msg("ginfo", "Loading graph..."); loadFreshness();
   try {
     const p = new URLSearchParams({level:$("glevel").value, limit: $("glevel").value === "function" ? 400 : 600});
     const repos = [...$("grepos").selectedOptions].map(o => o.value); if (repos.length) p.set("repos", repos.join(","));
@@ -2374,48 +2463,120 @@ $("idpsave").onclick = async () => {
   if (!r.ok) { $("idpproblems").innerHTML = ((j.detail && j.detail.problems) || [j.detail || r.statusText]).map(p => `<li>${esc(p)}</li>`).join(""); return msg("idpmsg", "Not saved.", "err"); }
   msg("idpmsg", "Saved.", "ok"); delete $("idptext").dataset.id; adminLoad();
 };
-// ---- Ask TIA (POST /api/v1/chat; docs/plans/CHAT-PLAN.md): a question in plain words; a follow-up carries the previous answer's context
-let CHAT_CTX = null, CHAT_LAST = "";
+// ---- Ask TIA (POST /api/v1/chat; docs/plans/CONSUMER-VALUE-PLAN.md part A): a conversation kept by the server, so "show me the rest",
+// "the second one", "same for X" and, after a change, "which tests should I rerun?" are understood. Every list can be paged or exported.
+let CHAT_CID = null, CHAT_LAST = "";
+try { CHAT_CID = sessionStorage.getItem("tia.chat") || null } catch {}
 const CHAT_HELP = `<p class="mut">Ask about the code you can read. For example: <i>who uses fetch_payments?</i> &middot; <i>which tests cover list_payments?</i>
   &middot; <i>show the flow of GET /statements/{account_id}/pdf</i> &middot; <i>what is not tested?</i> &middot; <i>which components are most shared?</i>
-  &middot; <i>what does PR 12 break?</i> A follow-up such as <i>and its tests?</i> asks about the same component.</p>`;
-async function chatStatus() { /* Ask TIA uses the gateway when available; rules-only is silent fallback — no status pill. */ }
+  &middot; <i>what does PR 12 break?</i> Then: <i>show me the rest</i> &middot; <i>who uses the second one?</i> &middot; <i>same for load_payments</i>
+  &middot; after a change, <i>which tests should I rerun?</i>, <i>what could not be checked?</i>, <i>and the business impact?</i></p>`;
+function chatSetCid(cid) { CHAT_CID = cid || null; try { cid ? sessionStorage.setItem("tia.chat", cid) : sessionStorage.removeItem("tia.chat") } catch {} }
+async function chatStatus() { await chatOld(); if (CHAT_CID && !$("chatlog").dataset.loaded) await chatLoad(CHAT_CID); }
+async function chatOld() {
+  try {
+    const cs = (await api("/api/v1/chat/conversations")).conversations || [];
+    $("chatold").innerHTML = '<option value="">Earlier conversations</option>' + cs.map(c =>
+      `<option value="${esc(c.id)}" ${c.id === CHAT_CID ? "selected" : ""}>${esc((c.title || "").slice(0, 40))} (${c.turns})</option>`).join("");
+  } catch {}
+}
 const chatWhere = a => a.file ? `${a.file}${a.line ? ":" + a.line : ""}` : "";
+const CHAT_CHIPS = [["Who uses it", "who uses it?"], ["Tests", "which tests cover it?"], ["Depends on", "what does it depend on?"], ["Flow", "show its flow"]];
+function chatRow(a) {
+  return `<li value="${esc(String(a.rank || ""))}"><code>${esc(a.name)}</code> <span class="pill">${esc(a.type || "")}</span>` +
+    (a.evidence_status ? ` <span class="pill ev-${esc(a.evidence_status)}">${esc(a.evidence_status)}</span>` : "") +
+    (a.status ? ` <span class="pill ${esc(a.status)}">${esc(a.status)}</span>` : "") + (chatWhere(a) ? ` <span class="mut">${esc(chatWhere(a))}</span>` : "") +
+    `<div class="why">${esc(a.why || "")}</div>` + (Array.isArray(a.text) && a.text.length ? `<pre>${esc(a.text.join("\n"))}</pre>` : "") +
+    (a.node && !String(a.type || "").endsWith("finding") ? `<div class="chips">${CHAT_CHIPS.map(([l, q]) =>
+      `<button type="button" class="sec" data-chatq="${esc(q)}" data-chatnode="${esc(a.node)}">${esc(l)}</button>`).join("")}</div>` : "") + "</li>";
+}
+function chatMore(o) {
+  const pg = o.page || {offset: 0, size: (o.answers || []).length, total: o.answers_total || 0};
+  if (!o.conversation_id || !o.turn || !pg.total) return "";
+  const shown = pg.offset + pg.size;
+  return `<div class="more mut" data-cid="${esc(o.conversation_id)}" data-turn="${o.turn}" data-shown="${shown}" data-total="${pg.total}">` +
+    `<span class="count">${pg.offset + 1}-${shown} of ${pg.total}</span>` +
+    (shown < pg.total ? ` &middot; <button type="button" class="sec" data-chatpage="more">Show more</button><button type="button" class="sec" data-chatpage="all">Show all</button>` : "") +
+    ` &middot; <a href="/api/v1/chat/conversations/${encodeURIComponent(o.conversation_id)}/turns/${o.turn}/rows.csv" download>CSV</a></div>`;
+}
 function chatAnswer(o) {
   const out = [`<p>${esc(o.summary)}</p>`], it = o.intent || {};
   const how = it.how === "rule" && it.matched ? ` (from "${esc(it.matched)}")` : it.how === "default" ? " (no question type recognised)"
-    : it.how === "anchor" ? ` (${esc(it.matched)})` : "";
-  if (it.value) out.push(`<p class="why">Read as <b>${esc(it.value)}</b>${how}` + (o.resolved || []).map(r =>
+    : it.how === "anchor" ? ` (${esc(it.matched)})` : it.how === "follow_up" ? ` (follow-up: ${esc(it.matched || "the previous answer")})` : "";
+  if (it.value && it.value !== "none") out.push(`<p class="why">Read as <b>${esc(it.value)}</b>${how}` + (o.resolved || []).map(r =>
     ` &middot; about <code>${esc(r.name)}</code> <span class="mut">${esc(r.type)}${r.repo ? ", " + esc(r.repo) : ""}</span>`).join("") + "</p>");
-  if ((o.answers || []).length) out.push("<ol>" + o.answers.map(a => `<li><code>${esc(a.name)}</code> <span class="pill">${esc(a.type || "")}</span>` +
-    (a.evidence_status ? ` <span class="pill ev-${esc(a.evidence_status)}">${esc(a.evidence_status)}</span>` : "") +
-    (a.status ? ` <span class="pill ${esc(a.status)}">${esc(a.status)}</span>` : "") + (chatWhere(a) ? ` <span class="mut">${esc(chatWhere(a))}</span>` : "") +
-    `<div class="why">${esc(a.why || "")}</div>` + (Array.isArray(a.text) && a.text.length ? `<pre>${esc(a.text.join("\n"))}</pre>` : "") + "</li>").join("") + "</ol>");
-  if ((o.alternatives || []).length) out.push(`<div class="alts"><span class="why">${o.status === "needs_choice" ? "Choose one:" : "It could also mean:"}</span><br>` +
+  if ((o.answers || []).length) out.push(`<ol class="rows">` + o.answers.map(chatRow).join("") + "</ol>");
+  out.push(chatMore(o));
+  const ctx = o.context || {};
+  if (ctx.analysis && ctx.analysis.analysis_id) out.push(`<div class="chips">` + [["Tests to rerun", "which tests should I rerun?"],
+    ["Entry points", "which entry points should I test?"], ["Business impact", "and the business impact?"], ["Not fully checked", "what could not be checked?"]]
+    .map(([l, q]) => `<button type="button" class="sec" data-chatq="${esc(q)}">${esc(l)}</button>`).join("") +
+    ` <a href="/analyses/${encodeURIComponent(ctx.analysis.analysis_id)}" target="_blank" rel="noopener">Open the report</a></div>`);
+  if ((o.alternatives || []).length) out.push(`<div class="alts"><span class="why">${o.status === "needs_choice" ? "Choose one:" : o.status === "not_found" ? "Related, not what you asked:" : "It could also mean:"}</span><br>` +
     o.alternatives.map(a => `<button type="button" class="sec" data-chatnode="${esc(a.node)}" title="${esc(chatWhere(a))}">${esc(a.name)} <span class="mut">(${esc(a.type)})</span></button>`).join("") + "</div>");
   const extra = [...(o.notes || []).map(n => `<li>${esc(n)}</li>`), ...(o.limits || []).map(n => `<li class="mut">limit: ${esc(n)}</li>`)];
   if (extra.length) out.push(`<details><summary>${extra.length} note(s) and limit(s)</summary><ul>${extra.join("")}</ul></details>`);
+  const calls = (o.llm && o.llm.calls) || [];
+  out.push(`<div class="fresh ${o.freshness && !o.freshness.complete ? "warn" : ""}">` + (o.freshness ? esc(o.freshness.line) + " &middot; " : "") +
+    (calls.length ? `Read with the language model (${calls.map(c => esc(c.purpose + " " + c.outcome)).join(", ")}); every fact is TIA's.` : "Answered by TIA's rules.") + "</div>");
   return out.join("");
+}
+function chatBox(question, note) {
+  const log = $("chatlog"), box = document.createElement("div");
+  box.innerHTML = `<div class="chatq">${esc(question)}${note ? ` <span class="mut">(${esc(note)})</span>` : ""}</div><div class="chata mut">Asking TIA...</div>`;
+  log.appendChild(box); log.scrollTop = log.scrollHeight;
+  return box.lastElementChild;
 }
 async function chatAsk(question, extra) {
   question = (question || "").trim(); if (!question) return;
   CHAT_LAST = question;
-  const log = $("chatlog"), box = document.createElement("div");
-  box.innerHTML = `<div class="chatq">${esc(question)}${extra && extra.component ? ' <span class="mut">(chosen component)</span>' : ""}</div><div class="chata mut">Asking TIA...</div>`;
-  log.appendChild(box); log.scrollTop = log.scrollHeight; busy($("chatgo"), true);
-  const ans = box.lastElementChild;
+  const ans = chatBox(question, extra && extra.component ? "chosen component" : "");
+  busy($("chatgo"), true);
   try {
-    const o = await api("/api/v1/chat", {method: "POST", body: {question, ...(CHAT_CTX ? {context: CHAT_CTX} : {}), ...(extra || {})}});
-    CHAT_CTX = o.context || CHAT_CTX; ans.className = "chata"; ans.innerHTML = chatAnswer(o);
-  } catch (err) { ans.className = "chata err"; ans.textContent = err.message; }
-  busy($("chatgo"), false); log.scrollTop = log.scrollHeight;
+    const o = await api("/api/v1/chat", {method: "POST", body: {question, page_size: 10, ...(CHAT_CID ? {conversation_id: CHAT_CID} : {}), ...(extra || {})}});
+    if (o.conversation_id && o.conversation_id !== CHAT_CID) { chatSetCid(o.conversation_id); chatOld(); }
+    ans.className = "chata"; ans.innerHTML = chatAnswer(o);
+  } catch (err) {
+    if (CHAT_CID && /unknown conversation/.test(err.message)) { chatSetCid(null); return chatAsk(question, extra); }   // expired: start again
+    ans.className = "chata err"; ans.textContent = err.message;
+  }
+  busy($("chatgo"), false); $("chatlog").scrollTop = $("chatlog").scrollHeight;
+}
+async function chatLoad(cid) {
+  const log = $("chatlog");
+  try {
+    const c = await api("/api/v1/chat/conversations/" + encodeURIComponent(cid));
+    log.innerHTML = CHAT_HELP; log.dataset.loaded = "1"; chatSetCid(cid);
+    for (const t of c.turns) { const ans = chatBox(t.question); ans.className = "chata"; ans.innerHTML = chatAnswer({...t.answer, conversation_id: cid, turn: t.seq}); }
+  } catch { chatSetCid(null); log.innerHTML = CHAT_HELP; }
+}
+async function chatPage(div, all) {
+  const shown = +div.dataset.shown, total = +div.dataset.total;
+  const body = all ? {offset: 0, limit: Math.min(total, 500)} : {offset: shown, limit: 10};
+  try {
+    const pg = await api(`/api/v1/chat/conversations/${encodeURIComponent(div.dataset.cid)}/turns/${div.dataset.turn}/page`, {method: "POST", body});
+    const ol = div.parentElement.querySelector("ol.rows");
+    if (ol) { if (all) ol.innerHTML = ""; ol.insertAdjacentHTML("beforeend", pg.answers.map(chatRow).join("")); }
+    const now = all ? pg.answers.length : shown + pg.answers.length;
+    div.dataset.shown = now;
+    div.querySelector(".count").textContent = `1-${now} of ${total}`;
+    if (now >= total) div.querySelectorAll("button[data-chatpage]").forEach(b => b.remove());
+  } catch (err) { div.insertAdjacentHTML("beforeend", ` <span class="err">${esc(err.message)}</span>`); }
 }
 $("chatlog").innerHTML = CHAT_HELP;
 $("chatopen").onclick = () => { const p = $("chatpanel"); p.classList.toggle("hidden"); if (!p.classList.contains("hidden")) { chatStatus(); $("chatq").focus(); } };
 $("chatclose").onclick = () => $("chatpanel").classList.add("hidden");
-$("chatnew").onclick = () => { CHAT_CTX = null; CHAT_LAST = ""; $("chatlog").innerHTML = CHAT_HELP; $("chatq").focus(); };
+$("chatnew").onclick = () => { chatSetCid(null); CHAT_LAST = ""; $("chatlog").innerHTML = CHAT_HELP; $("chatlog").dataset.loaded = "1"; $("chatold").value = ""; $("chatq").focus(); };
+$("chatold").onchange = () => { if ($("chatold").value) chatLoad($("chatold").value); };
 $("chatform").onsubmit = e => { e.preventDefault(); const q = $("chatq").value; $("chatq").value = ""; chatAsk(q); };
-$("chatlog").addEventListener("click", e => { const b = e.target.closest("button[data-chatnode]"); if (b) chatAsk(CHAT_LAST, {component: b.dataset.chatnode}); });
+$("chatlog").addEventListener("click", e => {
+  const pg = e.target.closest("button[data-chatpage]");
+  if (pg) return chatPage(pg.closest(".more"), pg.dataset.chatpage === "all");
+  const b = e.target.closest("button[data-chatq], button[data-chatnode]");
+  if (!b) return;
+  if (b.dataset.chatq) return chatAsk(b.dataset.chatq, b.dataset.chatnode ? {component: b.dataset.chatnode} : undefined);
+  chatAsk(CHAT_LAST, {component: b.dataset.chatnode});
+});
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("chatpanel").classList.contains("hidden")) $("chatpanel").classList.add("hidden"); });
 boot();
 </script>

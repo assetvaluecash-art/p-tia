@@ -1,0 +1,111 @@
+# KBFabric Hybrid Retriever Configuration
+# ========================================
+# Retriever-only config — no ingestion, PII, or Ray settings.
+
+# KF-V2 store endpoints (same as V3_WEAVIATE_URL / V3_NEO4J_* in repo-root env).
+weaviate:
+  host: "192.168.68.17"
+  port: 8089
+  secure: false
+  grpc_port: 50051
+  url: "http://192.168.68.17:8089"
+  class_name: "KBChunk"
+  api_key: ""
+  index:
+    ef_construction: 128
+    max_connections: 64
+    ef: 64
+    distance: "cosine"
+  timeout:
+    query_sec: 300
+
+neo4j:
+  uri: "bolt://192.168.68.17:7689"
+  user: "neo4j"
+  password: "YourNewStrongPassword123"
+  connection_pool:
+    max_size: 50
+    acquisition_timeout: 120
+    connection_timeout: 60
+    max_lifetime: 7200
+
+retrieval:
+  top_k_chunks: 15
+  max_chunks_for_llm: null
+  top_k_paths: 15
+  max_paths_for_llm: null
+  max_vector_distance: 0.4
+  # Weaviate chunk search: use built-in hybrid (BM25 + vector). alpha=1.0 vector-only,
+  # alpha=0.0 BM25-only. 0.5 = equal keyword + semantic (demo keyword rescue, e.g. T24).
+  weaviate_hybrid: true
+  weaviate_hybrid_alpha: 0.5
+  # When false: Weaviate vector half embeds Intent+Query (pattern steering).
+  # BM25 half still uses the raw user query. Hybrid alpha balances both.
+  weaviate_embed_raw_query: false
+  rerank_min_score: 0.3
+  # When true: Neo4j seeds only from entities linked to Weaviate chunks for this query
+  # (query → Weaviate chunks → Neo4j on those block_ids only). No whole-graph seed discovery.
+  # From those seeds, expand upstream/downstream (undirected multi-hop) using the intent pattern.
+  chunk_scoped_graph: true
+  # Hard filter (usually OFF for journey/blast-radius): keep only paths whose every
+  # relationship source_block_id is in the Weaviate chunk set. Blocks upstream/downstream
+  # links evidenced on sibling pages. Prefer chunk_evidence_path_boost instead.
+  strict_chunk_path_evidence: false
+  # When > 1.0 and chunk_scoped: multiply path decay score if any path evidence
+  # source_block_id overlaps the retrieved Weaviate chunk block_ids (soft grounding).
+  chunk_evidence_path_boost: 1.25
+  # From chunk seeds: walk directed upstream (incoming) and downstream (outgoing)
+  # using the intent pattern relationship_types, so linked journey nodes are returned
+  # (not only the seed node on the block). Soft grounding still applies.
+  journey_expansion: true
+  # Flat hop factor (1.0): do not score by path length. Length ≠ relevance.
+  # Prefer chunk-evidenced paths via chunk_evidence_path_boost; reranker decides rank.
+  journey_hop_decay: 1.0
+  # Path candidate pool size = top_k_graph * this multiplier (per direction mix).
+  journey_path_limit_multiplier: 8
+  mmr:
+    enabled: true
+    mode: lexical  # lexical (fast, default) or semantic (accurate, costs ~2.3s per 6 items — tested and found not worth it on current data)
+    lambda: 0.7    # 1.0 = pure relevance, 0.0 = pure diversity
+  min_keyword_overlap: 0.2
+  # ===== RELEASE MARKER START: GRAPH_SEED_RETRIEVAL_PHASE_1 =====
+  graph_seed:
+    semantic_weight: 0.70
+    lexical_weight: 0.30
+    structural_weight: 0.15  # PageRank influence on seed ranking, applied AFTER semantic/lexical relevance (0.85 relevance / 0.15 structure)
+    semantic_candidate_limit: 100
+    lexical_candidate_limit: 100
+    final_seed_limit: 8
+  # ===== RELEASE MARKER END: GRAPH_SEED_RETRIEVAL_PHASE_1 =====
+
+# Domain Configuration (must match ingested data)
+domains:
+  consumer_retail:
+    store_name: "Consumer_retail"
+    display_name: "Consumer / Personal / Retail Banking"
+  corporate_commercial:
+    store_name: "Corporate_commercial"
+    display_name: "Corporate / Commercial / Institutional Banking"
+  risk_compliance_fraud:
+    store_name: "Risk_compliance_fraud"
+    display_name: "Risk, Compliance & Fraud"
+  wealth_securities_management:
+    store_name: "Wealth_securities_management"
+    display_name: "Wealth & Securities Management"
+  enterprise_hr_audit_others:
+    store_name: "Enterprise_hr_audit_others"
+    display_name: "Enterprise Functions - HR, Audit etc"
+
+embeddings:
+  model_name: "Snowflake/snowflake-arctic-embed-l-v2.0"
+  # Bundled locally — no HuggingFace connection. Override with KBFABRIC_EMBEDDINGS_MODEL_DIR env var.
+  # local_model_path is auto-resolved from custom_ml/embeddings/models/<model-name>/ when not set.
+  dimension: 1024
+  device: "cpu"
+  batch_size: 8
+  max_length: 512
+
+reranking:
+  model_name: "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+  # Bundled locally — no HuggingFace connection. Override with KBFABRIC_RERANKER_MODEL_DIR env var.
+  # local_model_path is auto-resolved from custom_ml/reranking/models/<model-name>/ when not set.

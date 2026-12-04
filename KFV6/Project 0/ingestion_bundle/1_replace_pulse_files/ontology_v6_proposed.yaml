@@ -1,0 +1,1321 @@
+version: 6.0.0-draft
+domains:
+- name: corporate_commercial
+  display_name: Corporate / Commercial / Institutional Banking
+  description: Corporate, commercial, and institutional banking services for businesses, including lending, trade finance,
+    treasury, cash management, and large-value payment and liquidity operations.
+  spine:
+  - ProductLine: Corporate Accounts and Cash Management
+    functions:
+    - Function: Corporate Accounts and Deposits
+      subfunctions:
+      - Charges and Fees Application
+      - Funds Holds, Earmarks and Liens
+      - Corporate Account Opening
+      - Account Maintenance and Signing Mandates
+      - Corporate Term, Call and Notice Deposits
+      - Account Interest Calculation and Capitalisation
+      - Account Status, Blocks and Dormancy
+      - Account Closure and Exit
+      - Account Posting and Balance Keeping
+      - Account Analysis and Bank Services Billing
+      - Account Statements and Advices
+      - Overdraft and Account Limits
+      - Positive Pay and Account Reconciliation Services
+      - Audit Confirmations and Account Certificates
+      - Pledged, Blocked and Controlled Accounts
+      - Multi-Currency Accounts and Client FX Conversion
+    - Function: Cash and Liquidity Management
+      subfunctions:
+      - Balance and Transaction Reporting
+      - Sweep Rule Configuration
+      - Liquidity Structure and Account Hierarchy Set-up
+      - Cash Concentration Sweep Execution
+      - Notional Pool Structure and Legal Set-up
+      - Pool Interest Calculation and Allocation
+      - Inter-Company Position and Loan Tracking
+      - Investment Sweeps and Money Market Fund Placement
+      - Cash Positioning and Liquidity Forecasting
+      - Client Intraday Credit and Daylight Overdraft Limits
+      - Multibank Reporting and Instruction Forwarding
+    - Function: Virtual Accounts and Escrow
+      subfunctions:
+      - Escrow Fund Holding and Release
+      - Escrow Reporting and Closure
+      - Virtual Account Structure and Issuance
+      - Virtual Account Credit Identification and Posting
+      - Virtual Ledger, Balances and Statements
+      - Virtual Account Internal Transfers and Payouts
+      - Payments and Collections On Behalf Of
+      - Virtual Account Interest and Charges
+      - Escrow Arrangement Set-up and Party Verification
+      - Escrow Funds Investment, Interest and Fees
+      - Client Money and Segregated Account Administration
+    - Function: Corporate Product Management
+      subfunctions:
+      - Product Design and Business Case
+      - Product Deployment and Launch
+      - Product Directory and Catalogue
+      - Product Retirement and Migration
+      - New Product Approval and Governance
+      - Standard Pricing and Fee Schedules
+      - Pricing Authority and Exception Approval
+      - Product Performance and Profitability Review
+    - Function: Corporate Client Onboarding and Servicing
+      subfunctions:
+      - Corporate Client Onboarding
+      - Client Servicing and Case Handling
+      - Client Record and Legal Entity Hierarchy Maintenance
+      - Client Coverage and Relationship Management
+      - Client Agreements and Service Documentation
+      - Client Implementation and Service Activation
+      - Client Tax and Regulatory Status Capture
+      - Client Documentation and Relationship Review
+      - Client Offboarding and Exit
+    - Function: Receivables Management
+      subfunctions:
+      - Invoice and Receivable Registration
+      - Direct Debit Mandate Portfolio Management
+      - Direct Debit Collection Origination Service
+      - Incoming Payment Matching and Cash Application
+      - Receivables Follow-up and Payment Reminders
+      - Lockbox and Remote Deposit Capture
+      - Collection Item Lodgement and Consolidated Credit
+      - Biller Services, Bill Presentment and E-Collections
+      - Originator Return Risk and Uncleared Funds Limits
+      - Collection Returns, Unpaids and Re-presentment
+      - Receivables Reporting and Analytics
+    - Function: Corporate Channels and Connectivity
+      subfunctions:
+      - Corporate Digital Banking Portal
+      - User Entitlements and Approval Matrices
+      - User Authentication and Security Credentials
+      - Corporate APIs and ERP Integration
+      - File and Message Format Management
+      - Client Connectivity Onboarding and Testing
+      - Corporate Network and File Connectivity
+    - Function: Corporate Cash Services
+      subfunctions:
+      - Cash Collection and Pickup Services
+      - Cash Orders and Delivery
+      - Cash Centre Processing and Discrepancy Handling
+      - Smart Safe and Recycler Services
+      - Cash-in-Transit Carrier and Vendor Management
+    - Function: Corporate Payables Management
+      subfunctions:
+      - Payroll and Bulk Disbursement
+      - Supplier Payment Files and Payables Workflow
+      - Cheque Issuance Outsourcing and Controlled Disbursement
+  - ProductLine: Payments and Clearing Services
+    functions:
+    - Function: Payment Scheme and Clearing Participation
+      subfunctions:
+      - Payment Release Scheduling and Settlement Liquidity Control
+      - Scheme Membership and Access Management
+      - Settlement Liquidity Transfers, Reservations and Pay-In
+      - Net Settlement, Prefunding and Settlement Reconciliation
+      - Scheme Fees and Billing Reconciliation
+      - Clearing Gateway, File Exchange and Cycle Operations
+      - Scheme Calendar, Operating Hours and Cut-Offs
+      - Scheme Rulebook Compliance and Change
+      - Payment System Contingency and Incident Operations
+      - Indirect Access and Sponsored Participant Services
+    - Function: Correspondent Banking
+      subfunctions:
+      - Interbank Charges and Claims
+      - Correspondent Relationship Onboarding and Agreements
+      - Correspondent Directory, SSI and RMA Data
+      - Nostro Account Operations and Funding
+      - Financial Institution Clearing Services
+      - Correspondent Network Management and Relationship Review
+      - Correspondent Due Diligence Hand-Off and Nested Relationship Control
+    - Function: Payments Processing
+      subfunctions:
+      - Payment Initiation and Capture
+      - Payment Status and Tracking
+      - Rejects, Returns and Recalls
+      - Direct Debit Processing
+      - Cross-Border and Cross-Currency Payments
+      - Payment Validation, Enrichment and Repair
+      - Payment Authorisation, Limits and Funds Control
+      - Payment Screening and Fraud Check Integration
+      - Payment Routing, Execution and Clearing Submission
+      - Payment Booking and Settlement Posting
+      - Payment Exceptions and Investigations
+      - Cheque and Draft Processing
+      - Payment Operations Reconciliation and MI
+      - Payee Verification and Proxy Resolution
+      - Inbound Payment Receipt and Credit Application
+      - Instant and Real-Time Payments
+      - High-Value and RTGS Payments
+      - Low-Value Bulk and ACH Payments
+      - Beneficiary and Payment Template Management
+      - Scheduled and Recurring Payments
+      - Payment Pricing and Charges Billing
+      - Payment Message Standards and Format Translation
+      - Balance of Payments and Cross-Border Payment Reporting
+      - Request to Pay Message Service
+    - Function: Digital Money and Tokenised Payments
+      subfunctions:
+      - Tokenised Deposit Issuance and Redemption
+      - CBDC and Stablecoin Settlement
+      - Programmable and Conditional Payments
+      - Payment Token Wallet and Address Management
+      - Token Ledger and Core Ledger Reconciliation
+  - ProductLine: Commercial Cards and Merchant Services
+    functions:
+    - Function: Corporate Cards
+      subfunctions:
+      - Commercial Card Programme Set-up and Hierarchy
+      - Commercial Card Issuance and Cardholder Enrolment
+      - Spend Controls and Policy
+      - Expense Data Feeds and Programme Reporting
+      - Cardholder and Programme Servicing
+      - Commercial Card Disputes and Liability Waiver Claims
+      - Corporate Billing and Repayment
+      - Corporate Card Delinquency and Liability Recovery
+      - Corporate Rebates and Incentives
+      - Virtual Cards and B2B Payables
+      - Lodged and Central Travel Accounts
+      - Purchasing and Fleet Card Programmes
+    - Function: Merchant Acquiring
+      subfunctions:
+      - Merchant Onboarding and Underwriting
+      - Terminal Estate and POS Integration Management
+      - Acquirer Authorisation, Capture and Switching
+      - Acquirer Clearing and Scheme Settlement
+      - Merchant Funding, Settlement and Statements
+      - eCommerce Gateway and Card-Not-Present Acceptance
+      - Acquirer Chargebacks and Merchant Disputes
+      - Scheme Connectivity, Network Management and Key Exchange
+      - Dynamic Currency Conversion and Multi-Currency Acceptance
+      - Merchant Pricing and Fee Calculation
+      - Merchant Risk Monitoring and Reserves
+      - Refunds, Reversals and Adjustments
+      - Alternative Payment Method Acceptance
+      - Payment Facilitator and Partner Acquiring
+      - Acquiring Scheme Membership and Compliance
+      - Merchant Servicing, Reporting and Offboarding
+  - ProductLine: Corporate Lending
+    functions:
+    - Function: Corporate and Institutional Lending
+      subfunctions:
+      - Credit Request and Origination
+      - Credit Analysis and Underwriting
+      - Facility Setup and Documentation
+      - Drawdown and Disbursement
+      - Loan Servicing and Repayment
+      - Collateral and Security Administration
+      - Credit Review and Renewal
+      - Credit Approval and Sanctioning
+      - Conditions Precedent and Documentation Compliance
+      - Credit Limit Structure and Utilisation
+      - Interest Rate Fixing and Fee Processing
+      - Facility Amendment, Increase, Rollover and Repricing
+      - Covenant Monitoring and Compliance
+      - Past-Due Classification and Early Arrears
+      - Restructuring, Workout and Recovery
+      - Prepayment and Facility Closure
+      - Loan Pricing and Profitability
+      - Working Capital and Revolving Facilities
+      - Green and Sustainability-Linked Lending
+      - Credit Portfolio Management and Loan Distribution
+    - Function: Syndicated Lending
+      subfunctions:
+      - Syndication Structuring and Mandate
+      - Participant Payment Distribution
+      - Primary Syndication and Allocation
+      - Lender Register and Commitment Maintenance
+      - Facility Agency and Loan Administration
+      - Secondary Loan Trading and Settlement
+      - Agency Notices and Lender Communication
+      - Amendments, Waivers and Lender Voting
+      - Security Agent and Trustee Services
+      - Participant-Side Servicing
+    - Function: Leasing and Asset Finance
+      subfunctions:
+      - Lease Origination and Credit Assessment
+      - Asset Acquisition and Registration
+      - Lease Billing and Servicing
+      - Asset Monitoring and Valuation
+      - Lease End, Purchase or Return
+      - Lease Modification and Early Termination
+      - Residual Value Management and Asset Remarketing
+      - Vendor and Dealer Finance Programmes
+      - Wholesale and Floorplan Finance
+      - Hire Purchase, Asset Loans and Sale-and-Leaseback
+    - Function: Specialised Lending and Structured Finance
+      subfunctions:
+      - Project Finance Structuring
+      - Project Finance Drawdown and Monitoring
+      - Structured Facility Documentation
+      - Client Securitisation Structuring and Warehouse Lending
+      - Structured Finance Servicing and Waterfall Administration
+      - Acquisition and Leveraged Finance
+      - Real Estate Finance
+      - Export and Agency Finance
+      - Asset-Based Lending and Borrowing Base Monitoring
+      - Object Finance for Aircraft, Ships and Rail
+      - Fund Finance
+  - ProductLine: Trade and Supply Chain Finance
+    functions:
+    - Function: Trade Finance
+      subfunctions:
+      - Documentary Credit Issuance
+      - Documentary Credit Amendment
+      - Document Presentation and Examination
+      - Trade Status and Reporting
+      - Export Letter of Credit Advising and Confirmation
+      - Documentary Credit Settlement and Reimbursement
+      - Export Bill Negotiation and Discounting
+      - Documentary Collections
+      - Trade Loans and Bill Financing
+      - Shipping Guarantees and Cargo Release
+      - Trade Pricing, Commissions and Charges
+      - Trade Limit Utilisation and Earmarking
+      - Trade Compliance Checks
+      - Commodity and Structured Trade Finance
+      - Trade and Supply Chain Asset Distribution and Credit Insurance
+      - Exchange Control Documentation and Approvals
+      - Electronic Trade Documents and Digital Trade Platforms
+    - Function: Supply Chain Finance
+      subfunctions:
+      - Purchase Order and Invoice Lifecycle
+      - Programme Structuring and Set-up
+      - Buyer and Supplier Onboarding
+      - Payables Finance and Early Payment
+      - Receivables Purchase, Factoring and Invoice Discounting
+      - Distributor and Dealer Finance
+      - Dynamic Discounting
+      - Maturity Settlement and Repayment Appropriation
+      - Programme Limits and Pricing
+      - Overdues, Recourse and Delinquency
+    - Function: Guarantees and Standby Letters of Credit
+      subfunctions:
+      - Guarantee and Standby Issuance
+      - Guarantee Amendment, Extension and Reduction
+      - Guarantee Claims and Demand Handling
+      - Guarantee Expiry, Cancellation and Release
+      - Counter-Guarantees and Indirect Guarantees
+      - Guarantee Advising and Beneficiary Services
+      - Guarantee Commission and Liability Tracking
+  - ProductLine: Treasury and Markets
+    functions:
+    - Function: Markets Operations
+      subfunctions:
+      - Trade Confirmation and Matching
+      - Settlement and Payment Netting
+      - CLS and Payment-versus-Payment Settlement
+      - OTC Derivative Lifecycle Event Processing
+      - ISDA, CSA and Trading Documentation
+      - Derivative Margin and Collateral Calls
+      - Markets Trade Accounting Hand-off
+      - Nostro, Position and Trade Reconciliation
+      - Trade Validation and Enrichment
+    - Function: Markets Sales and Trading
+      subfunctions:
+      - FX Spot, Forward and Swap Dealing
+      - FX Options and Non-Deliverable Forwards
+      - OTC Interest Rate Derivatives and Client Hedging
+      - Trading Limits and Pre-Deal Checks
+      - Deal Capture and Trade Booking
+      - Desk Positions, Mark-to-Market and P&L
+      - Money Market Deposits and Placements
+      - eFX Pricing and Electronic Distribution
+      - Credit and Commodity Derivatives
+      - Structured Products Manufacturing
+      - Treasury Sales Coverage and Client Dealing Mandates
+      - XVA Pricing and Management
+      - Benchmark Submissions and Fixing Governance
+      - Islamic Treasury and Commodity Murabaha
+  - ProductLine: Investment Banking and Capital Markets
+    functions:
+    - Function: M&A Advisory and Deal Management
+      subfunctions:
+      - Mergers and Acquisitions Advisory
+      - Corporate Finance Advisory
+      - Restructuring Advisory
+      - Valuation and Fairness Opinions
+      - Due Diligence and Data Room
+      - Coverage, Pipeline and Mandate Management
+      - Engagement Letters, Fees and Revenue Allocation
+      - Conflicts Clearance Requests and Wall-Crossing Records
+    - Function: Capital Markets Origination and Underwriting
+      subfunctions:
+      - Private Placement
+      - Equity Capital Markets Origination
+      - Debt Capital Markets Origination
+      - Bookbuilding, Pricing and Allocation
+      - Underwriting Commitment and Commitments Committee
+      - Syndicate Management and Stabilisation
+      - Prospectus and Offering Documentation
+      - Liability Management
+  - ProductLine: Business Banking
+    functions:
+    - Function: Business Accounts and Onboarding
+      subfunctions:
+      - Small Business Account Opening and Mandates
+      - Business Customer Onboarding and Profile
+      - Business Overdrafts and Working-Capital Limits
+      - Business Tariffs, Free-Banking Periods and Fee Waivers
+      - Business Cash Deposits and Cash Handling Services
+    - Function: Business Lending and Cards
+      subfunctions:
+      - Small Business Loans on Retail Platforms
+      - Business Banking and Mid-Market Lending
+      - Business Cards for Small Business
+      - Small Business Portfolio Monitoring, Review and Early Warning
+- name: consumer_retail
+  display_name: Consumer / Personal / Retail / Digital Banking
+  description: Consumer and retail banking covering individual customers, digital channels, and day-to-day financial services
+    including onboarding, account servicing, payments, and customer experience.
+  spine:
+  - ProductLine: Retail Accounts, Deposits and Payments
+    functions:
+    - Function: Current and Savings Accounts
+      subfunctions:
+      - Account Maintenance and Servicing
+      - Interest, Fees and Charges
+      - Account Switching
+      - Dormancy and Account Closure
+      - Balance and Transaction Enquiry
+      - Account Opening
+      - Account Holders, Joint Ownership and Third-Party Authority
+      - Arranged and Unarranged Overdrafts
+      - Statements and Account Notices
+      - Account Blocks, Holds and Legal Orders
+      - Nominee and Beneficiary Designation
+      - Bereavement and Deceased Customer Handling
+      - Account-to-Card Linkage
+      - Cheque Book and Stop Payment Servicing
+      - Tax-Advantaged and Regulated Savings Accounts
+      - Savings Goals, Pots and Sweeps
+      - Profit Distribution and Pool Management
+      - Deposit Guarantee Eligibility Marking and Depositor Information
+      - Retail Account Posting and Balance Keeping
+      - Multi-Currency Accounts and Retail FX Conversion
+    - Function: Consumer Payments
+      subfunctions:
+      - Payee Management
+      - International Remittance
+      - Cheque Deposit and Clearing
+      - Bill and Utility Payments
+      - Government and Tax Payments
+      - Standing Orders and Recurring Payments
+      - Customer Credit Transfers
+      - Confirmation of Payee and Account Verification
+      - Alias and Person-to-Person Payments
+      - Payer Direct Debit Mandates and Refunds
+      - Payment Enquiries, Investigations and Recalls
+      - Scam and Unauthorised Payment Claims
+      - Payment Limits and Transaction Authentication
+      - Incoming Payment Receipt and Crediting
+      - Request to Pay - Payer Response
+    - Function: Term Deposits
+      subfunctions:
+      - Term Deposit Origination
+      - Deposit Rates, Tenors and Special Rate Approval
+      - Maturity Notices, Instructions and Rollover
+      - Early and Partial Withdrawal
+      - Interest Accrual, Payment and Tax Deduction
+      - Deposit Lien and Pledge
+      - Notice and Callable Deposits
+      - Structured and Market-Linked Deposits
+    - Function: Account Platform Operations
+      subfunctions:
+      - End-of-Day Batch Scheduling and Execution
+      - Business Date Roll and Cut-off Management
+      - Accrual, Interest and Fee Application Runs
+      - Posting Exceptions, Suspense and Batch Recovery
+      - Downstream Data Feeds and Extracts from the Account Platform
+  - ProductLine: Retail Investments and Insurance Distribution
+    functions:
+    - Function: Consumer Investments
+      subfunctions:
+      - Investment Account Opening
+      - Customer Investment Orders
+      - Holdings and Valuation Reporting
+      - Investment Product Shelf and Distribution
+      - Third-Party Product Provider Coordination
+      - Appropriateness and Target-Market Checks at Sale
+      - Regular Investment Plans
+      - Tax-Advantaged Investment and Retirement Accounts
+      - Investment Fees, Charges and Cost Disclosure
+      - Investment Transfers In and Out
+      - Guided and Digital Investing
+      - Income Distributions and Investor Tax Reporting
+    - Function: Protection and Bancassurance
+      subfunctions:
+      - Protection Needs Analysis and Sale
+      - Insurer Application and Policy Hand-off
+      - Premium Collection and Policy Servicing Referral
+      - Claims Notification and Referral
+      - Insurer Commission Receivable and Reconciliation
+      - Credit-Linked Protection
+      - Insurer Partner and Product Panel Management
+  - ProductLine: Retail Lending
+    functions:
+    - Function: Personal Lending
+      subfunctions:
+      - Loan Application and Eligibility
+      - Loan Offer, Documentation and Disbursement
+      - Repayment Processing
+      - Loan Schedule Generation and Simulation
+      - Collateral and Guarantor Linking
+      - Personal Loan Underwriting and Decision
+      - Loan Interest, Fees and Statements
+      - Loan Variation and Top-Up
+      - Early Repayment and Settlement
+      - Revolving Credit Lines
+      - Loan Quotation and Cost Illustration
+      - Student and Education Loans
+      - Islamic Retail Financing
+    - Function: Consumer Asset Finance
+      subfunctions:
+      - Agreement Servicing and Repayment
+      - Repossession and Remarketing
+      - Dealer and Point-of-Sale Origination
+      - Dealer and Merchant Management
+      - Asset Checks, Registration and Title
+      - End-of-Contract, Residual Value and Balloon Handling
+      - Early Settlement and Voluntary Termination
+      - Buy Now Pay Later and Retail Instalment Credit
+    - Function: Retail Collections and Recoveries
+      subfunctions:
+      - Pre-Delinquency and Early Arrears Contact
+      - Collections Strategy and Treatment Path Management
+      - Promise-to-Pay and Repayment Arrangements
+      - Financial Difficulty and Forbearance
+      - Card and Overdraft Arrears Treatment
+      - Late-Stage Collections, Default and Litigation
+      - Debt Collection Agency Placement and Oversight
+      - Charge-off, Write-off, Debt Sale and Recoveries
+      - Insolvency, Bankruptcy and Deceased Account Handling
+    - Function: Retail Credit Decisioning
+      subfunctions:
+      - Credit Bureau Enquiry and Data Retrieval
+      - Application Scoring and Decision Engine
+      - Affordability and Income Verification
+      - Policy Rules, Referrals and Overrides
+      - Risk-Based Pricing Decision
+      - Credit Limit and Line Management
+      - Pre-Approval and Pre-Screened Offers
+      - Adverse Action and Credit Decision Notices
+      - Fair Lending and Disparate Impact Monitoring
+  - ProductLine: Retail Cards
+    functions:
+    - Function: Card Transaction Processing
+      subfunctions:
+      - Card Authorisation and Stand-In Processing
+      - Issuer Switching and Scheme Connectivity
+      - Cardholder Authentication (3-D Secure and SCA)
+      - Card Clearing, Matching and Posting
+      - Scheme Settlement, Interchange and Scheme Fees
+    - Function: Card Accounts, Billing and Rewards
+      subfunctions:
+      - Card Billing and Repayment
+      - Card Instalments and Balance Transfers
+      - Card Programme Configuration and Fees
+      - Rewards Earning and Redemption
+      - Card Interest and Fee Calculation
+      - Card Credit Limit Management
+      - Co-Brand and Partner Programme Management
+    - Function: Card Disputes and Chargebacks
+      subfunctions:
+      - Cardholder Dispute and Claim Intake
+      - Pre-Dispute Resolution and Merchant Collaboration
+      - Scheme Chargeback, Pre-Arbitration and Arbitration
+      - Provisional Credit and Dispute Accounting
+      - Statutory Card Claims
+    - Function: Card Issuing and Lifecycle
+      subfunctions:
+      - Card Application and Issuance
+      - Card Servicing and Controls
+      - Card Upgrades and Product Swaps
+      - Card Production, Personalisation and PIN
+      - Wallet Provisioning and Tokenisation
+      - Card Renewal, Replacement and Reissue
+      - Debit Card Management
+      - Prepaid Card Load, Balance and Redemption
+      - Card Cancellation and Account Closure
+      - Card Credential-on-File and Merchant Subscription Management
+  - ProductLine: Retail Customer, Channels and Distribution
+    functions:
+    - Function: Customer Relationship and Servicing
+      subfunctions:
+      - Customer Onboarding and Profile
+      - Consent and Preference Management
+      - Customer Authentication and Entitlement
+      - Servicing Analysis and Root Cause
+      - Customer Data Maintenance
+      - Customer Relationship Management and Single Customer View
+      - Complaint Handling and Redress
+      - Service Request Fulfilment
+      - Customer Communications and Correspondence
+      - Vulnerable Customer Support
+      - Third-Party Authority and Bereavement Notification
+      - Customer Exit and Relationship Closure
+      - Customer Interaction History and Servicing Workspace
+      - Customer Remediation and Redress Programmes
+    - Function: Sales and Marketing
+      subfunctions:
+      - Sales Leads and Offers
+      - Marketing Campaigns
+      - Customer Insights and Analytics
+      - Sales Planning and Targeting
+      - Customer Surveys and Feedback
+      - Sales Incentives and Introducer Commission
+      - Next Best Action and Real-Time Decisioning
+      - Customer Retention and Attrition Management
+      - Referral, Affiliate and Introducer Management
+      - Sales Enablement
+      - Relationship Rewards and Switching Incentives
+    - Function: Digital Banking and Channels
+      subfunctions:
+      - Online and Mobile Banking Services
+      - Contact Centre Operations
+      - Channel Activity Tracking and Analysis
+      - Digital Channel Registration and Log-in
+      - Digital Onboarding Journey
+      - Secure Messaging, Chat and Virtual Assistant
+      - IVR and Telephony Self-Service
+      - Alerts and Notifications
+      - Digital Documents and e-Statements
+      - Money Management and Insights
+      - Digital Journey Design (presentation only)
+    - Function: Product Eligibility, Pricing and Lifecycle
+      subfunctions:
+      - Product Eligibility Rules
+      - Product Catalogue and Directory
+      - Product Design and Launch
+      - Product Bundles and Combinations
+      - Product Lifecycle Review and Retirement
+      - Preferential and Relationship Pricing
+      - Standard Tariff and Interest Rate Management
+      - Product Governance and Fair Value Review
+      - Product Terms, Conditions and Disclosures
+      - Product Parameter Configuration
+    - Function: ATM and Self-Service
+      subfunctions:
+      - ATM Transaction Processing
+      - ATM Device Monitoring and Management
+      - ATM Cash Forecasting and Replenishment
+      - ATM Reconciliation and Dispute Handling
+      - ATM Network Planning, Membership and Interchange
+      - Self-Service Kiosks and Assisted Devices
+    - Function: Branch and Assisted Service
+      subfunctions:
+      - Branch Performance Reporting
+      - Teller Cash Transactions
+      - Till Balancing, Vault and Branch Cash Management
+      - Counter Instruments and Non-Cash Services
+      - Foreign Currency Notes and Travel Money
+      - Branch Network Planning and Footprint Change
+      - Branch Day Operations and Teller Set-up
+      - Branch Assisted and Bulk Onboarding
+      - Branch Instant Issue and Secure Stock Control
+      - Safe Deposit and Safe Custody
+      - Queue, Appointment and Lobby Management
+      - Agent Banking and Banking Correspondents
+    - Function: Open Banking and API Services
+      subfunctions:
+      - Third-Party Provider Access and Identification
+      - Open Banking Consent and Access Dashboard
+      - Account Information APIs
+      - Payment Initiation and Confirmation-of-Funds APIs
+      - Developer Portal, Sandbox and Partner Onboarding
+      - Banking-as-a-Service and Embedded Finance
+      - Bank as Third-Party Provider and Account Aggregation
+      - Open Banking API Performance and Regulatory Reporting
+  - ProductLine: Mortgages and Home Lending
+    functions:
+    - Function: Mortgage Origination
+      subfunctions:
+      - Mortgage Offer and Completion
+      - Decision in Principle and Pre-Qualification
+      - Mortgage Application and Advice
+      - Mortgage Affordability and Stress Testing
+      - Mortgage Underwriting and Credit Decision
+      - Property Valuation and Acceptability
+      - Conveyancing, Title and Charge Registration
+      - Mortgage Disclosures and Illustrations
+      - Intermediary and Broker Management
+      - Mortgage Rate Lock and Pipeline Management
+      - Construction, Self-Build and Staged-Drawdown Mortgages
+    - Function: Mortgage Servicing and Arrears
+      subfunctions:
+      - Redemption and Release of Charge
+      - Mortgage Payment Collection and Account Administration
+      - Rate Changes, Reversion and Product Switch
+      - Further Advance, Porting and Contract Variations
+      - Escrow, Impound and Insurance Tracking
+      - Home Equity Lines and Offset Facilities
+      - Mortgage Arrears and Forbearance
+      - Mortgage Litigation and Possession
+      - Mortgage Loan Sale, Servicing Transfer and Investor Reporting
+      - Mortgage Insurance and Default Cover Management
+- name: wealth_securities_management
+  display_name: Wealth & Securities Management
+  description: Wealth management services covering investments, advisory, portfolio management, and client servicing for affluent
+    and high-net-worth customers.
+  spine:
+  - ProductLine: Private Banking and Wealth Management
+    functions:
+    - Function: Wealth Advisory
+      subfunctions:
+      - Insurance and Protection Needs Analysis
+      - Investment Proposal and Recommendation
+      - Advice Documentation and Record-Keeping
+      - Client Review and Reporting
+      - Adviser Relationship Management
+      - Consolidated Wealth View and Held-Away Asset Aggregation
+      - Wealth Prospecting and Referral Management
+      - Client Discovery and Fact-Find
+      - Wealth Client Onboarding and Investor Classification
+      - Product Shelf, Approved List and Product Governance
+      - Costs, Charges and Regulatory Client Disclosure
+      - Adviser Compensation, Payout and Production Credits
+      - Digital and Hybrid Advice for Wealth Clients
+    - Function: Financial Planning
+      subfunctions:
+      - Goal and Cash-Flow Planning
+      - Retirement and Decumulation Planning
+      - Plan Monitoring and Review
+      - Tax, Estate and Succession Planning
+      - Wealth Structuring and Philanthropy Planning
+    - Function: Suitability and Appropriateness
+      subfunctions:
+      - Client Risk Profiling
+      - Product Suitability Assessment
+      - Appropriateness and Knowledge Testing
+      - Suitability Exceptions and Overrides
+      - Sustainability Preference Assessment
+      - Periodic Suitability Review
+    - Function: Portfolio Management
+      subfunctions:
+      - Portfolio Construction and Allocation
+      - Portfolio Rebalancing and Trade Generation
+      - Performance Measurement and Attribution
+      - Mandate Agreement and Investment Policy Statement
+      - Wealth Fee Calculation and Billing
+      - Portfolio Position Keeping and Investment Book of Record
+      - Portfolio Valuation and Realised and Unrealised Gain and Loss
+      - Model Portfolio and Strategy Maintenance
+      - Investment Guideline and Mandate Compliance Monitoring
+      - Alternative and Private Market Investment Servicing
+      - Structured Product Distribution and Lifecycle
+      - Chief Investment Office House View and Allocation Guidance
+      - Direct Indexing and Tax-Aware Portfolio Management
+    - Function: Trust and Fiduciary Services
+      subfunctions:
+      - Trust Establishment and Onboarding
+      - Trust Administration and Distributions
+      - Fiduciary Oversight, Review and Reporting
+      - Estate Administration and Executor Services
+      - Trust Accounting and Tax
+      - Charitable Trust and Foundation Administration
+    - Function: Private Banking and Wealth Lending
+      subfunctions:
+      - Lending Value, Margin Call and Close-Out Management
+      - Lombard and Securities-Backed Lending
+      - Bespoke and Structured Credit
+      - High-Net-Worth Mortgage and Property Finance
+    - Function: Private Banking Client Servicing
+      subfunctions:
+      - Private Banking Accounts, Cards and Payments
+      - Wealth Client Digital Portal and Mobile App
+      - Wealth Client Offboarding and Relationship Closure
+      - Wealth Client FX and Precious Metals Dealing
+  - ProductLine: Securities Trading and Brokerage
+    functions:
+    - Function: Securities Brokerage
+      subfunctions:
+      - Brokerage Client Credit and Trading Limits
+      - Margin Trading Accounts and Margin Calls
+      - Client Money and Client Asset Ledger
+      - Brokerage Account Opening and Servicing
+      - Introducing Broker and Third-Party Broker Agreements
+      - Brokerage Commission and Charges
+      - Contract Notes and Client Statements
+      - Online Trading Platform and Client Tools
+      - Tax-Wrapper and Retirement Account Administration
+      - Employee Stock Plan Administration
+      - Fully-Paid Securities Lending Programme
+    - Function: Order Management and Trade Execution
+      subfunctions:
+      - Order Capture and Validation
+      - Order Routing and Execution
+      - Program and Algorithmic Trading
+      - Trading Book and Position Oversight
+      - Trade Confirmation, Affirmation and Central Matching
+      - Execution Quality and Best Execution
+      - Pre-Trade Compliance and Limit Checks
+      - Electronic Trading Connectivity and Direct Market Access
+      - Request for Quote and Client Price Discovery
+      - Market Making and Principal Trading
+      - Trade Capture and Enrichment
+      - Block Allocation and Booking
+      - Trade Amendment, Cancellation and Rebooking
+      - Listed Derivatives Trading and Position Lifecycle
+      - Post-Trade Publication and Venue Trade Reporting
+      - Primary Market Subscription and Allotment
+    - Function: Prime Brokerage and Client Clearing
+      subfunctions:
+      - Prime Brokerage Client Onboarding and Agreements
+      - Prime Brokerage Financing and Margin
+      - Short Coverage, Locates and Borrow Management
+      - Synthetic Prime and Swap Financing
+      - Give-Up and Execution Broker Trade Processing
+      - Listed Derivatives Client Clearing
+      - OTC Derivatives Client Clearing
+      - Cleared Client Margin and Collateral
+      - Client Asset Segregation and Rehypothecation
+      - Client Default Management and Position Porting
+      - Prime Client Reporting and Capital Introduction
+    - Function: Investment Research
+      subfunctions:
+      - Research Production and Publication
+      - Research Review, Approval and Disclosures
+      - Research Distribution and Entitlement
+      - Research Payment and Commission Sharing
+      - Corporate Access and Analyst Interaction Tracking
+    - Function: Market and Reference Data
+      subfunctions:
+      - Market Data Acquisition and Vendor Management
+      - Market Data Distribution and Switching
+      - Instrument Valuation and Pricing
+      - Security Master Set-up and Maintenance
+      - Price Master and End-of-Day Pricing Data
+      - Legal Entity and Counterparty Reference Data
+      - Standing Settlement Instruction Management
+      - Index, Benchmark, Rating and ESG Data
+      - Curve and Volatility Surface Construction
+      - Market Data Entitlements, Usage Reporting and Licence Compliance
+      - Reference Data Quality, Lineage and Exception Management
+      - Market Calendars and Common Reference Codes
+  - ProductLine: Securities Services
+    functions:
+    - Function: Clearing and Settlement
+      subfunctions:
+      - Settlement Instruction Capture and Enrichment
+      - Settlement Pre-Matching and Allegement Handling
+      - Settlement Instruction Amendment, Hold and Release and Cancellation
+      - Settlement Execution, Status and Confirmation
+      - Settlement Fails, Penalties and Buy-Ins
+      - CCP Clearing and Netting
+      - Settlement Transaction Reconciliation
+      - Settlement Funding and Position Projection
+      - Market Infrastructure Participation and Settlement Connectivity
+    - Function: Custody
+      subfunctions:
+      - Account and Portfolio Transfers
+      - Custody Fees and Billing
+      - Position Blocking, Earmarking and Restriction
+      - Custody Client Onboarding and Account Structure
+      - Safekeeping and Client Asset Segregation
+      - Position Record-Keeping, Statements and Valuation Reporting
+      - Depot and Cash Reconciliation
+      - Custody Cash Management and FX
+      - Sub-Custodian and CSD Network Management
+      - Income and Redemption Collection
+      - Withholding Tax Relief and Reclaim
+      - Physical Securities and Vault Services
+      - Digital Asset Custody and Key Management
+      - Tokenised Securities Servicing
+      - Class Action Processing
+      - Securities Operations Investigations and Claims
+      - Custody Client Service and Reporting
+    - Function: Corporate Actions
+      subfunctions:
+      - Corporate Action Event Capture and Announcement
+      - Election and Instruction Management
+      - Corporate Action Processing and Payment
+      - Entitlement Calculation and Reconciliation
+      - Corporate Action Standing Instructions and Default Options
+      - Market Claims, Transformations and Buyer Protection
+      - Rights Issue and Subscription Event Processing
+      - Corporate Action Event Status and Client Reporting
+    - Function: Proxy Voting and Shareholder Engagement
+      subfunctions:
+      - Meeting Results Dissemination
+      - Meeting Notification and Entitlement
+      - Proxy Voting Instruction and Vote Confirmation
+      - Shareholder Identification and Disclosure
+      - Stewardship and Voting Record Reporting
+      - Voting Policy, Powers of Attorney and Market Voting Set-up
+    - Function: Securities Financing and Collateral Management
+      subfunctions:
+      - Triparty Collateral Management
+      - Collateral Interest and Exposure Reporting
+      - Agency Securities Lending Programme
+      - Principal Securities Borrowing and Lending
+      - Securities Loan Lifecycle Servicing
+      - Repo and Reverse Repo Operations
+      - Margin Call and Dispute Management
+      - Collateral Selection, Delivery and Substitution
+      - Collateral Inventory and Optimisation
+      - Collateral Agreement and Eligibility Schedule Management
+    - Function: Issuer and Agency Services
+      subfunctions:
+      - Bond Trustee and Security Agent Services
+      - Paying, Fiscal and Calculation Agency
+      - Issuing and Paying Agency for Programmes
+      - Registrar and Share Registry Services
+      - Depositary Receipt Programme Administration
+      - Transaction Escrow Agency
+      - Bondholder Notices, Consents and Meetings
+      - Third-Party Loan Agency Services
+      - Securitisation and CLO Trust and Collateral Administration
+      - Issuer-Side Corporate Action Administration
+  - ProductLine: Fund Services
+    functions:
+    - Function: Fund Administration
+      subfunctions:
+      - Fund Launch, Set-up and Share Class Management
+      - Fund Distribution Declaration and Fund Events
+      - Fund Regulatory and Investor Reporting
+      - Investment Restriction and Compliance Monitoring
+      - Private Capital and Alternatives Administration
+      - ETF Creation and Redemption Servicing
+      - Fund Governance, Domiciliary and Board Support
+    - Function: Fund Accounting
+      subfunctions:
+      - NAV Calculation
+      - Fund Expense and Fee Accruals
+      - Fund Ledger and Reconciliation
+      - Portfolio Investment Accounting and Income Accruals
+      - Fund Asset Pricing and Fair Valuation
+      - NAV Publication and Price Dissemination
+      - NAV Error and Compensation Handling
+      - Swing Pricing and Dilution Adjustment
+      - Performance Fee and Equalisation Calculation
+      - Income Equalisation and Distribution Rate Calculation
+      - Fund Financial Statements and Audit Support
+      - Fund Tax Figures and Fund-Level Tax Reporting
+      - Share Class Currency Hedging and Overlay
+    - Function: Fund Distribution
+      subfunctions:
+      - Distributor and Platform Agreements
+      - Fund Order Placement and Routing
+      - Fund Onboarding to Distribution Platforms
+      - Trailer Fee, Retrocession and Rebate Calculation
+      - Distributor Holdings Transparency and Reporting
+      - Distributor Due Diligence and Oversight
+      - Fund Registration and Cross-Border Marketing Support
+      - Fund Data and Document Dissemination
+    - Function: Transfer Agency
+      subfunctions:
+      - Subscription and Redemption Processing
+      - Investor Registration and Servicing
+      - Regular Investment and Withdrawal Plan Processing
+      - Switch and Conversion Order Processing
+      - Fund Unit Transfer and Re-registration
+      - Investor Statements and Confirmations
+      - Dealing Cut-Off and Late Trading Control
+      - Investor Cash Settlement and Collection Account Reconciliation
+      - Distribution Reinvestment and Income Payment
+      - Unit Register and Capital Stock Reconciliation
+    - Function: Depositary and Fund Trustee Services
+      subfunctions:
+      - Depositary Appointment and Fund Take-On
+      - Depositary Safekeeping and Ownership Verification
+      - Fund Cash-Flow Monitoring
+      - Depositary Oversight of Valuation, Dealing and Income
+      - Depositary Investment and Borrowing Limit Oversight
+      - Depositary Due Diligence and Delegate Monitoring
+      - Depositary Breach Escalation and Regulatory Reporting
+  - ProductLine: Asset Management
+    functions:
+    - Function: Fund Portfolio Management and Buy-Side Dealing
+      subfunctions:
+      - Fund Investment Strategy and Portfolio Construction
+      - Fund Cash Flow Management and Rebalancing
+      - Buy-Side Dealing Desk and Order Management
+      - Trade Allocation and Aggregation Across Funds
+      - Broker Selection, Best Execution and Commission Management
+      - Fund Derivatives and Hedging Execution
+      - Buy-Side Research and Investment Committee Process
+      - Middle-Office and Investment Operations Outsourcing
+    - Function: Fund Investment and Liquidity Risk
+      subfunctions:
+      - Fund Investment Risk Measurement and Limits
+      - Fund Liquidity Risk Measurement and Redemption Stress Testing
+      - Counterparty, Leverage and Collateral Risk of Funds
+      - Independent Risk Oversight and Breach Escalation
+      - Fund Stress Testing and Scenario Analysis
+      - Sustainability Risk and ESG Constraint Monitoring for Funds
+      - Fund Liquidity Management Tools and Liquidity Governance
+    - Function: Institutional Mandates and Consultant Relations
+      subfunctions:
+      - Institutional Mandate Onboarding and Client Reporting
+      - Institutional Tender, RFP and Consultant Search Response
+      - Consultant and Rating Agency Relations
+      - Institutional Investment Guidelines and Mandate Negotiation
+      - Institutional Fee Negotiation and Performance Fee Billing
+      - Regulatory Look-Through and Client Data Delivery
+      - Mandate Termination and Transition Management
+    - Function: Fund Product Development and ManCo Oversight
+      subfunctions:
+      - Fund Product Strategy and Pipeline Management
+      - Fund Design, Structuring and Prospectus Drafting
+      - Product Approval, Launch Committee and Regulatory Authorisation
+      - Fund Seed Capital and Incubation Management
+      - Management Company Delegation and Oversight
+      - Fund Value Assessment and Product Governance Review
+      - Fund Marketing Material and Disclosure Approval
+      - Fund Merger, Closure and Liquidation
+- name: risk_compliance_fraud
+  display_name: Risk, Compliance & Fraud
+  description: Enterprise and regulatory risk functions covering financial crime, regulatory compliance, risk measurement,
+    controls, and monitoring across banking operations.
+  spine:
+  - ProductLine: Credit and Counterparty Risk
+    functions:
+    - Function: Credit Risk
+      subfunctions:
+      - Credit Policy and Appetite Setting
+      - Credit Rating and Scoring Models
+      - Early Warning and Watchlist
+      - Independent Credit Approval and Delegated Authority
+      - Credit Risk Parameter Estimation
+      - Credit Limit Framework and Excess Management
+      - Concentration and Country Risk Management
+      - Credit Risk Mitigation and Collateral Valuation Policy
+      - Credit Portfolio Monitoring and Reporting
+      - Non-Performing Exposure and Forbearance Classification
+      - Problem Loan and Workout Oversight
+      - Expected Credit Loss Staging and Calculation
+      - Credit Risk-Weighted Asset Calculation
+      - Independent Credit Review
+      - Retail Credit Strategy and Decision Policy
+      - Securitisation and Significant Risk Transfer Oversight
+      - Large Exposures
+    - Function: Counterparty Risk
+      subfunctions:
+      - Counterparty Limit Setting
+      - Exposure Calculation and Aggregation
+      - Collateral and Netting Assessment
+      - Counterparty Default Management
+      - Counterparty Rating and Review
+      - Potential Future Exposure and SA-CCR Calculation
+      - Credit Valuation Adjustment and XVA Risk
+      - Wrong-Way Risk Monitoring
+      - Settlement and Pre-Settlement Risk Control
+      - Central Counterparty and Clearing Exposure
+      - Initial Margin Model Oversight
+  - ProductLine: Market, Liquidity and Capital Risk
+    functions:
+    - Function: Market Risk
+      subfunctions:
+      - Market Risk Measurement Models
+      - Valuation Model Oversight
+      - Market Risk Reporting
+      - Market Risk Limit Framework and Monitoring
+      - Market Risk Capital Calculation (FRTB)
+      - Backtesting and P&L Attribution
+      - Risk Factor and Time-Series Management
+      - Trading Book Boundary and Desk Mandate Governance
+      - Independent Price Verification and Prudent Valuation
+      - Traded Market Stress and Scenario Analysis
+    - Function: Stress Testing
+      subfunctions:
+      - Scenario Design
+      - Stress Test Execution
+      - Stress Test Results and Management Action
+      - Regulatory Stress Test Programme Management
+      - Reverse Stress Testing
+    - Function: Liquidity, Funding and IRRBB Risk
+      subfunctions:
+      - Liquidity Risk Models and Metrics
+      - Liquidity Limits and Early Warning Indicators
+      - Liquidity Stress Testing and Buffer Adequacy
+      - Intraday Liquidity Risk Monitoring
+      - Funding Concentration and Asset Encumbrance Risk
+      - Interest Rate Risk in the Banking Book Measurement
+      - Behavioural Assumptions for Banking Book Positions
+      - Credit Spread and Structural Foreign Exchange Risk Oversight
+      - ILAAP
+      - Contingency Funding Plan Oversight
+    - Function: Capital Adequacy and Capital Management
+      subfunctions:
+      - Economic Capital Calculation
+      - ICAAP and Capital Planning
+      - Risk-Weighted Asset Aggregation and Output Floor
+      - Own Funds and Capital Ratio Calculation
+      - Leverage Ratio
+      - Capital Buffers and MREL or TLAC Management
+      - Capital Allocation and Risk-Adjusted Performance
+    - Function: Recovery and Resolution Planning
+      subfunctions:
+      - Recovery Plan and Indicators
+      - Recovery Options and Fire Drill Testing
+      - Resolvability Assessment and Resolution Planning
+      - Critical Functions and Legal Entity Mapping
+      - Valuation in Resolution
+      - Operational Continuity in Resolution
+      - Liquidity and Funding in Resolution
+      - Bail-In Playbook and Liability Data
+  - ProductLine: Non-Financial Risk and Resilience
+    functions:
+    - Function: Operational Risk
+      subfunctions:
+      - Risk and Control Self-Assessment
+      - Key Risk Indicator Monitoring
+      - Operational Risk Capital and Loss Data Analytics
+      - Operational Risk Event and Loss Data Management
+      - Control Library and Control Testing
+      - Operational Risk Scenario Analysis
+      - Issue and Action Management
+      - Change and New Product Risk Assessment
+      - Operational Risk Reporting and Appetite Monitoring
+      - Legal Risk and Litigation Case Management
+    - Function: Model Risk
+      subfunctions:
+      - Model Inventory and Tiering
+      - Model Validation
+      - Model Monitoring and Performance
+      - Model Development and Documentation Standards
+      - Model Approval and Change Governance
+      - Model Use, Limitations and Overlay Governance
+      - AI and Machine Learning Model Governance
+      - End-User Computing and Tool Risk
+      - Supervisory Model Permission and Regulatory Model Change Notification
+    - Function: Operational Resilience and Business Continuity
+      subfunctions:
+      - Impact Tolerance Setting
+      - Business Impact Analysis
+      - Continuity Plan Development
+      - Important Business Service Identification and Mapping
+      - Resilience Scenario Testing and Continuity Exercises
+      - IT Disaster Recovery Planning and Testing
+      - Crisis Management and Major Incident Response
+      - Resilience Self-Assessment and Regulatory Attestation
+      - Disruption Impact Assessment and Lessons Learned
+    - Function: Third-Party Risk Management
+      subfunctions:
+      - Third-Party Risk Assessment and Due Diligence
+      - Third-Party Contract Risk Controls
+      - Outsourcing Register and Regulatory Notification
+      - Third-Party Ongoing Monitoring and Performance
+      - Concentration, Fourth-Party and Intragroup Risk
+      - Third-Party Exit Planning
+    - Function: Technology and Cyber Risk
+      subfunctions:
+      - Security Testing and Assurance
+      - ICT and Cyber Risk Assessment
+      - Information Security Policy and Control Assurance
+      - Identity and Access Governance
+      - Security Incident Response and Regulatory Notification
+      - Technology Change and Obsolescence Risk
+      - Cloud and Data Security Risk
+    - Function: Enterprise Risk Management
+      subfunctions:
+      - Risk Appetite Framework and Limits Cascade
+      - Risk Taxonomy and Material Risk Identification
+      - Risk Governance and Committees
+      - Enterprise Risk Reporting
+      - Emerging, Strategic and Reputational Risk
+    - Function: Climate and Sustainability Risk
+      subfunctions:
+      - Climate and ESG Risk Assessment
+      - Financed Emissions Calculation
+      - Climate Scenario Analysis
+      - Sustainable Finance Classification and Greenwashing Controls
+  - ProductLine: Financial Crime and Fraud
+    functions:
+    - Function: Anti-Money Laundering
+      subfunctions:
+      - Suspicious Activity Reporting
+      - Law Enforcement and Authority Requests and Legal Orders
+      - AML Transaction Monitoring
+      - AML Alert Investigation and Case Management
+      - AML Scenario and Model Tuning
+      - Threshold and Cash Transaction Reporting
+      - Payment Transparency and Travel Rule Compliance
+      - Financial Intelligence and Complex Investigations
+      - Trade-Based and Correspondent Activity Monitoring
+      - Virtual Asset Monitoring and VASP Due Diligence
+    - Function: Fraud
+      subfunctions:
+      - Fraud Strategy, Rules and Model Management
+      - Real-Time Transaction Fraud Detection
+      - Card Fraud Monitoring
+      - Application and Identity Fraud Prevention
+      - Account Takeover and Digital Channel Fraud Controls
+      - Scam and Authorised Push Payment Fraud Prevention
+      - Mule Account Detection and Inbound Payment Fraud
+      - Fraud Alert Triage and Customer Contact
+      - Fraud Investigation and Recovery
+      - Fraud Reimbursement and Liability
+      - Fraud Loss Accounting and Regulatory and Scheme Reporting
+      - Internal and Employee Fraud
+      - Cheque, Deposit and First-Party Fraud
+    - Function: KYC and Customer Due Diligence
+      subfunctions:
+      - Beneficial Ownership Identification
+      - PEP and Adverse Media Screening
+      - Customer Due Diligence and KYC Profile
+      - Identity Verification
+      - Financial Crime Customer Risk Rating
+      - Enhanced Due Diligence
+      - Periodic and Event-Driven KYC Review
+      - KYC Data Sourcing and Registry Checks
+      - Financial Institution and Correspondent Due Diligence
+      - Customer Exit and De-risking
+    - Function: Sanctions and Watchlist Screening
+      subfunctions:
+      - Customer and Name Screening
+      - Payment and Transaction Screening
+      - Sanctions Alert Adjudication
+      - Screening List Management
+      - Asset Freezing, Blocking and Rejection
+      - Sanctions Regulatory Reporting and Licensing
+      - Trade, Goods and Vessel Sanctions Screening
+      - Ownership and Control Sanctions Assessment
+      - Screening Configuration, Tuning and Effectiveness Testing
+    - Function: Financial Crime Governance and Anti-Bribery
+      subfunctions:
+      - Financial Crime Risk Assessment
+      - Financial Crime Policy and Standards
+      - Anti-Bribery and Corruption Controls
+      - Tax Evasion Facilitation Prevention
+      - Financial Crime Training and Awareness
+      - MLRO Reporting and Financial Crime Management Information
+      - Financial Crime Quality Assurance and Controls Testing
+  - ProductLine: Compliance, Conduct and Assurance
+    functions:
+    - Function: Regulatory Compliance
+      subfunctions:
+      - Regulatory Change and Obligation Management
+      - Compliance Monitoring and Testing
+      - Policy and Procedure Lifecycle Management
+      - Compliance Risk Assessment and Annual Plan
+      - Compliance Advisory and New Product Sign-off
+      - Regulatory Breach and Incident Management
+      - Regulator Engagement and Examination Management
+      - Licensing, Registration and Individual Accountability
+      - Compliance Training and Attestations
+      - Whistleblowing and Speak-Up Case Handling
+      - Regulatory Record-Keeping and Retention
+      - Consumer Protection and Fair Treatment Compliance
+      - Compliance Management Information and Board Reporting
+      - Privacy Governance and Impact Assessment
+      - Data Subject Rights Handling
+      - Personal Data Breach Management and Notification
+      - Shariah Governance and Product Certification
+      - Consumer Compliance Reporting and Fair Lending Analytics
+      - Remuneration Regulation Compliance
+    - Function: Market Conduct and Surveillance
+      subfunctions:
+      - Trade Surveillance
+      - Communications Surveillance
+      - Surveillance Alert Investigation and Case Management
+      - Suspicious Transaction and Order Reporting
+      - Control Room and Information Barriers
+      - Conflicts of Interest Identification and Clearance
+      - Personal Account Dealing and Employee Disclosures
+      - Conduct Risk Framework and Monitoring
+      - Surveillance Calibration and Coverage Assurance
+      - Benchmark Submission Surveillance and Oversight
+      - Derivatives Business Conduct and Algorithmic Trading Compliance
+    - Function: Internal Audit
+      subfunctions:
+      - Audit Planning
+      - Audit Execution and Findings
+      - Audit Universe and Risk Assessment
+      - Audit Reporting and Audit Committee Communication
+      - Audit Issue Follow-up and Validation
+      - Continuous Auditing and Audit Analytics
+      - Audit Quality Assurance and Improvement Programme
+      - External Audit and Regulator Coordination
+  - ProductLine: Finance, Tax and Regulatory Reporting
+    functions:
+    - Function: General Ledger and Financial Accounting
+      subfunctions:
+      - Ledger Posting and Entry Management
+      - Chart of Accounts and Accounting Rules Management
+      - Sub-Ledger and Nostro Reconciliation
+      - Reconciliation Break and Suspense Item Management
+      - Internal and Suspense Account Administration
+      - Financial Period-End Close
+      - Intercompany Accounting and Consolidation
+      - Foreign Currency Revaluation and Multi-Currency Accounting
+      - End-of-Day Ledger Interface and Daily Trial Balance
+      - Hedge Accounting Designation and Effectiveness Testing
+      - Fee, Commission and Interest Income Recognition
+      - Accounts Payable and Procure-to-Pay Accounting
+      - Fixed Asset and Lease Accounting
+    - Function: Financial Control and Reporting
+      subfunctions:
+      - Financial Control Framework
+      - Financial Control Testing and Attestation
+      - Financial Statements Preparation and Disclosure
+      - Accounting Policy and Technical Accounting
+      - Product Control and P&L Substantiation
+      - Balance Sheet Substantiation and Account Certification
+      - Management and Profitability Reporting
+      - Cost Allocation and Funds Transfer Pricing Application
+      - Planning, Budgeting and Forecasting
+      - Expected Credit Loss Booking and Disclosure
+      - Non-Credit Provisions and Contingent Liabilities
+    - Function: Prudential Regulatory Reporting
+      subfunctions:
+      - Capital and Financial Supervisory Returns
+      - Liquidity and Funding Returns
+      - Large Exposures and Concentration Returns
+      - Statistical and Granular Credit Reporting
+      - Deposit Guarantee and Single Customer View Reporting
+      - Pillar 3 Public Disclosure
+      - Sustainability and ESG Disclosure Reporting
+      - Resolution Reporting
+      - Regulatory Taxonomy and Rule Interpretation
+      - Regulatory Return Preparation, Submission and Acknowledgement
+    - Function: Trade and Market Reporting
+      subfunctions:
+      - Securities Financing Transaction Reporting
+      - Currency Control and Cross-Border Reporting
+      - Securities Transaction Reporting
+      - Derivatives Trade Reporting
+      - Money Market Statistical Reporting
+      - Reporting Eligibility, Identifiers and Regulatory Reference Data
+      - Settlement Internalisation Reporting
+      - Reporting Reconciliation, Exceptions and Back-Reporting
+      - Shareholding, Short Position and Position Limit Disclosure
+      - Delegated and Assisted Reporting for Clients
+      - Venue and Systematic Internaliser Transparency Reporting
+    - Function: Tax
+      subfunctions:
+      - Customer Tax Classification (FATCA and CRS)
+      - Customer Tax Information Reporting
+      - Customer Tax Statements and Certificates
+      - Withholding Tax Calculation and Remittance
+      - Transaction and Indirect Tax
+      - Bank Corporate Tax Compliance and Provisioning
+      - Tax Risk, Disclosure and Authority Engagement
+    - Function: Risk and Finance Data Governance
+      subfunctions:
+      - Data Lineage and Traceability
+      - Critical Data Element Ownership and Stewardship
+      - Data Quality Rules, Monitoring and Issue Remediation
+      - Risk Data Aggregation Capability and Attestation
+      - Business Glossary and Metadata Management
+      - Authoritative Source and Data Standards Management
+      - Manual Adjustment and Override Controls
+    - Function: Statutory and Consumer Credit Data Reporting
+      subfunctions:
+      - Credit Bureau Reporting and Credit File Disputes
+      - Commercial Credit Bureau and Business Credit Data Furnishing
+  - ProductLine: Bank Treasury and Balance Sheet Management
+    functions:
+    - Function: Bank Treasury and ALM
+      subfunctions:
+      - Bank Funding and Liquidity Position Management
+      - Asset and Liability Management and ALCO
+      - Funding Plan and Contingency Funding Execution
+      - Liquidity Buffer and Investment Portfolio Management
+      - Wholesale Funding and Debt Issuance
+      - Own-Asset Securitisation and Covered Bonds
+      - Funds Transfer Pricing
+      - Structural Interest Rate and FX Hedging
+      - Intraday Liquidity Management
+      - Central Bank Facilities and Collateral Pledging

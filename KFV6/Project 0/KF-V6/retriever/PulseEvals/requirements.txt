@@ -1,0 +1,26 @@
+# QiBaPulseEvals Dependencies
+# Standalone evaluation module for RAG pipelines
+
+protobuf>=3.20,<6
+
+# Core Framework (FastAPI runtime)
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+pydantic>=2.0.0
+
+# Core dependencies
+pyyaml>=6.0
+requests>=2.28.0
+
+# Offline embeddings (same stack as kbfabric-hybrid-retriever custom_ml EmbeddingsClient)
+numpy>=1.24.0
+torch>=2.0.0
+transformers>=4.35.0
+
+# Note: This module implements RAGAS-style metrics without the ragas library
+# to avoid heavy dependencies (langchain, openai, etc.)
+# If full RAGAS is needed, uncomment below:
+# ragas>=0.1.0
+# langchain>=0.1.0
+# langchain-openai>=0.0.5
+

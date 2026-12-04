@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>README</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            color: #333;
+            background-color: #fff;
+        }
+        h1 { color: #2c3e50; border-bottom: 3px solid #3498db; padding-bottom: 10px; }
+        h2 { color: #34495e; border-bottom: 2px solid #ecf0f1; padding-bottom: 8px; margin-top: 30px; }
+        h3 { color: #555; margin-top: 25px; }
+        h4, h5, h6 { color: #666; margin-top: 20px; }
+        code {
+            background-color: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.9em;
+            color: #c7254e;
+        }
+        pre {
+            background-color: #f5f5f5;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            overflow-x: auto;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.85em;
+            line-height: 1.4;
+        }
+        pre code {
+            background-color: transparent;
+            padding: 0;
+            color: #333;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #3498db;
+            color: white;
+            font-weight: bold;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        a {
+            color: #3498db;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        ul, ol {
+            margin: 10px 0;
+            padding-left: 30px;
+        }
+        li {
+            margin: 5px 0;
+        }
+        hr {
+            border: none;
+            border-top: 2px solid #ecf0f1;
+            margin: 30px 0;
+        }
+        strong {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+    </style>
+</head>
+<body>
+<h1>QiBaPulseEvals</h1>
+<p></p>
+<p>Standalone RAG evaluation API for QiBa Knowledge Fabric pipelines.</p>
+<p></p>
+<hr>
+<p></p>
+<h2>Overview</h2>
+<p></p>
+<p>QiBaPulseEvals provides automated quality scoring for RAG (Retrieval-Augmented Generation) responses. It combines Promptfoo-style LLM judging with RAGAs metrics to give comprehensive evaluation of retrieval and generation quality.</p>
+<p></p>
+<hr>
+<p></p>
+<h2>Port Configuration</h2>
+<p></p>
+<table>
+  <thead>
+    <tr>
+      <th>Service</th>
+      <th>Port</th>
+      <th>Script</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>QiBaPulseEvals API</td>
+      <td>6005</td>
+      <td><code>start_qibapulse_evals.sh</code></td>
+    </tr>
+  </tbody>
+</table>
+<p></p>
+<hr>
+<p></p>
+<h2>Features</h2>
+<p></p>
+<table>
+  <thead>
+    <tr>
+      <th>Feature</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Promptfoo LLM Judge</strong></td>
+      <td>Rubric-based scoring using DeepSeek V3.1</td>
+    </tr>
+    <tr>
+      <td><strong>RAGAs Metrics</strong></td>
+      <td>Faithfulness, Answer Relevancy, Context Precision/Recall</td>
+    </tr>
+    <tr>
+      <td><strong>FastAPI Service</strong></td>
+      <td>Production-ready REST API</td>
+    </tr>
+    <tr>
+      <td><strong>Configurable</strong></td>
+      <td>YAML configuration for judge model</td>
+    </tr>
+  </tbody>
+</table>
+<p></p>
+<h3>Promptfoo Dimensions</h3>
+<p></p>
+<table>
+  <thead>
+    <tr>
+      <th>Dimension</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Faithfulness</td>
+      <td>Is the answer grounded in the retrieved context?</td>
+    </tr>
+    <tr>
+      <td>Relevancy</td>
+      <td>Does the answer address the question?</td>
+    </tr>
+    <tr>
+      <td>Coherence</td>
+      <td>Is the answer well-organized and logical?</td>
+    </tr>
+    <tr>
+      <td>Completeness</td>
+      <td>Does the answer cover key aspects?</td>
+    </tr>
+    <tr>
+      <td>Conciseness</td>
+      <td>Is the answer appropriately brief?</td>
+    </tr>
+  </tbody>
+</table>
+<p></p>
+<h3>RAGAs Metrics</h3>
+<p></p>
+<table>
+  <thead>
+    <tr>
+      <th>Metric</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Faithfulness</td>
+      <td>Factual consistency with context</td>
+    </tr>
+    <tr>
+      <td>Answer Relevancy</td>
+      <td>How well answer addresses query</td>
+    </tr>
+    <tr>
+      <td>Context Precision</td>
+      <td>Relevance of retrieved contexts (requires ground truth)</td>
+    </tr>
+    <tr>
+      <td>Context Recall</td>
+      <td>Coverage of required information (requires ground truth)</td>
+    </tr>
+  </tbody>
+</table>
+<p></p>
+<hr>
+<p></p>
+<h2>Quick Start</h2>
+<p></p>
+<h3>1. Start the API</h3>
+<p></p>
+<pre><code>./no_tmux_wsl_scripts/start_qibapulse_evals.sh
+# or
+cd QiBaPulseEvals
+uvicorn api:app --host 0.0.0.0 --port 6005</code></pre>
+<p></p>
+<h3>2. Access Services</h3>
+<p></p>
+<ul>
+  <li><strong>API Docs</strong>: http://localhost:6005/docs</li>
+  <li><strong>Health Check</strong>: http://localhost:6005/health</li>
+</ul>
+<p></p>
+<hr>
+<p></p>
+<h2>API Endpoints</h2>
+<p></p>
+<table>
+  <thead>
+    <tr>
+      <th>Endpoint</th>
+      <th>Method</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>/health</code></td>
+      <td>GET</td>
+      <td>Health check</td>
+    </tr>
+    <tr>
+      <td><code>/evaluate</code></td>
+      <td>POST</td>
+      <td>Evaluate query-response pair</td>
+    </tr>
+  </tbody>
+</table>
+<p></p>
+<h3>Example: Evaluate a Response</h3>
+<p></p>
+<pre><code>curl -X POST &quot;http://localhost:6005/evaluate&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;query&quot;: &quot;What is trade finance?&quot;,
+    &quot;answer&quot;: &quot;Trade finance refers to the financial instruments and products used to facilitate international trade...&quot;,
+    &quot;context&quot;: {
+      &quot;chunks&quot;: [&quot;Trade finance encompasses letters of credit, bank guarantees...&quot;],
+      &quot;paths&quot;: [&quot;Bank --PROVIDES--&gt; TradeFinance&quot;]
+    },
+    &quot;ground_truth&quot;: null
+  }&#x27;</code></pre>
+<p></p>
+<h3>Response Structure</h3>
+<p></p>
+<pre><code>{
+  &quot;promptfoo_scores&quot;: {
+    &quot;faithfulness&quot;: 0.92,
+    &quot;relevancy&quot;: 0.88,
+    &quot;coherence&quot;: 0.85,
+    &quot;completeness&quot;: 0.72,
+    &quot;conciseness&quot;: 0.90,
+    &quot;weighted_total&quot;: 0.86
+  },
+  &quot;ragas_scores&quot;: {
+    &quot;faithfulness&quot;: 0.89,
+    &quot;answer_relevancy&quot;: 0.84,
+    &quot;context_precision&quot;: null,
+    &quot;context_recall&quot;: null
+  },
+  &quot;observations&quot;: [
+    {&quot;type&quot;: &quot;strength&quot;, &quot;text&quot;: &quot;Answer is well-grounded in context&quot;},
+    {&quot;type&quot;: &quot;improvement&quot;, &quot;text&quot;: &quot;Could include more specific examples&quot;}
+  ],
+  &quot;metadata&quot;: {
+    &quot;judge_model&quot;: &quot;deepseek-v3.1:671b-cloud&quot;,
+    &quot;eval_time_sec&quot;: 4.2
+  }
+}</code></pre>
+<p></p>
+<hr>
+<p></p>
+<h2>Configuration</h2>
+<p></p>
+<h3>`config/qibapulse_evals.yaml`</h3>
+<p></p>
+<pre><code>judge_llm:
+  base_url: &quot;http://localhost:11434&quot;
+  model: &quot;deepseek-v3.1:671b-cloud&quot;
+  timeout_sec: 300
+
+promptfoo:
+  weights:
+    faithfulness: 0.25
+    relevancy: 0.25
+    coherence: 0.15
+    completeness: 0.20
+    conciseness: 0.15
+
+ragas:
+  enabled: true
+  metrics:
+    - faithfulness
+    - answer_relevancy</code></pre>
+<p></p>
+<hr>
+<p></p>
+<h2>Integration with Test Panel</h2>
+<p></p>
+<p>The QiBaKnowledgeFabricTestPanel (port 6006) includes a &quot;Calculate Scores&quot; button that calls this API.</p>
+<p></p>
+<pre><code>Test Panel (6006) → HTTP POST → QiBaPulseEvals (6005) → Scores</code></pre>
+<p></p>
+<hr>
+<p></p>
+<h2>Python Usage</h2>
+<p></p>
+<pre><code>from evaluator import EvaluateAndCalculateScores
+from models import GatewayRequest, GatewayResponse, RetrievedContext
+
+request = GatewayRequest(query=&quot;What is trade finance?&quot;)
+response = GatewayResponse(
+    answer=&quot;Trade finance refers to...&quot;,
+    context=RetrievedContext(
+        chunks=[&quot;Trade finance encompasses...&quot;],
+        paths=[&quot;Bank --PROVIDES--&gt; TradeFinance&quot;]
+    ),
+    model=&quot;deepseek-v3.1:671b-cloud&quot;
+)
+
+# Evaluate (without ground truth)
+result = EvaluateAndCalculateScores(request, response)
+print(result.to_dict())
+
+# With ground truth for full RAGAs
+result = EvaluateAndCalculateScores(
+    request, response,
+    ground_truth=&quot;Trade finance is the financial instruments...&quot;
+)</code></pre>
+<p></p>
+<hr>
+<p></p>
+<h2>Failure Scenarios</h2>
+<p></p>
+<table>
+  <thead>
+    <tr>
+      <th>Scenario</th>
+      <th>Behavior</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Ollama unavailable</td>
+      <td>Returns error with 503 status</td>
+    </tr>
+    <tr>
+      <td>Invalid request format</td>
+      <td>Returns 422 with validation errors</td>
+    </tr>
+    <tr>
+      <td>Evaluation timeout</td>
+      <td>Returns partial scores with timeout flag</td>
+    </tr>
+    <tr>
+      <td>Empty context</td>
+      <td>Faithfulness returns 0</td>
+    </tr>
+  </tbody>
+</table>
+<p></p>
+<hr>
+<p></p>
+<h2>Dependencies</h2>
+<p></p>
+<pre><code>fastapi&gt;=0.104.0
+uvicorn&gt;=0.24.0
+pyyaml&gt;=6.0
+httpx&gt;=0.25.0</code></pre>
+<p></p>
+<hr>
+<p></p>
+<h2>License</h2>
+<p></p>
+<p>Proprietary - Internal use only.</p>
+<p></p>
+
+</body>
+</html>

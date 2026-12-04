@@ -1,0 +1,50 @@
+# PulseEvals – Evaluation config for enterprise AI-Native QE chatbot/agents
+#
+# Judge LLM connection settings live in QiBa .env / .env.test
+# (PULSE_EVALS_JUDGE_* + LITELLM_*). Calls go via config/call_litellm_via_gateway.py.
+
+# Answer quality dimensions (LLM judge, rubric-based)
+# Always computed. Faithfulness: with context = grounded in context; without = consistency/no fabrication.
+answer_dimensions:
+  - name: faithfulness
+    weight: 0.25
+    description: "With context: answer is grounded in the retrieved context (no unsupported claims). Without context: answer is internally consistent and shows no obvious fabrication or self-contradiction."
+  - name: relevancy
+    weight: 0.25
+    description: "Does the answer directly address the user's question?"
+  - name: coherence
+    weight: 0.20
+    description: "Is the answer logically structured and easy to understand?"
+  - name: completeness
+    weight: 0.15
+    description: "Does the answer cover all important aspects of the question?"
+  - name: conciseness
+    weight: 0.15
+    description: "Is the answer appropriately brief without unnecessary content?"
+
+# Retrieval metrics (only when ground truth / reference answer is supplied)
+retrieval_metrics:
+  - context_precision   # Correct contexts selected?
+  - context_recall      # All needed contexts selected?
+
+# Logging
+logging:
+  level: INFO
+  log_dir: "pulse_evals/logs"
+
+# Offline embeddings (kbfabric-hybrid-retriever custom_ml EmbeddingsClient)
+# Aligns with retriever / ingest (Arctic). No HuggingFace download at runtime.
+# Paths relative to hybrid-retriever project root (parent of PulseEvals) unless absolute.
+# Override with env KBFABRIC_EMBEDDINGS_MODEL_DIR (see hybrid-retriever embeddings_client).
+embeddings:
+  enabled: true
+  local_model_path: "custom_ml/embeddings/models/snowflake-arctic-embed-l-v2.0"
+  model_name: "Snowflake/snowflake-arctic-embed-l-v2.0"
+  device: "cpu"
+  batch_size: 8
+  max_length: 512
+  dimension: 1024
+  # Load encoder at process start (reduces first /evaluate latency). Set false to load only on first use or via preflight.
+  warmup_on_startup: true
+  # true = background thread (service accepts traffic immediately); false = block startup until load completes or fails.
+  warmup_async: true

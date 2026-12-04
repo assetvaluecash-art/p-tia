@@ -75,6 +75,17 @@
   .chata .fresh.warn{color:#9a6700} #chatold{max-width:150px;font-size:12px} #chatpanel a{color:var(--acc)}
   .chata .part{border-left:3px solid var(--line);padding-left:8px;margin:8px 0} .chata .partq{font-size:12px;font-weight:600;color:var(--mut)}
   .chata .byllm{font-size:12px;color:var(--mut);margin-top:-4px}
+  /* scan progress (CARDS-AND-PR-TESTING-PLAN 3.7) and the Pull requests section (phase 6) */
+  .scanp{font-size:12px;margin:4px 0} .scanp ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 12px}
+  .scanp li{white-space:nowrap} .scanp .st-done{color:var(--ok)} .scanp .st-running{color:var(--acc);font-weight:600} .scanp .st-failed{color:var(--bad);font-weight:600}
+  .scanp .st-pending,.scanp .st-skipped{color:var(--mut)} .scanbar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;max-width:260px;margin-top:3px}
+  .scanbar>div{height:6px;background:var(--acc)}
+  .pyr{display:grid;grid-template-columns:170px 1fr 60px;gap:4px 8px;align-items:center;font-size:12px;max-width:720px;margin:8px 0}
+  .pyr .bar{display:flex;height:14px;border-radius:3px;overflow:hidden;background:var(--line)} .pyr .bar span{display:block;height:14px}
+  .pyr .b-run{background:#2e7d32} .pyr .b-write{background:#c62828} .pyr .b-cov{background:#1565c0} .pyr .b-other{background:#9e9e9e}
+  #prtable tr[data-pr]{cursor:pointer} #prtable tr[data-pr]:hover,#prtable tr[data-pr]:focus{background:var(--bg);outline:2px solid var(--acc);outline-offset:-2px}
+  #prdetail a,#adscanscsv{color:var(--acc)}
+  .lvtabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0} .lvtabs button{background:transparent;color:var(--fg);border-color:var(--line)} .lvtabs button[aria-selected="true"]{border-color:var(--acc);color:var(--acc)}
 </style>
 </head>
 <body>
@@ -97,6 +108,17 @@
     <button data-tab="disc">Whole ADO project / GitHub org</button>
     <button data-tab="path">Local path</button>
     <button data-tab="up">Upload zip / folder</button>
+    <button data-tab="scanner">Code Scanner (no code leaves your network)</button>
+  </div>
+
+  <div id="tab-scanner" class="hidden">
+    <p class="mut">For a repository TIA must never read: the <b>TIA Code Scanner</b> runs in your own pipeline, reads the code there and sends only cards to
+      TIA. TIA never connects to the repository. Register its name here, create a service token with the roles <code>scanner</code> (and <code>viewer</code>
+      for <code>--wait</code>) under Administration, then run <code>python -m tia.scan baseline --repo NAME</code> in the pipeline
+      (examples: <code>deploy/scanner-examples/</code>).</p>
+    <div class="row"><div><label for="scname">Repository name</label><input id="scname"></div>
+      <div><label for="scbranch">Tracked branch</label><input id="scbranch" placeholder="main"></div></div>
+    <p><button id="scadd">Register for the Code Scanner</button> <span id="scmsg" aria-live="polite"></span></p>
   </div>
 
   <div id="tab-url">
@@ -142,7 +164,10 @@
   </div>
 
   <p id="repofresh" class="mut" style="margin:4px 0"></p>
-  <table id="repos"><thead><tr><th>Name</th><th>Provider</th><th>Default branch</th><th>Latest commit</th><th>Branches</th><th>Synced</th><th></th></tr></thead><tbody></tbody></table>
+  <p class="mut" style="margin:4px 0">TIA keeps no source code: each scan reads the code in a temporary workspace, keeps only cards (facts, file
+    lists, fingerprints) and deletes the code. The <b>Scan</b> column shows the latest scan of each repository.</p>
+  <table id="repos"><thead><tr><th>Name</th><th>Provider</th><th>Default branch</th><th>Latest commit</th><th>Branches</th><th>Synced</th><th>Scan</th><th></th></tr></thead><tbody></tbody></table>
+  <div id="scanlive" class="mut" aria-live="polite" style="font-size:12px"></div>
   <div id="discwrap" class="hidden" style="margin-top:12px">
     <h3 style="margin:0 0 4px;font-size:15px">Seen but not registered (<span id="disccount">0</span>)</h3>
     <p class="mut" style="margin:0 0 6px">These repositories send pull-request or push events to TIA, but TIA does not scan them: an answer such as
@@ -188,6 +213,20 @@
     <div><button id="aqgo" type="button">Ask</button></div>
   </div>
   <div id="aqout" aria-live="polite"></div>
+</section>
+
+<section id="prsec">
+  <h2>Pull requests</h2>
+  <p class="mut" style="margin:0 0 6px">Every pull request TIA has seen: its scan, its effect, and its <b>test pyramid</b> (what to run and what to write, level
+    by level) for testers and testing agents. Each pull request is compared with the commit it branched from.</p>
+  <div class="row">
+    <div><label for="prrepo">Repository</label><select id="prrepo"><option value="">all</option></select></div>
+    <div><label for="prstate">State</label><select id="prstate"><option value="open">open</option><option value="">any</option><option value="merged">merged</option><option value="closed">closed</option></select></div>
+    <div><label for="prwrite">Tests to write</label><select id="prwrite"><option value="">either</option><option value="true">has tests to write</option><option value="false">none to write</option></select></div>
+    <div style="align-self:end"><button class="sec" id="prload" type="button">Refresh</button> <span id="prmsg" class="mut" aria-live="polite"></span></div>
+  </div>
+  <table id="prtable"><thead><tr><th>Repository</th><th>PR</th><th>Title</th><th>Last push</th><th>Scan</th><th>Effect</th><th>Need attention</th><th>To run</th><th>To write</th><th>Agents</th></tr></thead><tbody></tbody></table>
+  <div id="prdetail" class="hidden" style="margin-top:12px" tabindex="-1" aria-live="polite"></div>
 </section>
 
 <section>
@@ -483,6 +522,11 @@
   <h3 style="font-size:13px">Environments</h3>
   <p><button class="sec" id="envlist" type="button">Show what runs where</button> <span id="envlistmsg" class="mut" aria-live="polite"></span></p>
   <div id="envlistout"></div>
+  <h3 style="font-size:13px">Scans (what was read, and when the code was deleted)</h3>
+  <p class="mut">Every scan is recorded: commit, files read, cards made, and when its workspace was deleted and checked. This is the evidence that TIA keeps no code.</p>
+  <p><button class="sec" id="adscans" type="button">Show scans</button> <a id="adscanscsv" href="/api/v1/scans?format=csv&amp;limit=1000" download>Export CSV</a>
+    <button class="sec" id="adrmcode" type="button">Remove stored code</button> <span id="adscansmsg" class="mut" aria-live="polite"></span></p>
+  <div id="adscansout"></div>
 </section>
 </main>
 
@@ -1343,19 +1387,22 @@ function msg(id, text, cls) { $(id).className = cls || "mut"; $(id).textContent 
 
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-  ["url","disc","path","up"].forEach(t => $("tab-"+t).classList.toggle("hidden", t !== b.dataset.tab));
+  ["url","disc","path","up","scanner"].forEach(t => $("tab-"+t).classList.toggle("hidden", t !== b.dataset.tab));
 });
 
 async function loadRepos() {
   const repos = await api("/api/v1/repositories");
+  try { SCANS = {}; for (const x of (await api("/api/v1/scans?limit=200")).scans) (SCANS[x.repo] = SCANS[x.repo] || []).push(x); } catch (_) {}
   const tb = $("repos").querySelector("tbody");
   tb.innerHTML = repos.map(r => `<tr><td><b>${esc(r.name)}</b><br><span class="mut">${esc(r.url)}</span>${r.last_error ? `<br><span class="err">${esc(r.last_error)}</span>`:""}</td>
     <td>${esc(r.provider)}</td><td>${esc(r.default_branch)}</td><td><code>${esc((r.last_commit||"").slice(0,8))}</code></td>
     <td>${esc((r.branches||[]).slice(0,6).join(", "))}${(r.branches||[]).length>6?" ...":""}</td>
     <td class="mut">${r.last_synced ? new Date(r.last_synced*1000).toLocaleString() : ""}</td>
-    <td>${r.kind === "upload" ? `<button class="sec" onclick="useUpload('${esc(r.name)}')">Analyse vs previous upload</button>` : `<button class="sec" onclick="syncRepo('${esc(r.name)}')">Sync</button>`} <button class="sec" onclick="delRepo('${esc(r.name)}')">Remove</button>${KF.status && KF.status.last_run ? ` <button class="sec" type="button" data-kfa="map-product" data-repo="${esc(r.name)}" title="Choose the domain and product line this repository serves">Product&hellip;</button>` : ""}</td></tr>`).join("")
-    || `<tr><td colspan="7" class="mut">No repositories yet.</td></tr>`;
+    <td>${repoScanCell(r)}</td>
+    <td>${r.kind === "upload" ? `<button class="sec" onclick="useUpload('${esc(r.name)}')">Analyse vs previous upload</button>` : r.kind === "scanner" ? "" : `<button class="sec" onclick="syncRepo('${esc(r.name)}')">Sync</button>`} <button class="sec" onclick="delRepo('${esc(r.name)}')">Remove</button>${KF.status && KF.status.last_run ? ` <button class="sec" type="button" data-kfa="map-product" data-repo="${esc(r.name)}" title="Choose the domain and product line this repository serves">Product&hellip;</button>` : ""}</td></tr>`).join("")
+    || `<tr><td colspan="8" class="mut">No repositories yet.</td></tr>`;
   fillRepoFilter();
+  $("prrepo").innerHTML = `<option value="">all</option>` + repos.map(r => `<option>${esc(r.name)}</option>`).join("");
   loadFreshness(); loadDiscovered();
   const cur = $("target").value;
   $("target").innerHTML = repos.map(r => `<option ${r.name===cur?"selected":""}>${esc(r.name)}</option>`).join("");
@@ -1363,7 +1410,185 @@ async function loadRepos() {
   REPO_KINDS = Object.fromEntries(repos.map(r => [r.name, r.kind || ""]));
   fillHeadChoices();
   refreshUploadCompare();
+  if (Object.values(SCANS).some(l => l.some(x => x.outcome === "running"))) pollRunningScans();
+  loadPullRequests();
 }
+// ---- scans and their progress (CARDS-AND-PR-TESTING-PLAN 3.7) ----
+let SCANS = {};
+const STAGE_MARK = {done: "\u2714", running: "\u25CF", failed: "\u2716", pending: "\u25CB", skipped: "\u2013"};
+// what started a scan, in words (a merge_base scan reads the commit a change branched from, not the repository's current commit)
+const TRIGGER_TEXT = {baseline: "first scan", push: "push", pull_request: "pull request", merge_base: "base of a change", retry: "retry",
+                      rescan: "rescan", scanner: "Code Scanner", analysis: "for an analysis", upload: "upload"};
+const OUTCOME_TEXT = {complete: "Ingestion complete", complete_with_gaps: "Complete with gaps", failed: "Failed", superseded: "Superseded by a newer push", running: "Running"};
+function scanProgressHtml(sc, opts) {
+  if (!sc) return '<span class="mut">no scan yet</span>';
+  opts = opts || {};
+  const st = sc.stages || [];
+  const t = x => x ? new Date(x).toLocaleTimeString() : "";
+  const items = st.map(x => {
+    const cnt = x.total ? ` ${x.done || 0}/${x.total}` : "";
+    const bar = x.name === "reading" || x.name === "understanding" ? (x.total && x.state === "running" ? `<div class="scanbar" role="progressbar" aria-valuemin="0" aria-valuemax="${x.total}" aria-valuenow="${x.done || 0}" aria-label="${esc(x.label)}"><div style="width:${Math.round(100 * (x.done || 0) / x.total)}%"></div></div>` : "") : "";
+    return `<li class="st-${esc(x.state)}" title="${esc((x.note || "") + (x.reported_by ? " (reported by " + x.reported_by + ")" : ""))}">${STAGE_MARK[x.state] || ""} ${esc(x.label || x.name)}${opts.compact ? "" : `<span class="mut">${esc(cnt)} ${esc(t(x.started_at))}</span>`}${opts.compact ? "" : bar}</li>`;
+  }).join("");
+  const f = sc.files || {}, c = sc.cards || {};
+  const nu = (f.not_understood || []).length;
+  const tail = sc.outcome && sc.outcome !== "running" ? `<div><b class="${sc.outcome === "failed" ? "err" : sc.outcome === "complete" ? "ok" : ""}">${esc(OUTCOME_TEXT[sc.outcome] || sc.outcome)}</b>
+     ${sc.outcome === "failed" ? `in ${esc(sc.failed_stage || "")}: ${esc(sc.error || "")}` : `${f.listed || 0} files, ${f.read || 0} read, ${f.reused || 0} already had cards${f.downloaded ? ", " + f.downloaded + " downloaded" : ""} &rarr; ${c.nodes || 0} nodes, ${c.edges || 0} edges`}
+     ${sc.code_deleted_at ? ` &middot; code deleted ${esc(t(sc.code_deleted_at))}${sc.deletion_verified ? " (checked)" : " (<b class='err'>not confirmed</b>)"}` : sc.mode === "scanner" ? " &middot; read by your Code Scanner: no code reached TIA" : ""}
+     ${nu ? `<br><span class="err">&#9888; ${nu} file(s) not understood</span>: ${esc((f.not_understood || []).slice(0, 3).map(x => x.path + " (" + x.reason + ")").join("; "))}` : ""}</div>` : "";
+  return `<div class="scanp"><ol aria-label="Scan stages">${items}</ol>${opts.compact ? "" : tail}</div>`;
+}
+function repoScanCell(r) {
+  // the scan of the repository's current commit, unless a newer scan is running or failed (that is what needs attention)
+  const all = SCANS[r.name] || [], latest = all[0];
+  const current = all.find(x => x.commit && x.commit === r.last_commit && x.outcome !== "running");
+  const sc = latest && (latest.outcome === "running" || latest.outcome === "failed") ? latest : (current || latest);
+  if (r.kind === "local") return '<span class="mut">read in place (local)</span>';
+  const who = r.kind === "scanner" ? '<span class="pill">scanned by your Code Scanner</span><br>' : "";
+  if (!sc) return who + '<span class="mut">no scan yet</span>';
+  const retry = sc.outcome === "failed" && r.kind === "remote" ? ` <button class="sec" type="button" data-rescan="${esc(r.name)}">Retry</button>` : "";
+  const which = sc.commit && sc.commit === r.last_commit ? "current commit" : "an older commit";
+  return who + `<span class="pill">${esc(OUTCOME_TEXT[sc.outcome] || sc.outcome)}</span>${retry}<br><span class="mut">${esc(TRIGGER_TEXT[sc.trigger] || sc.trigger)} &middot; ${esc(which)} ${esc((sc.commit || "").slice(0, 8))} &middot; ${esc(new Date(sc.started_at).toLocaleString())}</span>` +
+         (sc.outcome === "running" ? scanProgressHtml(sc, {compact: true}) : "");
+}
+$("repos").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-rescan]"); if (!b) return;
+  busy(b, true);
+  try { const j = await api(`/api/v1/repositories/${encodeURIComponent(b.dataset.rescan)}/scan`, {method: "POST"}); followJob(j.job_id, b.dataset.rescan); }
+  catch (err) { alert(err.message); }
+  busy(b, false);
+});
+// follow a scan job: its progress every 2 seconds until it ends
+async function followJob(jobId, label) {
+  if (!jobId) return;
+  for (let i = 0; i < 900; i++) {
+    let j; try { j = await api(`/api/v1/jobs/${encodeURIComponent(jobId)}`); } catch (_) { return; }
+    $("scanlive").innerHTML = j.progress ? `<b>${esc(label || "")}</b> ${scanProgressHtml({...j.progress, outcome: "running"})}` : `${esc(label || "")}: ${esc(j.status)}`;
+    if (["succeeded", "failed", "cancelled"].includes(j.status)) { $("scanlive").textContent = `${label || "scan"}: ${j.status}${j.error ? " - " + j.error : ""}`; loadRepos(); return; }
+    await new Promise(r => setTimeout(r, 2000));
+  }
+}
+let SCAN_POLL = null;
+function pollRunningScans() {
+  if (SCAN_POLL) return;
+  SCAN_POLL = setInterval(async () => {
+    if (document.hidden) return;
+    if (!Object.values(SCANS).some(l => l.some(x => x.outcome === "running"))) { clearInterval(SCAN_POLL); SCAN_POLL = null; return; }
+    await loadRepos();
+  }, 2000);
+}
+$("scadd").onclick = async () => {
+  busy($("scadd"), true);
+  try { const r = await api("/api/v1/repositories", {method: "POST", body: {name: $("scname").value.trim(), branch: $("scbranch").value.trim() || null, scanner: true}});
+        msg("scmsg", `Registered ${r.name}: run the Code Scanner in its pipeline to send its first cards`, "ok"); $("scname").value = ""; await loadRepos(); }
+  catch (e) { msg("scmsg", e.message, "err"); }
+  busy($("scadd"), false);
+};
+// ---- Pull requests (phase 6) ----
+const LEVEL_TITLES = {unit: "Unit", api: "API", contract: "Contract", integration_data: "Integration and data", e2e_business: "End-to-end and business"};
+const LEVEL_ORDER = ["e2e_business", "integration_data", "contract", "api", "unit"];     // drawn top to bottom: the narrow end first
+let PR_DETAIL = null;
+async function loadPullRequests() {
+  const q = new URLSearchParams();
+  if ($("prrepo").value) q.set("repository", $("prrepo").value);
+  if ($("prstate").value) q.set("state", $("prstate").value);
+  if ($("prwrite").value) q.set("has_tests_to_write", $("prwrite").value);
+  let d;
+  try { d = await api("/api/v1/pull-requests?" + q); } catch (e) { msg("prmsg", e.message, "err"); return; }
+  $("prmsg").textContent = `${d.total} pull request(s)`;
+  const ago = x => { if (!x) return ""; const m = Math.round((Date.now() - new Date(x)) / 60000); return m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : new Date(x).toLocaleDateString(); };
+  $("prtable").querySelector("tbody").innerHTML = d.pull_requests.map(p => {
+    const a = p.analysis || {}, y = p.pyramid || {};
+    return `<tr data-pr="${esc(p.repo)}|${p.number}" tabindex="0" aria-label="Pull request ${p.number} of ${esc(p.repo)}: open details">
+      <td>${esc(p.repo)}</td><td>#${p.number} <span class="pill">${esc(p.state)}</span></td><td>${esc(p.title || "")}</td><td class="mut">${esc(ago(p.last_event_at))}</td>
+      <td>${p.scan ? `<span class="pill">${esc(OUTCOME_TEXT[p.scan.outcome] || p.scan.outcome)}</span>` : '<span class="mut">cards already held</span>'}</td>
+      <td>${a.effect ? `<span class="pill ${a.effect === "breaking" ? "critical" : a.effect === "behaviour_change" ? "medium" : ""}">${esc(a.effect)}</span>` : '<span class="mut">not analysed</span>'}</td>
+      <td>${a.need_attention ?? ""}</td><td>${y.to_run ?? ""}</td><td>${y.to_write ?? ""}${y.confirm_first ? ` <span class="mut">(+${y.confirm_first} to confirm)</span>` : ""}</td>
+      <td class="mut">${p.agents && p.agents.items_reported ? `${p.agents.items_reported}/${y.total || 0} reported` : "&mdash;"}</td></tr>`;
+  }).join("") || '<tr><td colspan="10" class="mut">No pull requests yet. They appear when a pull-request webhook or the Code Scanner reports one.</td></tr>';
+}
+function pyramidChart(pyr) {
+  const lv = pyr.summary.levels;
+  const max = Math.max(1, ...Object.values(lv).map(x => x.total));
+  return `<div class="pyr" role="img" aria-label="Test pyramid: ${LEVEL_ORDER.map(k => `${LEVEL_TITLES[k]} ${lv[k].total}`).join(", ")}">` + LEVEL_ORDER.map(k => {
+    const x = lv[k], w = n => `${(100 * n / max).toFixed(1)}%`;
+    const cov = x.covered + x.covered_passing + x.written_case, other = x.confirm_first;
+    return `<span>${LEVEL_TITLES[k]}</span><div class="bar" title="${x.run} to run, ${x.write} to write, ${cov} covered, ${other} to confirm first">
+      <span class="b-run" style="width:${w(x.run)}"></span><span class="b-write" style="width:${w(x.write)}"></span><span class="b-cov" style="width:${w(cov)}"></span><span class="b-other" style="width:${w(other)}"></span></div><span>${x.total}</span>`;
+  }).join("") + `</div><p class="mut" style="font-size:12px;margin:0"><span style="color:#2e7d32">&#9632;</span> run &nbsp;<span style="color:#c62828">&#9632;</span> write &nbsp;<span style="color:#1565c0">&#9632;</span> covered &nbsp;<span style="color:#9e9e9e">&#9632;</span> confirm first</p>`;
+}
+function pyramidItems(pyr, level, all) {
+  const items = pyr.levels[level] || [];
+  const shown = all ? items : items.slice(0, 50);
+  const rows = shown.map(i => `<tr><td><span class="pill ${i.priority === "must" ? "critical" : i.priority === "should" ? "medium" : ""}">${esc(i.priority)}</span></td>
+    <td>${esc(i.check)}<br><span class="mut">${esc((i.target || {}).repo || "")} ${esc((i.target || {}).file || "")}${(i.target || {}).line ? ":" + i.target.line : ""} &middot; <code>${esc(i.id)}</code></span></td>
+    <td class="mut">${esc((i.why || {}).change || (i.why || {}).reason || "")}${(i.why || {}).evidence_status ? ` <span class="pill ev-${esc(i.why.evidence_status)}">${esc(i.why.evidence_status)}</span>` : ""}</td>
+    <td>${(i.existing_tests || []).map(t => esc(t.name || "")).join("<br>") || '<span class="mut">none</span>'}</td><td><span class="pill">${esc(i.status)}</span></td></tr>`).join("");
+  return `<table><thead><tr><th>Priority</th><th>Check</th><th>Why</th><th>Existing tests</th><th>Status</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="mut">Nothing at this level.</td></tr>'}</tbody></table>` +
+         (!all && items.length > 50 ? `<p><button class="sec" type="button" data-allitems="${level}">Show all ${items.length}</button> <span class="mut">(every export has all of them)</span></p>` : "");
+}
+async function openPullRequest(repo, num) {
+  let d;
+  try { d = await api(`/api/v1/pull-requests/${encodeURIComponent(repo)}/${num}`); } catch (e) { msg("prmsg", e.message, "err"); return; }
+  PR_DETAIL = d;
+  const a = d.analysis || {}, pyr = d.test_pyramid;
+  const sl = d.since_last_push;
+  const lv = PR_DETAIL.level || "unit";
+  let h = `<h3 style="margin:0">PR #${d.number} &middot; ${esc(d.repo)}${d.title ? " &middot; " + esc(d.title) : ""}</h3>
+    <p class="mut" style="margin:2px 0">${esc(d.target_branch || "base")}@${esc((a.base_revision || "").slice(0, 8))} &rarr; ${esc((a.proposed_revision || d.head_commit || "").slice(0, 8))}
+      &middot; <span class="pill">${esc(d.state)}</span>${a.effect ? ` &middot; <span class="pill">${esc(a.effect)}</span>` : ""}</p>`;
+  if (d.scan) h += scanProgressHtml(d.scan);
+  if (sl) h += `<p><b>${esc(sl.headline)}</b></p>`;
+  if (pyr) {
+    h += pyramidChart(pyr) + (pyr.warnings || []).map(w => `<p class="banner">${esc(w)}</p>`).join("") +
+      `<div class="lvtabs" role="tablist" aria-label="Pyramid levels">${["unit", "api", "contract", "integration_data", "e2e_business"].map(k =>
+        `<button type="button" role="tab" aria-selected="${k === lv}" data-level="${k}">${LEVEL_TITLES[k]} (${pyr.summary.levels[k].total})</button>`).join("")}</div>
+      <div id="prlevel" role="tabpanel">${pyramidItems(pyr, lv, false)}</div>
+      <p><a href="/api/v1/impact-analyses/${encodeURIComponent(a.analysis_id)}/test-pyramid?format=json" download="test-pyramid-${esc(a.analysis_id)}.json">Export JSON</a> &middot;
+        <a href="/api/v1/impact-analyses/${encodeURIComponent(a.analysis_id)}/test-pyramid?format=gherkin" download>Export Gherkin</a> &middot;
+        <a href="/api/v1/impact-analyses/${encodeURIComponent(a.analysis_id)}/test-pyramid?format=csv" download>Export CSV</a> &middot;
+        <button class="sec" type="button" data-openrep="${esc(a.analysis_id)}">Open the full report</button></p>`;
+  } else {
+    h += '<p class="mut">No analysis yet for this pull request.</p>';
+  }
+  $("prdetail").innerHTML = h;
+  $("prdetail").classList.remove("hidden");
+  $("prdetail").focus();
+}
+$("prtable").addEventListener("click", e => { const tr = e.target.closest("tr[data-pr]"); if (tr) { const [r, n] = tr.dataset.pr.split("|"); openPullRequest(r, n); } });
+$("prtable").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { const tr = e.target.closest("tr[data-pr]"); if (tr) { e.preventDefault(); const [r, n] = tr.dataset.pr.split("|"); openPullRequest(r, n); } } });
+$("prdetail").addEventListener("click", async e => {
+  const t = e.target.closest("button[data-level]");
+  if (t && PR_DETAIL) { PR_DETAIL.level = t.dataset.level; $("prdetail").querySelectorAll("button[data-level]").forEach(b => b.setAttribute("aria-selected", b === t)); $("prlevel").innerHTML = pyramidItems(PR_DETAIL.test_pyramid, t.dataset.level, false); return; }
+  const all = e.target.closest("button[data-allitems]");
+  if (all && PR_DETAIL) { $("prlevel").innerHTML = pyramidItems(PR_DETAIL.test_pyramid, all.dataset.allitems, true); return; }
+  const o = e.target.closest("button[data-openrep]");
+  if (o) {
+    try { const aid = o.dataset.openrep; const [rep, comment] = await Promise.all([api(`/api/v1/impact-analyses/${encodeURIComponent(aid)}`), api(`/api/v1/impact-analyses/${encodeURIComponent(aid)}/comment`)]);
+          lastAnalysis = aid; show(rep, comment, {scroll: true}); } catch (err) { alert(err.message); }
+  }
+});
+for (const id of ["prrepo", "prstate", "prwrite"]) $(id).addEventListener("change", loadPullRequests);
+$("prload").onclick = loadPullRequests;
+// ---- Administration: scans ----
+$("adscans").onclick = async () => {
+  let d;
+  try { d = await api("/api/v1/scans?limit=200"); } catch (e) { msg("adscansmsg", e.message, "err"); return; }
+  const stored = d.stored_code || [], left = d.workspace_leftovers || [];
+  $("adscansmsg").textContent = stored.length ? `${stored.length} repositor(ies) still have code kept from before cards: use "Remove stored code"` : "No repository code is kept." + (left.length ? ` ${left.length} scan workspace(s) in progress or left by a stopped worker.` : "");
+  $("adscansout").innerHTML = `<table><thead><tr><th>Started</th><th>Repository</th><th>Commit</th><th>Trigger</th><th>Read by</th><th>Files read</th><th>Outcome</th><th>Code deleted</th></tr></thead><tbody>` +
+    d.scans.map(x => `<tr><td class="mut">${esc(new Date(x.started_at).toLocaleString())}</td><td>${esc(x.repo)}</td><td><code>${esc((x.commit || "").slice(0, 8))}</code></td>
+      <td>${esc(x.trigger)}${x.pull_request ? " #" + x.pull_request : ""}</td><td>${x.mode === "scanner" ? "your Code Scanner" : "TIA (temporary workspace)"}</td>
+      <td>${(x.files || {}).read ?? ""} / ${(x.files || {}).listed ?? ""}</td><td><span class="pill">${esc(x.outcome)}</span>${x.failed_stage ? " in " + esc(x.failed_stage) : ""}</td>
+      <td>${x.code_deleted_at ? esc(new Date(x.code_deleted_at).toLocaleString()) + (x.deletion_verified ? " (checked)" : " <b class='err'>(not confirmed)</b>") : x.mode === "scanner" ? "never received" : ""}</td></tr>`).join("") + "</tbody></table>";
+};
+$("adrmcode").onclick = async () => {
+  if (!confirm("Make cards of every kept clone's head, then delete every kept clone and upload repository? Afterwards TIA keeps no code.")) return;
+  busy($("adrmcode"), true);
+  try { const r = await api("/api/v1/admin/remove-stored-code", {method: "POST"}); msg("adscansmsg", `Removed ${r.removed.length}; ${r.failed.length} could not be scanned first`, r.failed.length ? "err" : "ok"); }
+  catch (e) { msg("adscansmsg", e.message, "err"); }
+  busy($("adrmcode"), false);
+};
 // how current the graph is (CONSUMER-VALUE-PLAN C.4), shown under the repositories, the graph and every chat answer
 async function loadFreshness() {
   try {
@@ -2394,7 +2619,7 @@ $("glevel").onchange = () => gload(); $("glayout").onchange = () => cy && (gmode
 $("gq").onkeydown = e => { if (e.key === "Enter") gload(); };
 
 // ---- sign-in, identity and permissions
-const ROLES = ["viewer", "engineer", "release_manager", "auditor", "administrator"];
+const ROLES = ["viewer", "engineer", "release_manager", "auditor", "administrator", "scanner"];
 function showSignIn(message) {
   document.querySelector("main").classList.add("locked"); $("signin").classList.remove("hidden");
   $("who").textContent = ""; $("signout").classList.add("hidden"); $("chatopen").classList.add("hidden"); $("chatpanel").classList.add("hidden");
@@ -2415,7 +2640,7 @@ $("orgnext").onclick = signOptions; $("org").onkeydown = e => { if (e.key === "E
 $("signout").onclick = async () => { await tfetch("/auth/logout", {method: "POST"}); location.href = "/"; };
 function applyPermissions() {
   const lock = (ids, ok, why) => ids.forEach(i => { const e = $(i); if (e) { e.disabled = !ok; e.title = ok ? "" : why; } });
-  lock(["add", "disc", "addlocal", "upzip", "upfolder"], can("repo_write"), "needs the engineer role");
+  lock(["add", "disc", "addlocal", "upzip", "upfolder", "scadd"], can("repo_write"), "needs the engineer role");
   lock(["run"], can("analyze"), "needs the engineer role");
   lock(["cfgsave"], can("config_write"), "needs the release manager or administrator role");
   $("adminsec").classList.toggle("hidden", !can("admin"));

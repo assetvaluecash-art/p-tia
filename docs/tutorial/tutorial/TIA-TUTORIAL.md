@@ -241,7 +241,7 @@ When a developer proposes a change, TIA reads the code **before** and **after**,
 
 | The change | What TIA says changed | Kind of change |
 |---|---|---|
-| Delete the `disputed` field | the data shape Payment (payments-service) | schema_field_removed |
+| Delete the `disputed` field | the data shape Payment (payments-service), app.py::Payment.disputed | schema_field_removed, removed |
 | List payments newest first | the function ordered (payments-service, app.py) | modified |
 | Reword a comment | the function list_payments (payments-service, app.py) | modified |
 
@@ -323,7 +323,7 @@ Now compare the three changes side by side:
 |---|---|---|---|---|---|
 | Delete the `disputed` field | 4 | 4 | 0 | 0 |  |
 | List payments newest first | 5 | 0 | 4 | 1 |  |
-| Reword a comment | 0 | 0 | 0 | 0 | Documentation-only change to the code (docstrings); no behaviour changed, so nothing needs retesting. |
+| Reword a comment | 0 | 0 | 0 | 0 | No functional change (comments, docstrings, formatting or imports only); no behaviour changed, so nothing needs retesting. |
 
 - **Deleting the field:** four high findings, because other services can break.
 - **Listing newest first:** four medium findings and one low. Nothing breaks, but both the statement and the portal will show payments in a different order, so they should be checked.
@@ -400,7 +400,7 @@ The report's overall verdict reflects this. Our analysis finished with the statu
 
 The unknowns also explain the comment-only change from chapter 7. Even with nothing to retest, TIA gave a reason:
 
-> Documentation-only change to the code (docstrings); no behaviour changed, so nothing needs retesting.
+> No functional change (comments, docstrings, formatting or imports only); no behaviour changed, so nothing needs retesting.
 
 **In short**
 
@@ -461,8 +461,6 @@ Here is the real comment TIA wrote for our change. (It normally also contains a 
 ### TIA impact analysis - `complete_with_gaps`
 
 `payments-service` <commit> -> <commit> - change type: **api_change**
-
-> **Warning:** the analysis finished, but some gaps mean you should not treat every path as fully checked.
 
 **4 finding(s), 4 need attention** - 4 high
 
@@ -559,11 +557,11 @@ TIA's code is in the folder `tia/`, split into ten layers. A layer may use the l
 
 | # | Layer | What it is responsible for | Files |
 |---|---|---|---|
-| 1 | Entry points | The processes and commands that start everything: the API server, the queue worker, the command line and the schema migration. | 5 |
+| 1 | Entry points | The processes and commands that start everything: the API server, the queue worker, the command line and the schema migration. | 7 |
 | 2 | HTTP API, web UI and agent surfaces | Every way in: the REST API and web UI, sign-in, permissions on each request, the shareable report page, MCP for coding assistants, Ask TIA (questions in plain words, answered from the same views; `chat`) and the Knowledge Fabric adapter. | 28 |
-| 3 | Orchestration, ingestion and jobs | Turns a request into work: resolves revisions, registers and syncs repositories, queues jobs and runs an analysis end to end, the same way for the UI, the API and a pull-request webhook. | 9 |
+| 3 | Orchestration, ingestion and jobs | Turns a request into work: resolves revisions, registers and syncs repositories, queues jobs and runs an analysis end to end, the same way for the UI, the API and a pull-request webhook. | 15 |
 | 4 | Source-control and change-management connectors | Talks to the outside on the platform's behalf: webhooks in, pull-request comments and check runs out, repository permissions mirrored from the host, ServiceNow change records, and the Neo4j mirror of the graph for Knowledge Fabric. | 12 |
-| 5 | Impact engine and tester views | The deterministic core: diff the change, walk the graph within bounds, attach evidence, score with the rule table, and turn the result into the report and the tester views (test scope, regression test selection, configuration checks, coverage, automation inventory, tester pack, graph questions). | 19 |
+| 5 | Impact engine and tester views | The deterministic core: diff the change, walk the graph within bounds, attach evidence, score with the rule table, and turn the result into the report and the tester views (test scope, regression test selection, configuration checks, coverage, automation inventory, tester pack, graph questions). | 21 |
 | 6 | Graph and identity resolution | Connects facts from many repositories into one typed graph: who calls which endpoint, which code reads which table, with the resolution strategy and evidence on every edge, plus the use-case structure (screens, elements, locators, requests, fields, rules). | 9 |
 | 7 | Extraction (language adapters) | Reads code as bytes and parses it into facts (endpoints, call sites, functions, schemas, tables, tests, UI elements). | 22 |
 | 8 | Tenancy, identity and persistence | Everything stored, and who it belongs to: tenant-bound database transactions, the analysis and evidence store with its audit chain, tenants and their configuration, users, roles, secrets and customer keys, retention and backup. | 11 |

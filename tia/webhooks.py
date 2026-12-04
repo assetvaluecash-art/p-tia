@@ -92,6 +92,20 @@ def parse_pull_request(payload: dict) -> Optional[dict]:
         raise ValueError(f"malformed pull_request event: {e!r}")
 
 
+def parse_pull_request_state(payload: dict) -> Optional[dict]:
+    """A pull request that was closed (merged or not): {pr, state: merged|closed, full_name, clone_url, installation_id}, or None. It is
+    recorded and never analysed again (CARDS-AND-PR-TESTING-PLAN 4.2)."""
+    if payload.get("action") != "closed":
+        return None
+    try:
+        pr, repo = payload["pull_request"], payload["repository"]
+        return {"pr": int(pr["number"]), "state": "merged" if pr.get("merged") else "closed", "full_name": repo["full_name"],
+                "clone_url": repo["clone_url"], "title": str(pr.get("title") or "")[:300] or None,
+                "installation_id": (payload.get("installation") or {}).get("id")}
+    except (KeyError, TypeError, ValueError) as e:
+        raise ValueError(f"malformed pull_request event: {e!r}")
+
+
 def parse_push(payload: dict) -> Optional[dict]:
     """A GitHub `push` event -> {full_name, clone_url, branch, commit, installation_id}, or None for a tag, a deleted branch or an empty push
     (CONSUMER-VALUE-PLAN C.1: a push to the tracked branch rescans the repository). Raises ValueError if malformed."""

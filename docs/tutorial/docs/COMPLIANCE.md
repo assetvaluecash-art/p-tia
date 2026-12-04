@@ -28,6 +28,7 @@ or the [administrator guide](ADMIN-GUIDE.md), that the operator must run and evi
 | C1.1 | 8.12 | Credentials found in source, logs, evidence or reports are withheld | Product | `tests/test_secretstore.py` |
 | C1.2, P4.2 | 8.10 | Retention per tenant; offboarding deletes every tenant row and its keys (crypto-shredding of backups); Ask TIA questions are user content, kept only in the asker's own conversations for `retention.chat_days` (default 30) and deletable at once (`DELETE /api/v1/chat/conversations/{cid}`) | Product + Ops | `tia/retention.py`, `tests/test_release3.py`, `tests/test_tenants.py`, `tests/test_chat.py` |
 | — | 5.34 | Data residency by region; air-gapped installation | Product | `tests/test_saas.py`, `tests/test_airgap.py` |
+| C1.1, C1.2 | 8.10, 8.12 | **TIA stores no source code.** Code is read only during a scan, in a workspace deleted when it ends (or by the customer's own Code Scanner, so no code reaches TIA at all); only cards are kept (docs/CARD-FORMAT.md). Proof: one scan record per scan with the time the code was deleted and whether the deletion was checked (`GET /api/v1/scans`, CSV export), and the sentinel test | Product | `tests/test_no_code_stored.py`, `tests/test_scan_workspace.py`, `tests/test_cards_equal_code.py` |
 
 ## 3. Logging, monitoring and integrity
 

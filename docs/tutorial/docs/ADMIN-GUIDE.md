@@ -313,8 +313,9 @@ No dashboards or alert rules are shipped.
 ## 12. Operations
 
 * **Upgrade:** stop the worker, run `python -m tia.migrate`, start the server and worker. A new extractor version invalidates cached evidence for that language automatically.
-* **Backup:** back up PostgreSQL with your usual tooling. The **workspace** (`TIA_WORKSPACE`, one directory per tenant when authentication is on) holds clones, which can be re-fetched,
-  **and uploaded code, which cannot**: include the workspace in backups if people upload code.
+* **Backup:** back up PostgreSQL with your usual tooling: it holds everything TIA keeps, cards included. TIA keeps **no repository code**
+  (section 18h): the workspace (`TIA_WORKSPACE`) only stages uploads while they arrive, and scan workspaces (`TIA_SCAN_DIR`) exist only while
+  one scan runs. Do not back up either; put `TIA_SCAN_DIR` on a local, non-shared disk (an `emptyDir` in Kubernetes).
 * **Audit:** `GET /api/v1/audit` (auditor/administrator) and `GET /api/v1/audit/verify`. Entries are hash-chained; with `TIA_AUDIT_KEY` the chain is also keyed. Every authenticated action records who did it.
 * **Capacity:** `TIA_DEFAULT_STORAGE_QUOTA_BYTES`, per-tenant quotas, `TIA_MAX_UPLOAD_BYTES` (default 2 GiB), `TIA_MAX_UPLOAD_FILES`, `TIA_ALLOW_UPLOADS`, the tenant's `limits`.
 
@@ -341,6 +342,8 @@ No dashboards or alert rules are shipped.
 * It never queries CI, telemetry or deployment systems during an analysis: evidence is pushed to TIA first (section 15).
 * Events are analysed for Kafka only (code and declarations); other messaging is reported as an unknown.
 * The ServiceNow integration and the MCP server are tested against stand-ins only; real identity-provider, GitHub App and ServiceNow interoperability is untested.
+* Scans fetch by commit id with partial clone (`--filter=blob:none`); this is tested against git's own server only. A host that refuses
+  partial clone still works (everything of the commit is fetched, then deleted); a host that refuses fetching by commit id falls back to refs.
 
 ## 15. Evidence: CI results, coverage, runtime, deployments
 
@@ -454,6 +457,35 @@ since (a push or the sweep saw a newer commit), and which scans failed; Ask TIA,
 Repositories that send events without being registered are listed by `GET /api/v1/repositories/discovered` and registered or ignored with
 `POST /api/v1/repositories/discovered/decision` (`repo_write`); nothing is registered automatically. Metrics: `tia_repo_sync_total`,
 `tia_graph_age_seconds`, `tia_discovered_repositories`.
+
+## 18h. No stored code: scans, cards and the Code Scanner
+
+TIA keeps **cards**, never code (docs/CARD-FORMAT.md lists every field). Code is read only during a scan, in one of two places:
+
+* **A temporary workspace on a TIA server** (`TIA_SCAN_DIR`, default `<TIA_WORKSPACE>/.scan`). Registering a remote repository scans its
+  default branch's head (the baseline); a push, a pull request or an analysis of a commit not seen yet scans just that commit. TIA fetches
+  the file lists first and then only the files whose cards are missing, in one request; the workspace is deleted when the scan ends and the
+  deletion is checked. A worker that died mid-scan leaves a directory the next worker start (or the 15-minute sweep) removes. Size the
+  directory for the largest repository's code (each scan is one workspace; `deploy/helm` uses an `emptyDir` with `worker.scanDirSizeLimit`).
+* **The TIA Code Scanner**, for organisations that allow no code reading at all: `python -m tia.scan` (image `deploy/Dockerfile.scanner`)
+  runs in your own pipeline, reads the checkout there and sends only cards. Register the repository with `scanner: true` (web UI: section 1,
+  "Code Scanner"), create a service token with the role `scanner` (add `viewer` for `--wait`), and run `baseline` once, `push` on the tracked
+  branch and `pr --base origin/<target> --pr <n>` on pull requests (examples in `deploy/scanner-examples/`). Its environment: `TIA_URL`,
+  `TIA_SCANNER_TOKEN`, and `TIA_CARD_KEY`, the key of the configuration fingerprints, which stays with you. `--print-cards FILE` writes
+  exactly what would be sent and sends nothing, for your security team to read first. Cards are checked on arrival (schema, no unknown fields,
+  capped lengths, the server's extractor version); a refused card refuses its batch.
+
+Every scan writes a scan record (`GET /api/v1/scans`, `GET /api/v1/scans/{scan_id}`, CSV export, Administration > Scans): commit, trigger,
+files read and reused, files not understood, cards made, and when the code was deleted. `GET /api/v1/jobs/{job_id}` carries the running
+scan's progress (Received, Fetching, Reading, Understanding, Creating cards, Removing code, Analysing, Complete). `TIA_CARD_KEY` keys the
+configuration fingerprints on the server too: set it to a long random secret held outside the database; changing it makes the next scans
+fingerprint differently (configuration values then show as changed once).
+
+**Upgrading an installation that kept clones:** `GET /api/v1/admin/stored-code` lists the clones and upload repositories still on disk;
+`POST /api/v1/admin/remove-stored-code` (administrators) makes cards of each one's head and deletes them, then records
+`stored_code_removed` in the audit log. Uploaded revisions older than the cards cannot be rescanned afterwards. `POST /api/v1/admin/cards/prune`
+removes commit cards no longer needed (it keeps the newest tracked heads, open pull requests' heads and every commit an analysis refers to)
+and the file cards no commit card refers to. Metrics: `tia_scans_total`, `tia_scan_seconds`.
 
 ## 18e. Knowledge Fabric bridge
 
@@ -593,6 +625,30 @@ the container image loaded with `docker load`.
 Built in: Python, Java, Go, C#/.NET, Kotlin, TypeScript/JavaScript (see [ADAPTER-SDK.md](ADAPTER-SDK.md) for what each recognises). Further languages
 are installed as Python packages that declare a `tia.adapters` entry point; install them on the server and the worker and restart both.
 
+**Python versions.** TIA reads Python with the interpreter it runs on. Syntax added after it (Python 3.12 `type X = ...` aliases and
+`def f[T]` type parameters, Python 3.14 `except A, B:` without brackets) is rewritten line by line into an equivalent older form just for
+reading, so such files are analysed, not reported as failed. Syntax that cannot be rewritten that way (some Python 3.12 f-string forms) still
+fails the file, and the report says so: run TIA on the newest Python your repositories use to remove that case.
+
+**Code the framework runs.** Spring `@ModelAttribute`, `@InitBinder` and `@ExceptionHandler` methods (and those of a `@ControllerAdvice`,
+within its `basePackages`) are linked to every handler they run for, and FastAPI dependencies (`Depends(...)`, `Annotated[..., Depends(...)]`
+aliases such as `CurrentUser`, `APIRouter(dependencies=[...])`) to the endpoints that declare them. A change to one reaches those endpoints
+and their tests (relationship `CALLS`, strategy `framework`). FastAPI `include_router(..., prefix=)` and Flask `register_blueprint(...,
+url_prefix=)` prefixes are applied to the included routes; a prefix TIA cannot read (`settings.API_V1_STR`) adds nothing, and a path then
+declared by two handlers is reported under *routes not resolved* instead of being compared as one endpoint.
+
+## 18i. Repositories that hold several services (monorepos)
+
+A repository is one service by default, named by its root `tia-services.yaml`, its Backstage `catalog-info.yaml`, its Spring
+`spring.application.name` or the repository name. When **two or more sub-folders name different services** (each with its own
+`<folder>/tia-services.yaml` `service:` or `<folder>/src/main/resources/application.yml` `spring.application.name`), each such folder is its
+own service: its endpoints, outbound calls, functions and tests carry that service's name, calls between the folders resolve like calls
+between repositories, and Spring context paths apply per folder. Files outside every service folder belong to the repository's service.
+Nothing to configure for Spring monorepos; for other languages add a `tia-services.yaml` with `service:` to each service folder.
+Limitation: the services of one repository are treated as sharing one database (the root `tia-services.yaml` `database:`, or one private
+database for the repository), so two of them mapping a table of the same name are linked through it; criticality and owners also come from
+the root declaration.
+
 ## 19. Environment reference
 
 | Variable | Meaning |
@@ -634,7 +690,10 @@ are installed as Python packages that declare a `tia.adapters` entry point; inst
 | `TIA_ACCESS_MAX_AGE_S` | freshness limit of the repository-access mirror (3600) |
 | `TIA_CACHE_MB` | per-process memory for cached repository extracts and graph versions (256; `0` turns the cache off). Each use is checked against the row's current version, so it is never stale |
 | `TIA_HOST`, `TIA_PORT` | bind address (127.0.0.1:8080) |
-| `TIA_WORKSPACE` | where repositories are cloned (`./.tia-data/repos`) |
+| `TIA_WORKSPACE` | upload staging (`./.tia-data/repos`); no repository code is kept there |
+| `TIA_SCAN_DIR` | where scan workspaces are made (`<TIA_WORKSPACE>/.scan`); each exists only while one scan runs (section 18h) |
+| `TIA_CARD_KEY` | the secret that keys configuration fingerprints (server and Code Scanner); never stored in the database |
+| `TIA_URL`, `TIA_SCANNER_TOKEN` | Code Scanner only: TIA's address and its service token (role `scanner`) |
 | `TIA_ALLOW_LOCAL_PATHS` | allow registering local paths and `file://` URLs (development) |
 | `TIA_ALLOWED_GIT_HOSTS` | comma-separated host allow-list for cloning |
 | `TIA_ALLOW_UPLOADS`, `TIA_MAX_UPLOAD_BYTES`, `TIA_MAX_UPLOAD_FILES`, `TIA_UPLOAD_SESSION_TTL_S` | code upload switch, size cap (2 GiB), file cap (200000), staged-upload lifetime (24 h) |

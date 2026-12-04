@@ -57,10 +57,29 @@ def diff_contracts(base: RepoExtract, head: RepoExtract, rules: dict = None) -> 
                         "element": element, "seeds": seeds, "file": file, "line": line, "detail": detail, **extra})
 
     # ---- endpoints -------------------------------------------------------------------------------
-    head_by_key = {(e.method, e.norm_path): e for e in head.endpoints}
-    head_by_handler = {e.handler: e for e in head.endpoints}
+    # one endpoint per (method, path) is the normal case; when a path is declared by more than one handler (an include prefix TIA cannot
+    # read, two services of a monorepo before their folders were known) each base endpoint is paired with its own handler, never with
+    # whichever declaration came last: a pair that cannot be told apart is not compared (it is reported as a route TIA cannot resolve)
+    head_by_key: dict = {}
+    for e in head.endpoints:
+        head_by_key.setdefault((e.method, e.norm_path), []).append(e)
+    base_keys: dict = {}
     for e in base.endpoints:
-        h = head_by_key.get((e.method, e.norm_path))
+        base_keys[(e.method, e.norm_path)] = base_keys.get((e.method, e.norm_path), 0) + 1
+    handler_count: dict = {}
+    for e in head.endpoints:
+        handler_count[e.handler] = handler_count.get(e.handler, 0) + 1
+    head_by_handler = {e.handler: e for e in head.endpoints if handler_count[e.handler] == 1}
+    for e in base.endpoints:
+        cands = head_by_key.get((e.method, e.norm_path), [])
+        h = None
+        if len(cands) == 1 and base_keys[(e.method, e.norm_path)] == 1:
+            h = cands[0]
+        elif cands:
+            same = [x for x in cands if x.handler_id == e.handler_id] or [x for x in cands if x.file == e.file]
+            if len(same) != 1:
+                continue
+            h = same[0]
         if h is None:
             moved = head_by_handler.get(e.handler)
             if moved:
@@ -98,12 +117,26 @@ def diff_contracts(base: RepoExtract, head: RepoExtract, rules: dict = None) -> 
                         f"{e.method} {e.path}: parameter '{n}' {'; '.join(t)}")
 
     # ---- schemas -------------------------------------------------------------------------------------
-    head_schemas = {s.name: s for s in head.schemas}
+    head_schemas: dict = {}
+    for s in head.schemas:
+        head_schemas.setdefault(s.name, []).append(s)
+    base_names: dict = {}
+    for s in base.schemas:
+        base_names[s.name] = base_names.get(s.name, 0) + 1
     for s in base.schemas:
         resp_eps = [e for e in base.endpoints if e.response_schema == s.name]
         req_eps = [e for e in base.endpoints if s.name in e.request_schemas]
         used = bool(resp_eps or req_eps)
-        hs = head_schemas.get(s.name)
+        cands = head_schemas.get(s.name, [])
+        if len(cands) == 1 and base_names[s.name] == 1:
+            hs = cands[0]
+        elif cands:                                  # the same name declared in several files (a front end and a back end): pair by file
+            same = [x for x in cands if x.file == s.file]
+            if len(same) != 1:
+                continue
+            hs = same[0]
+        else:
+            hs = None
         if hs is None:
             changes.append({"kind": "schema_removed", "breaking": used, "rule": None, "element": s.id, "seeds": [s.id],
                             "file": s.file, "line": s.line, "detail": f"schema {s.name} removed", "used_by_endpoint": used})

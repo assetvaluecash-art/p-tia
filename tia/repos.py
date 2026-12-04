@@ -1,5 +1,9 @@
 """Repository ingestion: register and sync repositories from GitHub, Azure DevOps, any git URL, or a local path.
 
+No code is stored (docs/plans/CARDS-AND-PR-TESTING-PLAN.md): a remote repository is never cloned to keep. Each scan - registration,
+a push, a pull request, an analysis that needs a commit not yet seen - reads the commits it needs in a temporary workspace, keeps only
+cards (facts, file lists, fingerprints) and deletes the workspace. A local path (development) is read in place.
+
 Security notes
 - Tokens are passed to git through environment variables (http.extraheader), never on the command line,
   never written to disk, never stored in the registry, and are redacted from error messages.
@@ -26,6 +30,7 @@ from typing import Optional
 from urllib.parse import quote, urlsplit, urlunsplit
 
 from . import gitutil, metrics, tracing
+from .gitutil import LONGPATHS
 from .credentials import is_loopback
 from . import airgap
 
@@ -34,12 +39,15 @@ class IngestError(Exception):
     pass
 
 
+_HEX40 = re.compile(r"[0-9a-f]{40}")
+
+
 @dataclass
 class Repo:
     name: str
     url: str                  # remote URL, or the local path for kind == "local"
     provider: str             # github | ado | git | local
-    kind: str                 # remote | local | upload (TIA-owned bare repository created from an uploaded zip/folder)
+    kind: str                 # remote | local | upload (cards of uploaded files) | scanner (cards sent by the customer's Code Scanner)
     path: str                 # directory TIA reads from
     default_branch: str = "HEAD"
     last_synced: Optional[float] = None
@@ -116,7 +124,7 @@ def _git(args: list, cwd: Optional[str] = None, provider: str = "git", token: Op
     t0, outcome = time.perf_counter(), "success"
     with tracing.span(f"git.{op}", "client", provider=provider) as sp:
         try:
-            r = subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, timeout=timeout)
+            r = subprocess.run(["git", *LONGPATHS, *args], cwd=cwd, env=env, capture_output=True, timeout=timeout)
             outcome = "success" if r.returncode == 0 else "error"
         except subprocess.TimeoutExpired:
             outcome = "timeout"
@@ -150,16 +158,38 @@ def _friendly(stderr: str, had_token: bool, op: str) -> str:
 
 # ------------------------------------------------------------------------------------------------
 class RepoService:
-    def __init__(self, store, workspace: str, allow_local: bool = False, allowed_hosts: Optional[list] = None):
+    def __init__(self, store, workspace: str, allow_local: bool = False, allowed_hosts: Optional[list] = None, token_provider=None):
+        """workspace: where scan workspaces are made (TIA_SCAN_DIR overrides; each exists only while one scan runs). token_provider(repo):
+        the token a scan started without one fetches with (a worker's configured or stored token)."""
         self.store = store
         self.workspace = Path(workspace)
         self.workspace.mkdir(parents=True, exist_ok=True)
+        self.scan_dir = Path(os.environ.get("TIA_SCAN_DIR") or (self.workspace / ".scan"))
         self.allow_local = allow_local
         self.allowed_hosts = [h.lower() for h in (allowed_hosts or [])]
+        self.token_provider = token_provider
+        self._tokens: dict = {}
+        self._mb: dict = {}
+        self.last_run = None
+        self.analysis_follows = False            # a pull request or analysis job: the progress bar goes on to "Analysing"
 
     # ---- registration ---------------------------------------------------------------------------
     def register(self, url: Optional[str] = None, path: Optional[str] = None, name: Optional[str] = None,
-                 token: Optional[str] = None, branch: Optional[str] = None) -> Repo:
+                 token: Optional[str] = None, branch: Optional[str] = None, scanner: bool = False) -> Repo:
+        """Register a repository. A remote one is not cloned: git ls-remote finds its branches, and the baseline scan reads the default
+        branch's head in a temporary workspace, keeps the cards and deletes the code (CARDS-AND-PR-TESTING-PLAN 2.5). scanner=True: TIA
+        never connects to it; the customer's Code Scanner sends its cards (phase 7)."""
+        if scanner:
+            if url or path or not name:
+                raise IngestError("a Code Scanner repository takes a name only (TIA never connects to it)")
+            rname = _clean(name)
+            if self.store.get_repo(rname):
+                raise IngestError(f"a repository named '{rname}' is already registered")
+            repo = Repo(name=rname, url=f"scanner://{rname}", provider="scanner", kind="scanner", path="",
+                        default_branch=branch or "main")
+            self.store.put_repo(repo)
+            self.store.audit("repository_registered", name=repo.name, provider=repo.provider, kind=repo.kind, url=repo.url, commit=None)
+            return repo
         if bool(url) == bool(path):
             raise IngestError("provide exactly one of 'url' or 'path'")
         repo = self._register_local(path, name) if path else self._register_remote(url, name, token, branch)
@@ -169,20 +199,44 @@ class RepoService:
         return repo
 
     def commit_upload(self, name: str, stage: Path, label: str, files: int, size: int, skipped: int) -> tuple:
-        """Record a staged upload as the next revision of the repository `name` (created on first upload).
-        Returns (Repo, commit, created)."""
+        """Record a staged upload as the next revision of the repository `name` (created on first upload): the files are committed in a
+        temporary workspace, turned into cards and deleted. An upload identical to the previous one (the same file list, file for file)
+        adds nothing. Returns (Repo, commit, created)."""
         from .upload import commit_tree          # local import: upload builds on this module
+        from .scan.workspace import Workspace
+        from .scan.run import ScanRun
         rname = _clean(name)
         existing = self.store.get_repo(rname)
         if existing and existing.kind != "upload":
             raise IngestError(f"a repository named '{rname}' is already registered from {existing.provider}; "
                               "choose another name for the upload")
-        dest = self.workspace / rname
-        if not existing and dest.exists():
-            _rmtree(dest)
-        sha, created = commit_tree(dest, stage, label)
-        repo = existing or Repo(name=rname, url=f"upload://{rname}", provider="upload", kind="upload", path=str(dest))
-        repo = self._refresh_meta(repo, "main")
+        prev = existing.last_commit if existing else None
+        run = ScanRun(self.store, rname, "upload", "temporary")
+        ws = Workspace(self.scan_dir)
+        created = True
+        try:
+            with ws:
+                run.stage("fetching", note="the uploaded files")
+                bare = ws.path / "upload"
+                sha, _ = commit_tree(bare, stage, label)
+                tree = gitutil.list_tree(str(bare), sha)
+                pc = self.store.get_commit_card(rname, prev) if prev else None
+                if pc is not None and pc.get("tree") == tree:
+                    sha, created = prev, False
+                    run.commit = prev
+                else:
+                    run.commit = sha
+                    self._card(run, rname, str(bare), [sha], parents=[prev] if prev else [], source="upload", subject=label)
+            run.code_removed(bool(ws.deleted))
+            run.finish()
+        except Exception as e:
+            ws.remove()
+            run.code_removed(bool(ws.deleted), failed=True)
+            run.finish(error=str(e))
+            raise
+        repo = existing or Repo(name=rname, url=f"upload://{rname}", provider="upload", kind="upload", path="")
+        repo.default_branch, repo.branches, repo.last_synced = "main", ["main"], time.time()
+        repo.last_commit = sha
         repo.last_error = None
         self.store.put_repo(repo)
         self.store.audit("repository_uploaded", name=rname, commit=sha, files=files, bytes=size, skipped=skipped,
@@ -190,14 +244,18 @@ class RepoService:
         return repo, sha, created
 
     def revisions(self, name: str, limit: int = 50) -> list:
-        """Upload history (newest first): the revisions between which a change can be analysed."""
+        """The revisions between which a change can be analysed, newest first: an upload's history (from its commit cards) or a local
+        repository's default branch."""
         repo = self.get(name)
-        out = gitutil._git(repo.path, "log", f"--max-count={int(limit)}", "--format=%H%x09%ct%x09%s", repo.default_branch)
-        rows = []
-        for line in out.splitlines():
-            sha, ts, subject = line.split("\t", 2)
-            rows.append({"commit": sha, "time": int(ts), "label": subject})
-        return rows
+        if repo.kind == "local":
+            out = gitutil._git(repo.path, "log", f"--max-count={int(limit)}", "--format=%H%x09%ct%x09%s", repo.default_branch)
+            rows = []
+            for line in out.splitlines():
+                sha, ts, subject = line.split("\t", 2)
+                rows.append({"commit": sha, "time": int(ts), "label": subject})
+            return rows
+        return [{"commit": c["commit"], "time": int(c["committed_at"] or 0), "label": c["subject"] or ""}
+                for c in self.store.commit_cards(repo.name, limit)]
 
     def _register_local(self, path: str, name: Optional[str]) -> Repo:
         if not self.allow_local:
@@ -232,48 +290,184 @@ class RepoService:
         rname = _clean(name or derive_name(url))
         if self.store.get_repo(rname):
             raise IngestError(f"a repository named '{rname}' is already registered (use sync, or pick another name)")
-        dest = self.workspace / rname
-        if dest.exists():
-            _rmtree(dest)
-        airgap.guard(url, "git clone")
-        _git(["clone", "--bare", "--no-tags", url, str(dest)], provider=provider, token=token)
-        repo = Repo(name=rname, url=url, provider=provider, kind="remote", path=str(dest))
-        if branch:
-            repo.default_branch = branch
+        airgap.guard(url, "git ls-remote")
+        repo = Repo(name=rname, url=url, provider=provider, kind="remote", path="")
+        if token:
+            self._tokens[rname] = token
+        self._remote_meta(repo, token, branch)
+        self.scan_commits(rname, [repo.last_commit], "baseline", token=token, repo=repo)
+        repo.remote_commit, repo.remote_seen = repo.last_commit, time.time()
+        return repo
+
+    def _remote_meta(self, repo: Repo, token: Optional[str], branch: Optional[str] = None) -> Repo:
+        """The remote's branches and its default branch's head, from git ls-remote (nothing is downloaded)."""
+        from .scan.fetch import Remote
+        _require_tls_for_token(repo.url, token)
+        refs = Remote("", repo.url, repo.provider, token).ls_remote("HEAD", "refs/heads/*")
+        heads = {r[len("refs/heads/"):]: s for r, s in refs.items() if r.startswith("refs/heads/")}
+        db = branch or refs.get("HEAD->") or (repo.default_branch if repo.default_branch not in (None, "", "HEAD") else None)
+        if db is None and "HEAD" in refs:
+            db = next((b for b, s in sorted(heads.items()) if s == refs["HEAD"]), None)
+        if not db or db not in heads:
+            raise IngestError(f"repository has no readable commits on '{db or 'HEAD'}'")
+        repo.default_branch, repo.last_commit, repo.branches = db, heads[db], sorted(heads)
+        repo.last_synced = time.time()
+        return repo
+
+    # ---- scans: the only time code is read, in a workspace deleted when the scan ends ------------------------------------------------
+    def _card_params(self, strip=None, excludes=None) -> tuple:
+        from . import configkeys
+        cfg = self.store.effective_config()
+        strip = tuple(cfg.strip_prefixes) if strip is None else tuple(strip)
+        if excludes is None:
+            excludes = ((),) + ((tuple(cfg.exclude_patterns),) if cfg.exclude_patterns else ())
+        return strip, tuple(tuple(e) for e in excludes), configkeys.card_key(self.store.tenant_id)
+
+    def carded(self, name: str, commit: str, strip=None, excludes=None) -> bool:
+        """Whether the cards an analysis needs about this commit exist (its commit card and its repository extract)."""
+        from . import EXTRACTOR_VERSION
+        strip, excludes, _ = self._card_params(strip, excludes)
+        if not commit or not self.store.has_commit_card(name, commit):
+            return False
+        return all(self.store.get_extract(name, commit, EXTRACTOR_VERSION, strip, e) is not None for e in excludes)
+
+    def _card(self, run, name: str, git_path: str, commits: list, prefetch=None, strip=None, excludes=None, force: bool = False, **kw) -> dict:
+        from .scan.cards import card_commit
+        strip, excludes, key = self._card_params(strip, excludes)
+        out = {}
+        for c in commits:
+            out[c] = card_commit(self.store, name, git_path, c, strip, excludes, key, run=run, prefetch=prefetch, force=force, **kw)
+        return out
+
+    def scan_commits(self, name: str, commits: list, trigger: str, token: Optional[str] = None, pull_request: Optional[int] = None,
+                     pairs: tuple = (), refs: Optional[list] = None, repo: Optional[Repo] = None, strip=None, excludes=None,
+                     force: bool = False, analysis: bool = False) -> dict:
+        """Make sure these commits of a remote repository have cards: the missing ones are fetched into a temporary workspace (their file
+        lists first, then exactly the files whose cards are missing), turned into cards, and the workspace is deleted. pairs: (base, head)
+        whose merge-base is wanted (the history is deepened until git can name it; the merge-base gets cards and base..head a change
+        record). -> {"scanned": [commit], "merge_bases": {(a, b): m}, "scan_id", "extracts": {commit: RepoExtract}}."""
+        from .scan.fetch import Remote
+        from .scan.run import ScanRun
+        from .scan.workspace import Workspace
+        repo = repo or self.get(name)
+        if repo.kind == "local":
+            return {"scanned": [], "merge_bases": {}, "scan_id": None, "extracts": {}}
+        commits = [c for c in dict.fromkeys(commits) if c]
+        todo = [c for c in commits if force or not self.carded(repo.name, c, strip, excludes)]
+        out = {"scanned": [], "merge_bases": {}, "scan_id": None, "extracts": {}}
+        if not todo and not pairs:
+            return out
+        legacy = self._legacy_path(repo)
+        if repo.kind == "scanner":
+            raise IngestError(f"the cards of '{repo.name}' at {(todo or commits or ['?'])[0][:12]} are not available: run the Code Scanner "
+                              "for that commit (TIA never reads this repository itself)")
+        if repo.kind == "upload" and legacy is None:
+            raise IngestError(f"the cards of '{repo.name}' at {todo[0][:12]} are not available and uploaded code is not kept: upload again")
+        token = self._token(repo, token)
+        run = ScanRun(self.store, repo.name, trigger, "temporary", (todo or commits or [p[1] for p in pairs] or [None])[-1], pull_request,
+                      analysis=analysis or self.analysis_follows)
+        out["scan_id"] = run.id
+        ws = Workspace(self.scan_dir)
         try:
-            self._fetch_heads(repo, token)
-        except IngestError:
-            pass
-        return self._refresh_meta(repo, branch)
+            with ws:
+                run.stage("fetching")
+                if legacy is not None:                    # a clone kept before cards existed: read in place until it is removed
+                    git_path, prefetch, remote = legacy, None, None
+                else:
+                    remote = Remote(str(ws.path), repo.url, repo.provider, token).init()
+                    wants = list(dict.fromkeys(todo + [x for p in pairs for x in p]))
+                    remote.fetch(wants, depth=1, refs=refs)
+                    git_path, prefetch = str(ws.path), remote.prefetch
+                for a, b in pairs:
+                    if remote is not None:
+                        m = remote.merge_base(a, b, refs[0] if refs else None)
+                    else:
+                        try:
+                            m = gitutil._git(git_path, "merge-base", a, b).strip() or None
+                        except gitutil.GitError:
+                            m = None
+                    out["merge_bases"][(a, b)] = m
+                    if m:
+                        from .scan.cards import record_changes
+                        record_changes(self.store, repo.name, git_path, m, b)
+                        if m not in todo and (force or not self.carded(repo.name, m, strip, excludes)):
+                            todo.append(m)
+                for c in todo:
+                    res = self._card(run, repo.name, git_path, [c], prefetch, strip, excludes, force)[c]
+                    out["extracts"][c] = res.pop("extract")
+                    out["scanned"].append(c)
+                run.files["downloaded"] = remote.downloaded if remote is not None else 0
+            run.code_removed(bool(ws.deleted))
+            run.finish(keep_analysing=analysis or self.analysis_follows)
+        except Exception as e:
+            ws.remove()
+            run.code_removed(bool(ws.deleted), failed=True)
+            run.finish(error=str(e)[:500])
+            if isinstance(e, (IngestError, gitutil.GitError)):
+                raise IngestError(str(e)) if isinstance(e, gitutil.GitError) else e
+            raise
+        self.last_run = run
+        return out
+
+    def _legacy_path(self, repo: Repo) -> Optional[str]:
+        """A clone or upload repository TIA kept before cards existed (until "Remove stored code" deletes it)."""
+        if repo.kind in ("remote", "upload") and repo.path and Path(repo.path).is_dir():
+            return repo.path
+        return None
+
+    def _token(self, repo: Repo, token: Optional[str] = None) -> Optional[str]:
+        if token:
+            self._tokens[repo.name] = token
+            return token
+        if repo.name in self._tokens:
+            return self._tokens[repo.name]
+        if self.token_provider is not None:
+            try:
+                t = self.token_provider(repo)
+            except Exception:                    # noqa: BLE001 - no token: a public repository still works
+                t = None
+            if t:
+                self._tokens[repo.name] = t
+            return t
+        return None
+
+    def source(self, name: str, repo: Optional[Repo] = None):
+        """Where an analysis reads this repository from: a local checkout in place, otherwise its cards (sources.py)."""
+        from .sources import CardSource, GitSource
+        repo = repo or self.get(name)
+        if repo.kind == "local":
+            return GitSource(repo.path)
+        return CardSource(self.store, repo.name, repo.last_commit)
+
+    def ensure_cards(self, needed: dict, strip=None, excludes=None, repos: Optional[dict] = None, trigger: str = "analysis"):
+        """needed: {repo: [commits]}. Scans whatever is missing (remote repositories; an upload without cards cannot be rescanned)."""
+        for name, commits in sorted(needed.items()):
+            repo = (repos or {}).get(name) or self.get(name)
+            if repo.kind == "local":
+                continue
+            missing = [c for c in dict.fromkeys(commits) if c and not self.carded(name, c, strip, excludes)]
+            if missing:
+                self.scan_commits(name, missing, trigger, repo=repo, strip=strip, excludes=excludes)
+
     # ---- sync / refs ----------------------------------------------------------------------------------
-    def _fetch_heads(self, repo: Repo, token: Optional[str]):
-        _require_tls_for_token(repo.url, token)
-        _git(["fetch", "--prune", "--no-tags", "origin", "+refs/heads/*:refs/heads/*"], cwd=repo.path,
-             provider=repo.provider, token=token)
-
-    def _follow_remote_default(self, repo: Repo, token: Optional[str]):
-        _require_tls_for_token(repo.url, token)
-        """Point the bare clone's HEAD at the remote's current default branch (it can change after registration)."""
-        out = _git(["ls-remote", "--symref", "origin", "HEAD"], cwd=repo.path, provider=repo.provider, token=token)
-        for line in out.splitlines():
-            if line.startswith("ref: refs/heads/") and line.rstrip().endswith("\tHEAD"):
-                branch = line[len("ref: refs/heads/"):].split("\t")[0]
-                gitutil._git(repo.path, "symbolic-ref", "HEAD", f"refs/heads/{branch}")
-                return
-
-    def sync(self, name: str, token: Optional[str] = None) -> Repo:
+    def sync(self, name: str, token: Optional[str] = None, trigger: str = "push") -> Repo:
+        """Bring the repository up to date: ask the remote where its default branch is (git ls-remote) and scan the head if it moved."""
         repo = self.get(name)
         try:
             if repo.kind == "remote":
-                self._fetch_heads(repo, token)
+                token = self._token(repo, token)
+                self._remote_meta(repo, token)
+                follows, self.analysis_follows = self.analysis_follows, False      # a sync's own scan ends at "Complete"
                 try:
-                    self._follow_remote_default(repo, token)
-                except (IngestError, gitutil.GitError):
-                    pass                # keep the last known default rather than fail the sync
-            repo = self._refresh_meta(repo, None)
-            repo.last_error = None
-            if repo.kind == "remote":                               # a fetch is the freshest view of the remote there is
+                    self.scan_commits(repo.name, [repo.last_commit], trigger, token=token, repo=repo)
+                finally:
+                    self.analysis_follows = follows
                 repo.remote_commit, repo.remote_seen = repo.last_commit, time.time()
+            elif repo.kind == "local":
+                repo = self._refresh_meta(repo, None)
+            else:
+                repo.last_synced = time.time()
+            repo.last_error = None
         except IngestError as e:
             repo.last_error = str(e)
             repo.scan_status, repo.scan_error = "failed", str(e)
@@ -301,17 +495,14 @@ class RepoService:
     def remote_head(self, name: str, token: Optional[str] = None) -> Optional[str]:
         """The commit the remote's tracked branch points at now (git ls-remote; nothing is fetched). None for local and uploaded
         repositories."""
+        from .scan.fetch import Remote
         repo = self.get(name)
         if repo.kind != "remote":
             return None
+        token = self._token(repo, token)
         _require_tls_for_token(repo.url, token)
         ref = f"refs/heads/{repo.default_branch}" if repo.default_branch not in (None, "", "HEAD") else "HEAD"
-        out = _git(["ls-remote", "origin", ref], cwd=repo.path, provider=repo.provider, token=token)
-        for line in out.splitlines():
-            sha, _, name_ = line.partition("\t")
-            if name_.strip() == ref and sha:
-                return sha.strip()
-        return None
+        return Remote("", repo.url, repo.provider, token).ls_remote(ref).get(ref)
 
     def record_scan(self, name: str, commit: Optional[str] = None, files_failed: int = 0, error: Optional[str] = None):
         """Record the outcome of an extraction (called after the fetch): ok, partial or failed.
@@ -332,6 +523,7 @@ class RepoService:
         self.store.put_repo(repo)
 
     def _refresh_meta(self, repo: Repo, branch: Optional[str] = None) -> Repo:
+        """A local repository's default branch, head and branches, read in place."""
         try:
             db = branch or gitutil._git(repo.path, "symbolic-ref", "--short", "-q", "HEAD").strip() or "HEAD"
         except gitutil.GitError:
@@ -346,20 +538,26 @@ class RepoService:
         repo.last_synced = time.time()
         return repo
 
+    def pull_request_refs(self, provider: str, number: int) -> list:
+        return {"gitlab": [f"refs/merge-requests/{number}/head"], "bitbucket": [f"refs/pull-requests/{number}/from"]}.get(
+            provider, [f"refs/pull/{number}/head", f"refs/pull/{number}/merge"])
+
     def fetch_pull_request(self, name: str, number: int, token: Optional[str] = None) -> str:
-        _require_tls_for_token(self.get(name).url, token)
-        """Fetch a pull request head into refs/tia/pr/<n>; returns the commit sha."""
+        """Scan a pull request's head (git ls-remote names it; the commit is read in a temporary workspace); returns the commit sha."""
+        from .scan.fetch import Remote
         repo = self.get(name)
+        _require_tls_for_token(repo.url, token)
         if repo.kind != "remote":
             raise IngestError("pull-request refs are only available for remote repositories")
+        token = self._token(repo, token)
         last = None
-        refs = {"gitlab": [f"refs/merge-requests/{number}/head"], "bitbucket": [f"refs/pull-requests/{number}/from"]}.get(
-            repo.provider, [f"refs/pull/{number}/head", f"refs/pull/{number}/merge"])
-        for src in refs:
+        for src in self.pull_request_refs(repo.provider, number):
             try:
-                _git(["fetch", "--no-tags", "origin", f"+{src}:refs/tia/pr/{number}"], cwd=repo.path,
-                     provider=repo.provider, token=token)
-                sha = gitutil.resolve_rev(repo.path, f"refs/tia/pr/{number}")
+                sha = Remote("", repo.url, repo.provider, token).ls_remote(src).get(src)
+                if not sha:
+                    last = IngestError(f"{src} not found")
+                    continue
+                self.scan_commits(name, [sha], "pull_request", token=token, pull_request=number, refs=[src], repo=repo)
                 self.store.audit("pull_request_fetched", name=name, pr=number, commit=sha)
                 return sha
             except IngestError as e:
@@ -367,39 +565,106 @@ class RepoService:
         raise IngestError(f"could not fetch pull request {number}: {last}")
 
     def pin_commits(self, name: str, shas, repo: Optional[Repo] = None) -> int:
-        """Keep analysed commits reachable (refs/tia/pin/<sha>) so evidence survives force-pushes and garbage collection.
-        Only TIA's own clones are touched; a local repository is read in place and never modified. A commit already pinned costs no git
-        process (most repositories are at the same commit analysis after analysis)."""
-        repo = repo or self.get(name)
-        if repo.kind == "local":
-            return 0
-        gd = gitutil._git_dir(repo.path)
-        n = 0
-        for sha in sorted(set(shas)):
-            if gd is not None and gitutil._read_ref(gd, f"refs/tia/pin/{sha}") == sha:
-                continue
-            try:
-                gitutil._git(repo.path, "update-ref", f"refs/tia/pin/{sha}", sha)
-                n += 1
-            except gitutil.GitError:
-                continue
-        return n
+        """Analysed commits stay available as cards (card clean-up keeps the commits analyses refer to); a local repository is read in
+        place and never modified. Nothing to do."""
+        return 0
 
     def resolve(self, name: str, ref: Optional[str], repo: Optional[Repo] = None) -> str:
+        """The commit a ref names. A local repository is asked directly; for a remote one a commit or branch is looked up with git
+        ls-remote and scanned when its cards are missing; an upload's revisions are its commit cards."""
         repo = repo or self.get(name)
-        for cand in ([ref] if ref else [repo.default_branch]) + ([f"refs/heads/{ref}", f"origin/{ref}"] if ref else []):
+        if repo.kind == "local":
+            for cand in ([ref] if ref else [repo.default_branch]) + ([f"refs/heads/{ref}", f"origin/{ref}"] if ref else []):
+                try:
+                    return gitutil.resolve_rev(repo.path, cand)
+                except gitutil.GitError:
+                    continue
+            raise IngestError(f"ref '{ref}' not found in repository '{name}'")
+        if not ref or ref in ("HEAD", repo.default_branch, f"refs/heads/{repo.default_branch}"):
+            if not repo.last_commit:
+                raise IngestError(f"repository '{name}' has not been scanned yet")
+            if repo.kind == "remote" and not self.store.has_commit_card(repo.name, repo.last_commit):
+                self.scan_commits(repo.name, [repo.last_commit], "analysis", repo=repo)
+            return repo.last_commit
+        r = str(ref).strip()
+        m = re.fullmatch(r"(.+?)(~\d*|\^+)$", r)
+        if m:                                            # main~1, HEAD^^: first parents, from the commit cards
+            base = self.resolve(name, m.group(1), repo)
+            n = (int(m.group(2)[1:] or 1) if m.group(2).startswith("~") else len(m.group(2)))
+            cur = base
+            for _ in range(n):
+                card = self.store.get_commit_card(repo.name, cur)
+                parents = (card or {}).get("parents") or []
+                if not parents:
+                    raise IngestError(f"ref '{ref}' not found in repository '{name}'")
+                cur = parents[0]
+            if not self.store.has_commit_card(repo.name, cur):
+                return self.resolve(name, cur, repo)
+            return cur
+        if _HEX40.fullmatch(r.lower()):
+            r = r.lower()
+            if self.store.has_commit_card(repo.name, r):
+                return r
+            if repo.kind == "remote":
+                try:
+                    self.scan_commits(repo.name, [r], "analysis", repo=repo)
+                    return r
+                except IngestError:
+                    pass
+            elif self._legacy_path(repo):
+                try:
+                    self.scan_commits(repo.name, [r], "analysis", repo=repo)
+                    return r
+                except IngestError:
+                    pass
+            raise IngestError(f"ref '{ref}' not found in repository '{name}'")
+        if repo.kind == "remote":
+            from .scan.fetch import Remote
+            token = self._token(repo)
+            want = [r, f"refs/heads/{r}", f"refs/tags/{r}"] if not r.startswith("refs/") else [r]
             try:
-                return gitutil.resolve_rev(repo.path, cand)
-            except gitutil.GitError:
-                continue
+                refs = Remote("", repo.url, repo.provider, token).ls_remote(*want)
+            except IngestError:
+                refs = {}
+            for cand in want[1:] + want[:1]:
+                sha = refs.get(cand) or refs.get(cand + "^{}")
+                if sha:
+                    self.scan_commits(repo.name, [sha], "analysis", repo=repo, refs=[cand])
+                    return sha
         raise IngestError(f"ref '{ref}' not found in repository '{name}'")
 
     def merge_base(self, name: str, a: str, b: str) -> str:
+        """The commit a change is compared with: the merge-base of the target branch and the change. Found in the commit cards when every
+        commit in between has one; otherwise in a scan workspace whose history is deepened until git can name it."""
         repo = self.get(name)
+        if repo.kind == "local":
+            try:
+                return gitutil._git(repo.path, "merge-base", a, b).strip()
+            except gitutil.GitError:
+                return a            # unrelated histories: fall back to the given base
+        if a == b:
+            return a
+        if (a, b) in self._mb:
+            return self._mb[(a, b)]
+        seen, cur = 0, [b]
+        while cur and seen < 300:                    # a is an ancestor of b along first parents, every commit carded
+            c = self.store.get_commit_card(repo.name, cur[0])
+            if c is None:
+                break
+            seen += 1
+            nxt = (c.get("parents") or [None])[0]
+            if nxt == a:
+                self._mb[(a, b)] = a
+                return a
+            cur = [nxt] if nxt else []
+        if repo.kind in ("upload", "scanner"):
+            return a
         try:
-            return gitutil._git(repo.path, "merge-base", a, b).strip()
-        except gitutil.GitError:
-            return a            # unrelated histories: fall back to the given base
+            m = self.scan_commits(repo.name, [], "merge_base", pairs=((a, b),), repo=repo)["merge_bases"].get((a, b))
+        except IngestError:
+            m = None
+        self._mb[(a, b)] = m or a
+        return m or a
 
     # ---- registry ------------------------------------------------------------------------------------
     def get(self, name: str) -> Repo:
@@ -413,10 +678,49 @@ class RepoService:
 
     def remove(self, name: str):
         r = self.get(name)
-        if r.kind in ("remote", "upload"):
-            _rmtree(Path(r.path))       # only TIA's own storage; never a user's local repo
+        if r.kind in ("remote", "upload") and r.path:
+            _rmtree(Path(r.path))       # a clone kept before cards existed; never a user's local repo
+        if r.kind != "local":
+            self.store.delete_cards(name)
         self.store.delete_repo(name)
         self.store.audit("repository_removed", name=name, kind=r.kind)
+
+    def stored_code(self) -> list:
+        """Repository code TIA still keeps from before cards existed: clones and upload repositories in the workspace (D7)."""
+        out = []
+        for r in self.list():
+            if self._legacy_path(r):
+                out.append({"repo": r.name, "path_kind": r.kind})
+        known = {Path(r.path).name for r in self.list() if r.path}
+        for p in sorted(self.workspace.iterdir()) if self.workspace.is_dir() else []:
+            if p.is_dir() and not p.name.startswith(".") and (p / "HEAD").is_file() and p.name not in known:
+                out.append({"repo": p.name, "path_kind": "orphan"})
+        return out
+
+    def remove_stored_code(self) -> dict:
+        """Administration > "Remove stored code" (D7): make cards of every kept clone's current head, then delete the clones and upload
+        repositories; afterwards no code of any repository is kept. -> {"removed": [...], "scanned": [...], "failed": [...]}."""
+        removed, scanned, failed = [], [], []
+        for r in self.list():
+            path = self._legacy_path(r)
+            if not path:
+                continue
+            try:
+                if r.last_commit and not self.carded(r.name, r.last_commit):
+                    self.scan_commits(r.name, [r.last_commit], "rescan", repo=r)
+                    scanned.append(r.name)
+            except Exception as e:               # noqa: BLE001 - the code is removed anyway: the repository is scanned again on its next sync
+                failed.append({"repo": r.name, "error": str(e)[:200]})
+            _rmtree(Path(path))
+            r.path = ""
+            self.store.put_repo(r)
+            removed.append(r.name)
+        for o in self.stored_code():
+            if o["path_kind"] == "orphan":
+                _rmtree(self.workspace / o["repo"])
+                removed.append(o["repo"])
+        self.store.audit("stored_code_removed", repos=removed, failed=[f["repo"] for f in failed])
+        return {"removed": removed, "scanned": scanned, "failed": failed}
 
     # ---- discovery (ingest a whole ADO project / GitHub org or user) -------------------------------------
     def _public_host(self, host: str, port=None):

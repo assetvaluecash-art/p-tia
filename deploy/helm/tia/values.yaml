@@ -17,9 +17,10 @@ api:
 worker:
   replicas: 4
   resources: {requests: {cpu: 500m, memory: 512Mi}, limits: {cpu: "2", memory: 2Gi}}
+  scanDirSizeLimit: 20Gi                     # each scan's temporary workspace (emptyDir: never backed up, gone with the pod)
 
 workspace:
-  size: 50Gi                                 # clones and UPLOADED code (back it up if people upload code)
+  size: 10Gi                                 # upload staging only: TIA keeps no repository code (docs/CARD-FORMAT.md)
   storageClass: ""
   accessMode: ReadWriteMany                  # shared by the API and the workers
 

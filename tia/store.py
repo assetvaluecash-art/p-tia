@@ -126,6 +126,211 @@ class Store:
                       (self.tenant_id, self._key(ex.repo, ex.commit, ex.extractor_version, tuple(ex.strip_prefixes),
                                                  tuple(ex.exclude_patterns or ())), Jsonb(ex.to_dict())))
 
+    # ---- commit cards and change records (CARDS-AND-PR-TESTING-PLAN 1.1, 1.4): what an analysis needs about a commit, without its code ----
+    def put_commit_card(self, card: dict):
+        """card: {repo, commit, parents, committed_at (epoch seconds or None), subject, issue_keys, tree, config, source}. A second scan of the
+        same commit replaces the card (the tree and the fingerprints are the same; the configuration reads follow the newest extract)."""
+        ts = datetime.fromtimestamp(card["committed_at"], timezone.utc) if card.get("committed_at") else None
+        with self.db.tx(self.tenant_id) as c:
+            c.execute("insert into commit_cards (tenant_id, repo, commit, parents, committed_at, subject, issue_keys, tree, config, source) "
+                      "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) on conflict (tenant_id, repo, commit) do update set "
+                      "parents = excluded.parents, committed_at = excluded.committed_at, subject = excluded.subject, "
+                      "issue_keys = excluded.issue_keys, tree = excluded.tree, config = coalesce(excluded.config, commit_cards.config), "
+                      "source = excluded.source",
+                      (self.tenant_id, card["repo"], card["commit"], Jsonb(list(card.get("parents") or [])), ts,
+                       (card.get("subject") or "")[:200] or None, Jsonb(sorted(set(card.get("issue_keys") or []))), Jsonb(card["tree"]),
+                       Jsonb(card["config"]) if card.get("config") is not None else None, card.get("source") or "temporary"))
+
+    def get_commit_card(self, repo: str, commit: str) -> Optional[dict]:
+        with self.db.tx(self.tenant_id) as c:
+            r = c.execute("select commit, parents, extract(epoch from committed_at), subject, issue_keys, tree, config, source, created_at "
+                          "from commit_cards where repo = %s and commit = %s", (repo, commit)).fetchone()
+        if not r:
+            return None
+        return {"repo": repo, "commit": r[0], "parents": r[1], "committed_at": float(r[2]) if r[2] is not None else None,
+                "subject": r[3], "issue_keys": r[4], "tree": r[5], "config": r[6], "source": r[7], "created_at": r[8].isoformat()}
+
+    def has_commit_card(self, repo: str, commit: str) -> bool:
+        with self.db.tx(self.tenant_id) as c:
+            return c.execute("select 1 from commit_cards where repo = %s and commit = %s", (repo, commit)).fetchone() is not None
+
+    def commit_cards(self, repo: str, limit: int = 50) -> list:
+        """The repository's commit cards, newest scan first, without their file lists (the upload history, the revisions to compare)."""
+        with self.db.tx(self.tenant_id) as c:
+            rows = c.execute("select commit, parents, extract(epoch from committed_at), subject, source, created_at, "
+                             "(select count(*) from jsonb_object_keys(tree)) from commit_cards where repo = %s order by created_at desc, commit limit %s",
+                             (repo, int(limit))).fetchall()
+        return [{"commit": r[0], "parents": r[1], "committed_at": float(r[2]) if r[2] is not None else None, "subject": r[3],
+                 "source": r[4], "scanned_at": r[5].isoformat(), "files": r[6]} for r in rows]
+
+    def put_change_record(self, repo: str, base: str, head: str, commits: list):
+        with self.db.tx(self.tenant_id) as c:
+            c.execute("insert into change_records (tenant_id, repo, base, head, commits) values (%s, %s, %s, %s, %s) "
+                      "on conflict (tenant_id, repo, base, head) do update set commits = excluded.commits",
+                      (self.tenant_id, repo, base, head, Jsonb(commits)))
+
+    def get_change_record(self, repo: str, base: str, head: str) -> Optional[list]:
+        with self.db.tx(self.tenant_id) as c:
+            r = c.execute("select commits from change_records where repo = %s and base = %s and head = %s", (repo, base, head)).fetchone()
+        return r[0] if r else None
+
+    def get_file_cards(self, keys: list) -> dict:
+        """Raw per-file cards that are not facts (a file's configuration reads, a configuration file's fingerprints), by key."""
+        if not keys:
+            return {}
+        with self.db.tx(self.tenant_id) as c:
+            return dict(c.execute("select key, data from file_extracts where key = any(%s)", (list(keys),)).fetchall())
+
+    def put_file_cards(self, items: dict):
+        if not items:
+            return
+        with self.db.tx(self.tenant_id) as c:
+            for k, d in items.items():
+                c.execute("insert into file_extracts (tenant_id, key, data) values (%s, %s, %s) on conflict (tenant_id, key) "
+                          "do update set data = excluded.data", (self.tenant_id, k, Jsonb(d)))
+
+    def card_counts(self, repo: Optional[str] = None) -> dict:
+        """How many cards are kept (Administration > Scans, the repository card)."""
+        with self.db.tx(self.tenant_id) as c:
+            if repo:
+                cc = c.execute("select count(*) from commit_cards where repo = %s", (repo,)).fetchone()[0]
+                fc = c.execute("select count(*) from file_extracts where key like %s", (repo.replace("%", r"\%").replace("_", r"\_") + "|%",)).fetchone()[0]
+            else:
+                cc = c.execute("select count(*) from commit_cards").fetchone()[0]
+                fc = c.execute("select count(*) from file_extracts").fetchone()[0]
+        return {"commit_cards": cc, "file_cards": fc}
+
+    def delete_cards(self, repo: str):
+        """Every card of a repository (it is removed): commit cards, change records, file cards and repository extracts."""
+        like = repo.replace("%", r"\%").replace("_", r"\_")
+        with self.db.tx(self.tenant_id) as c:
+            for t in ("commit_cards", "change_records"):
+                c.execute(f"delete from {t} where repo = %s", (repo,))
+            c.execute("delete from file_extracts where key like %s", (like + "|%",))
+            c.execute("delete from extractions where key like %s", (like + "@%",))
+
+    # ---- scan records (3.4): one row per scan; metadata only ------------------------------------------------------
+    def start_scan_record(self, repo: str, trigger: str, mode: str, commit: Optional[str] = None, pull_request: Optional[int] = None,
+                          job_id: Optional[str] = None) -> str:
+        with self.db.tx(self.tenant_id) as c:
+            return str(c.execute("insert into scan_records (tenant_id, repo, commit, trigger, mode, pull_request, job_id) "
+                                 "values (%s, %s, %s, %s, %s, %s, %s) returning id",
+                                 (self.tenant_id, repo, commit, trigger, mode, pull_request, job_id)).fetchone()[0])
+
+    def update_scan_record(self, scan_id: str, **f):
+        cols = {k: v for k, v in f.items() if k in ("commit", "stages", "files", "cards", "code_deleted_at", "deletion_verified", "outcome",
+                                                    "failed_stage", "error", "finished_at")}
+        if not cols:
+            return
+        sets, vals = [], []
+        for k, v in cols.items():
+            if k in ("code_deleted_at", "finished_at") and v == "now":
+                sets.append(f"{k} = now()")
+                continue
+            sets.append(f"{k} = %s")
+            vals.append(Jsonb(v) if k in ("stages", "files", "cards") else v)
+        with self.db.tx(self.tenant_id) as c:
+            c.execute(f"update scan_records set {', '.join(sets)} where id = %s", (*vals, scan_id))
+
+    def _scan_row(self, r) -> dict:
+        return {"id": str(r[0]), "repo": r[1], "commit": r[2], "trigger": r[3], "mode": r[4], "pull_request": r[5],
+                "job_id": str(r[6]) if r[6] else None, "started_at": r[7].isoformat(), "finished_at": r[8].isoformat() if r[8] else None,
+                "stages": r[9], "files": r[10], "cards": r[11], "code_deleted_at": r[12].isoformat() if r[12] else None,
+                "deletion_verified": r[13], "outcome": r[14], "failed_stage": r[15], "error": r[16]}
+
+    _SCAN_COLS = ("id, repo, commit, trigger, mode, pull_request, job_id, started_at, finished_at, stages, files, cards, code_deleted_at, "
+                  "deletion_verified, outcome, failed_stage, error")
+
+    def get_scan_record(self, scan_id: str) -> Optional[dict]:
+        with self.db.tx(self.tenant_id) as c:
+            try:
+                r = c.execute(f"select {self._SCAN_COLS} from scan_records where id = %s::uuid", (scan_id,)).fetchone()
+            except Exception:                    # noqa: BLE001 - not a uuid
+                return None
+        return self._scan_row(r) if r else None
+
+    def list_scan_records(self, repo: Optional[str] = None, limit: int = 50, outcome: Optional[str] = None) -> list:
+        q, args = f"select {self._SCAN_COLS} from scan_records where true", []
+        if repo:
+            q += " and repo = %s"
+            args.append(repo)
+        if outcome:
+            q += " and outcome = %s"
+            args.append(outcome)
+        q += " order by started_at desc limit %s"
+        args.append(int(limit))
+        with self.db.tx(self.tenant_id) as c:
+            return [self._scan_row(r) for r in c.execute(q, args).fetchall()]
+
+    # ---- pull requests (4.2) ---------------------------------------------------------------------------------------
+    def upsert_pull_request(self, repo: str, number: int, **f) -> dict:
+        """Record a pull-request event. A new head moves latest_analysis to previous_analysis only when an analysis id is given."""
+        cur = self.get_pull_request(repo, number)
+        row = dict(cur or {"repo": repo, "number": int(number), "state": "open"})
+        for k in ("title", "state", "head_commit", "target_branch", "branch"):
+            if f.get(k) is not None:
+                row[k] = f[k]
+        if f.get("latest_analysis") and f["latest_analysis"] != row.get("latest_analysis"):
+            row["previous_analysis"] = row.get("latest_analysis")
+            row["latest_analysis"] = f["latest_analysis"]
+        with self.db.tx(self.tenant_id) as c:
+            c.execute("insert into pull_requests (tenant_id, repo, number, title, state, head_commit, target_branch, branch, latest_analysis, "
+                      "previous_analysis) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) on conflict (tenant_id, repo, number) do update set "
+                      "title = excluded.title, state = excluded.state, head_commit = excluded.head_commit, target_branch = excluded.target_branch, "
+                      "branch = excluded.branch, latest_analysis = excluded.latest_analysis, previous_analysis = excluded.previous_analysis, "
+                      "last_event_at = now()",
+                      (self.tenant_id, repo, int(number), (row.get("title") or "")[:300] or None, row["state"], row.get("head_commit"),
+                       row.get("target_branch"), row.get("branch"), row.get("latest_analysis"), row.get("previous_analysis")))
+        return self.get_pull_request(repo, number)
+
+    def get_pull_request(self, repo: str, number: int) -> Optional[dict]:
+        with self.db.tx(self.tenant_id) as c:
+            r = c.execute("select repo, number, title, state, head_commit, target_branch, branch, last_event_at, latest_analysis, "
+                          "previous_analysis, created_at from pull_requests where repo = %s and number = %s", (repo, int(number))).fetchone()
+        return self._pr_row(r) if r else None
+
+    @staticmethod
+    def _pr_row(r) -> dict:
+        return {"repo": r[0], "number": r[1], "title": r[2], "state": r[3], "head_commit": r[4], "target_branch": r[5], "branch": r[6],
+                "last_event_at": r[7].isoformat(), "latest_analysis": r[8], "previous_analysis": r[9], "created_at": r[10].isoformat()}
+
+    def list_pull_requests(self, state: Optional[str] = None, repo: Optional[str] = None, limit: int = 200) -> list:
+        q, args = ("select repo, number, title, state, head_commit, target_branch, branch, last_event_at, latest_analysis, previous_analysis, "
+                   "created_at from pull_requests where true"), []
+        if state:
+            q += " and state = %s"
+            args.append(state)
+        if repo:
+            q += " and repo = %s"
+            args.append(repo)
+        q += " order by last_event_at desc limit %s"
+        args.append(int(limit))
+        with self.db.tx(self.tenant_id) as c:
+            return [self._pr_row(r) for r in c.execute(q, args).fetchall()]
+
+    def prune_cards(self, keep_heads: int = 20, keep_commits: Optional[dict] = None) -> dict:
+        """Card clean-up (2.10): per repository keep the newest `keep_heads` commit cards and every commit in keep_commits[repo] (open pull
+        requests, analyses within retention); then drop the file cards no remaining commit card refers to. Returns what was removed."""
+        keep_commits = keep_commits or {}
+        with self.db.tx(self.tenant_id) as c:
+            rows = c.execute("select repo, commit, row_number() over (partition by repo order by created_at desc) from commit_cards").fetchall()
+            drop = [(r[0], r[1]) for r in rows if r[2] > keep_heads and r[1] not in set(keep_commits.get(r[0], ()))]
+            for repo, commit in drop:
+                c.execute("delete from commit_cards where repo = %s and commit = %s", (repo, commit))
+            carded = {}
+            for repo, t in c.execute("select repo, tree from commit_cards").fetchall():
+                carded.setdefault(repo, set()).update((t or {}).values())
+            import re as _re
+            gone = []
+            for (k,) in c.execute("select key from file_extracts").fetchall():
+                m = _re.search(r"\|([0-9a-f]{40})\|", k)
+                repo = k.split("|", 1)[0]
+                if m and repo in carded and m.group(1) not in carded[repo]:      # only repositories that have commit cards are pruned
+                    gone.append(k)
+            for k in gone:
+                c.execute("delete from file_extracts where key = %s", (k,))
+        return {"commit_cards": len(drop), "file_cards": len(gone)}
+
     # ---- tenant configuration (versioned, insert-only) -------------------------------------------------------------
     def effective_config(self):
         with self.db.tx(self.tenant_id) as c:

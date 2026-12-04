@@ -150,7 +150,7 @@ have = store.get_file_extracts(list(keys.values()))     # one query
 missing = [p for p in py if keys[p] not in have]         # only these are parsed
 ```
 
-The example returned `{'files': 2, 'reused': 0, 'parsed': 2}`; run it again and it is `reused: 2, parsed: 0`. A commit that changes one file re-parses one file, and **the incremental result is tested to equal a full rescan** (`tests/test_incremental.py`). `EXTRACTOR_VERSION` is `py-7+java-7+data-2+go-1+cs-2+kt-1+ts-1`: upgrading any extractor changes every key, so stale facts cannot survive an upgrade.
+The example returned `{'files': 2, 'reused': 0, 'parsed': 2}`; run it again and it is `reused: 2, parsed: 0`. A commit that changes one file re-parses one file, and **the incremental result is tested to equal a full rescan** (`tests/test_incremental.py`). `EXTRACTOR_VERSION` is `py-9+java-8+data-2+go-1+cs-2+kt-1+ts-2+gen-1`: upgrading any extractor changes every key, so stale facts cannot survive an upgrade.
 
 Parsing: Python with the standard `ast` module (`_FileVisitor`); Java with tree-sitter (`extract_java.py`); Go, C#, Kotlin and TypeScript through an adapter registry (`adapters.py`, also open to third-party adapters); Angular, React, Vue and HTML templates in `extract_ui.py`; ORM entities, SQL and Kafka in `extract_orm.py`, `sqllineage.py`, `events.py`, `streams.py`. The result is one `RepoExtract` per repository (`models.py`). The real records for the example:
 

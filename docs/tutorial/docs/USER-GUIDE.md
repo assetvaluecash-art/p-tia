@@ -40,6 +40,10 @@ You only see repositories you are allowed to read on the source-code host. For e
 
 TIA reads the code; it never builds or runs it.
 
+Each repository shows its latest **scan**: the stages Received, Fetching, Reading, Understanding, Creating cards, Removing code (and
+Analysing for a pull request), the files read and reused, any file not understood and why, and when the code was deleted. A failed scan has a
+**Retry** button. Repositories read by your organisation's **Code Scanner** say "scanned by your Code Scanner": TIA never connects to them.
+
 ## 2. Look at the graph
 
 The graph shows the dependencies TIA extracted from every repository's default branch: services, endpoints and schemas, functions and call sites, tests, database tables and columns.
@@ -71,7 +75,14 @@ changed database migrations and the tables and columns they touch, and then who 
 
 * **Severity** combines the kind of change with how critical the affected service is. **Material** findings are the ones worth your attention; the others are listed for completeness.
 * **Evidence** shows the class and how the link was resolved: R1 a shared or generated client, R2 a call whose host or configuration key resolves to a service (through the service map `tia-services.yaml`, or because the host is the service's name), R3 a declared consumer contract, R5 inferred from a unique path.
-* **Tests** lists the tests that exercise the affected code, found by static association; it does not say they pass.
+* **Tests** lists the tests that exercise the affected code, found by static association; it does not say they pass. A test the change itself
+  adds is listed too, marked **added by this change**; a caller or test the change deletes is not listed (it no longer exists at the proposed
+  revision).
+* **What changed** is read symbol by symbol. An edit that touches no function is classified: comments, docstrings, formatting and imports
+  are *no functional change* (nothing to retest); a changed module constant or class field reaches only the functions that read it; a
+  changed class declaration reaches its methods and subclasses. Code the framework runs without being called (Spring `@ModelAttribute`,
+  `@InitBinder`, `@ExceptionHandler`, FastAPI dependencies) reaches every endpoint it runs for. *File-level* analysis is left for files TIA
+  cannot read symbol by symbol, and then the report says the impact is unknown, not none.
 * **Unknowns** lists everything TIA could not see or evaluate: unreachable or stale repositories, files that did not parse, unsupported HTTP clients, consumers outside the analysed repositories,
   event consumers, compatibility aspects not evaluated, call sites it could not resolve, and credentials it withheld.
 * The **What to do** column gives each finding's suggested remediation and a plain explanation of its severity rule; the PR comment lists the remediations under *Required verification*.
@@ -492,6 +503,24 @@ By default the comment names only the pull request's own repository; whether it 
 
 You can also publish an existing analysis to a pull request by hand: `POST /api/v1/impact-analyses/{id}/publish`.
 
+### The Pull requests section and the test pyramid
+
+TIA stores no source code. Every pull request is scanned when it arrives (only its changed files are read, in a temporary workspace that is
+deleted afterwards) and compared with the commit it branched from on its target branch. The **Pull requests** section (before "3. Analyse a
+change") lists them with their scan, effect, findings that need attention, and the **test pyramid**: what to test at five levels (unit, API,
+contract, integration and data, end-to-end and business). Each item says what to check, why, which tests already address it and its status:
+
+* **run**: an existing automated test addresses it; **write**: no test does; **written_case**: a written test case covers it;
+* **confirm first**: reached only through an inferred link: confirm the link before writing a test (agents must not write one alone);
+* **covered** / **covered and passing**: an agent or tester reported a test for it (and a passing run).
+
+Open a pull request to see its progress bar, "Since the last push" (what changed since the previous analysis of the same pull request: files,
+functions, findings added or resolved, tests to write), the pyramid chart and one tab per level. Export the pyramid as JSON, Gherkin (an
+outline, not a runnable test) or CSV: `GET /api/v1/impact-analyses/{aid}/test-pyramid?format=json`. Testing agents read it with the MCP
+tool `get_test_pyramid` and report what they did with `POST /api/v1/impact-analyses/{aid}/test-pyramid/results` (the MCP tools stay
+read-only).
+A merged or closed pull request is kept in the list and not analysed again.
+
 ## 6. Configuration (release managers and administrators)
 
 The **Configuration** section edits the organisation's limits, severity overrides, service criticality, URL prefixes to ignore and comment audience. *Validate* lists every problem without saving;
@@ -506,6 +535,11 @@ Two settings matter most for accuracy:
 * TIA analyses what is **in the repositories you connected**. Consumers outside them are reported as an unknown, not as absent.
 * HTTP clients it does not understand are listed, not guessed.
 * Languages: Python, Java, Go, C#/.NET, Kotlin and TypeScript/JavaScript (Express, NestJS) back ends; Angular, React and Vue front ends.
+* A repository holding several services is split by its service folders (each with its own `spring.application.name` or
+  `tia-services.yaml`); those services share the repository's database identity.
+* A file that does not parse makes an analysis *partial* when it is in the changed repository, in a repository the change reaches, or
+  anywhere when the change reaches an endpoint, contract, event or table (it could hide a consumer); otherwise it is listed under
+  *parse failures elsewhere* and does not lower the status.
 * Compatibility is evaluated for routes, fields, constraints, enums, success status codes, response shape and authentication; headers and error response bodies are listed as *not evaluated*.
 * Runtime behaviour and deployed versions come only from the evidence pushed to TIA; a dependency not observed in that window may still exist.
 * An *inferred* finding is a lead, not a fact: check it.

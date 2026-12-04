@@ -27,6 +27,14 @@ Every response carries `X-Request-ID` and `X-Trace-Id`.
 
 ## Administration (/api/v1/admin)
 
+### `POST /api/v1/admin/cards/prune`
+
+**Needs:** `admin` (`administrator`).  Card clean-up (2.10): keeps the newest tracked heads, open pull requests' heads and every commit an analysis refers to.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `keep_heads` | query | integer | no |
+
 ### `GET /api/v1/admin/github/installations`
 
 **Needs:** `admin` (`administrator`).  
@@ -96,6 +104,10 @@ Request body:
 | `client_secret_ref` | string (optional) | no |  |
 | `client_secret` | string (optional) | no |  |
 
+### `POST /api/v1/admin/remove-stored-code`
+
+**Needs:** `admin` (`administrator`).  Make cards of every kept clone's head, then delete the clones and upload repositories (D7): afterwards TIA keeps no code.
+
 ### `GET /api/v1/admin/repo-access`
 
 **Needs:** `admin` (`administrator`).  How every repository is governed, who is granted, and how fresh the mirror of the source-code host's permissions is.
@@ -130,6 +142,10 @@ Request body:
 | Parameter | In | Type | Required |
 |---|---|---|---|
 | `sid` | path | string | yes |
+
+### `GET /api/v1/admin/stored-code`
+
+**Needs:** `admin` (`administrator`).  Repository code TIA still keeps from before cards existed (clones, upload repositories): should be empty (D7).
 
 ### `GET /api/v1/admin/tokens`
 
@@ -618,6 +634,29 @@ Request body:
 |---|---|---|---|
 | `aid` | path | string | yes |
 
+### `GET /api/v1/impact-analyses/{aid}/test-pyramid`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  Five levels (unit, API, contract, integration and data, end-to-end and business); each item says what to check, why, which tests already address it and its status (run, write, written_case, confirm_first, covered, covered_passing). format: json | csv | gherkin. Built by rules from the analysis: deterministic, and the same reader rules as the tester pack.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `aid` | path | string | yes |
+| `format` | query | string | no |
+
+### `POST /api/v1/impact-analyses/{aid}/test-pyramid/results`
+
+**Needs:** `evidence_write` (`engineer`, `release_manager`, `administrator`).  An agent (or a tester) reports what it did with pyramid items: a test written, passed, failed or skipped. Stored as test_run evidence linked to the item ids; a written test makes the item `covered`, a passing run `covered_passing` (5.9).
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `aid` | path | string | yes |
+
+Request body:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `results` | array of PyramidResult | yes |  |
+
 ### `GET /api/v1/impact-analyses/{aid}/tester-pack`
 
 **Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  For the entry points this change reaches: what to retest with a coverage gate (covered / gaps / not_evaluated), the locator pack of the pages that call them, and the API test matrix of the touched endpoints. Reads the finished report; starts nothing.
@@ -983,6 +1022,132 @@ Request body:
 
 **Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  The state of the bridge for the status strip: off, never_run, running, failed or connected; the last run (when, why, how long, what was added, kept and removed), the counts of links, gaps and items to review, the bridge job being followed and the next poll. Names, warnings and the failure text only for a principal who may read every repository; others get the counts.
 
+### `GET /api/v1/pull-requests`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  Every pull request TIA has seen, newest event first: its state, the latest analysis (effect, findings that need attention), its scan, the test pyramid's counts (to run, to write) and how far agents got. Filters: repository, state, effect, has_tests_to_write.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `repository` | query | string|null | no |
+| `state` | query | string|null | no |
+| `effect` | query | string|null | no |
+| `has_tests_to_write` | query | boolean|null | no |
+| `limit` | query | integer | no |
+| `offset` | query | integer | no |
+
+### `GET /api/v1/pull-requests/{repository}/{number}`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  One pull request: base -> head, its scan, "since the last push" and the full test pyramid.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `repository` | path | string | yes |
+| `number` | path | integer | yes |
+
+### `GET /api/v1/scans`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  Scan records, newest first (the evidence a security team asks for: what was read and when the code was deleted). Metadata only. format=csv for the export.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `repository` | query | string|null | no |
+| `pull_request` | query | integer|null | no |
+| `outcome` | query | string|null | no |
+| `limit` | query | integer | no |
+| `format` | query | string | no |
+
+### `POST /api/v1/scans`
+
+**Needs:** `scan_upload` (`administrator`, `scanner`).  A Code Scanner starts a scan of a commit it read in the customer's own pipeline. TIA answers with what the scanner must use (gateway prefixes, exclude patterns, extractor version); the scanner then asks which file cards TIA already has and sends only the others.
+
+Request body:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `repository` | string | yes |  |
+| `commit` | string | yes |  |
+| `trigger` | string | no |  |
+| `pull_request` | integer (optional) | no |  |
+| `extractor_version` | string | yes |  |
+
+### `GET /api/v1/scans/{scan_id}`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `scan_id` | path | string | yes |
+
+### `PUT /api/v1/scans/{scan_id}/cards`
+
+**Needs:** `scan_upload` (`administrator`, `scanner`).  A batch of file cards: at most 500 cards or 5 MB. Each is checked against the card schema; one bad card refuses the batch.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `scan_id` | path | string | yes |
+
+### `PUT /api/v1/scans/{scan_id}/commit`
+
+**Needs:** `scan_upload` (`administrator`, `scanner`).  A commit card (file list, parents, subject line, issue keys, configuration fingerprints) and the repository extracts assembled from the file cards, one per exclude set the start answer named.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `scan_id` | path | string | yes |
+
+Request body:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `card` | object | yes |  |
+| `extracts` | array of object | yes |  |
+
+### `POST /api/v1/scans/{scan_id}/complete`
+
+**Needs:** `scan_upload` (`administrator`, `scanner`).  The scan is done: its counts and files not understood, the change record (commits between base and head: sha, subject line, issue keys) and, for a pull request, what to analyse. TIA moves the repository's head (baseline, push), rebuilds the graph and queues the analysis; follow it with GET /api/v1/jobs/{id}.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `scan_id` | path | string | yes |
+
+Request body:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `files` | object | no |  |
+| `change_record` | object (optional) | no |  |
+| `analyse` | object (optional) | no |  |
+
+### `POST /api/v1/scans/{scan_id}/have`
+
+**Needs:** `scan_upload` (`administrator`, `scanner`).  Which of these file-card keys TIA already holds (they are not sent again).
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `scan_id` | path | string | yes |
+
+Request body:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `keys` | array of string | yes |  |
+
+### `POST /api/v1/scans/{scan_id}/stage`
+
+**Needs:** `scan_upload` (`administrator`, `scanner`).  Progress reported by the Code Scanner, shown in the same bar ("reported by your Code Scanner").
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `scan_id` | path | string | yes |
+
+Request body:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `stage` | string | yes |  |
+| `done` | integer (optional) | no |  |
+| `total` | integer (optional) | no |  |
+| `note` | string (optional) | no |  |
+
 ### `GET /api/v1/trends`
 
 **Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  FR-043: descriptive change-risk figures per application or team and period (never probabilities).
@@ -1083,6 +1248,7 @@ Request body:
 | `branch` | string (optional) | no |  |
 | `kf_scope` | array (optional) | no | the Knowledge Fabric domain and product line(s) this repository serves (GET /api/v1/kf/scope-options) |
 | `kf_nature` | string | no |  |
+| `scanner` | boolean | no | cards come from the customer's Code Scanner; TIA never connects to the repository |
 
 ### `POST /api/v1/repositories/discover`
 
@@ -1129,6 +1295,15 @@ Request body:
 |---|---|---|---|
 | `name` | path | string | yes |
 
+### `GET /api/v1/repositories/{name}/cards`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  What TIA keeps about a repository at a commit (default: its scanned head): the commit card - parents, time, subject line, issue keys, the file list (path -> git blob id) and a summary of the configuration snapshot (how many configuration files and reads; the fingerprints themselves are not shown) - and how many cards are kept. Never code (docs/CARD-FORMAT.md).
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `name` | path | string | yes |
+| `commit` | query | string|null | no |
+
 ### `PUT /api/v1/repositories/{name}/kf-scope`
 
 **Needs:** `config_write` (`release_manager`, `administrator`).  Select the Knowledge Fabric domain(s) and product line(s) the repository serves, as Knowledge Fabric ingestion does: its code is linked only inside them on the next bridge run (an empty list: none, and it is not linked). Audited.
@@ -1152,6 +1327,14 @@ Request body:
 |---|---|---|---|
 | `name` | path | string | yes |
 | `limit` | query | integer | no |
+
+### `POST /api/v1/repositories/{name}/scan`
+
+**Needs:** `repo_write` (`engineer`, `release_manager`, `administrator`).  Scan the repository's tracked head again (the Retry button of a failed scan), as a job; follow it with GET /api/v1/jobs/{id}.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `name` | path | string | yes |
 
 ### `POST /api/v1/repositories/{name}/sync`
 

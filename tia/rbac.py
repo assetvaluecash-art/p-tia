@@ -5,7 +5,7 @@ Roles (PRD PL-002): viewer, engineer, release_manager, auditor, administrator. A
 """
 from __future__ import annotations
 
-ROLES = ("viewer", "engineer", "release_manager", "auditor", "administrator")
+ROLES = ("viewer", "engineer", "release_manager", "auditor", "administrator", "scanner")
 
 PERMISSIONS = {
     "read": {"viewer", "engineer", "release_manager", "auditor", "administrator"},        # reports, graph, evidence, repositories, jobs, config
@@ -18,6 +18,7 @@ PERMISSIONS = {
     "audit_read": {"auditor", "administrator"},
     "access_sync": {"release_manager", "administrator"},                                     # refresh the mirror of the source-code host's permissions
     "admin": {"administrator"},                                                              # identity providers, users, tokens, sessions, access
+    "scan_upload": {"scanner", "administrator"},                                             # the Code Scanner sends cards (a service token)
 }
 
 PUBLIC = "public"                    # no credentials needed (health, the sign-in flow, the static shell, signed webhooks)
@@ -106,6 +107,16 @@ ROUTES = {
     ("DELETE", "/api/v1/admin/github/installations/{iid}"): "admin",
     ("GET", "/api/v1/admin/repo-access"): "admin", ("PUT", "/api/v1/admin/repo-access/{name}"): "admin",
     ("POST", "/api/v1/admin/repo-access/sync"): "access_sync",
+    # no stored code: cards, scans, the Code Scanner, pull requests and test pyramids (CARDS-AND-PR-TESTING-PLAN)
+    ("GET", "/api/v1/repositories/{name}/cards"): "read", ("POST", "/api/v1/repositories/{name}/scan"): "repo_write",
+    ("GET", "/api/v1/scans"): "read", ("GET", "/api/v1/scans/{scan_id}"): "read",
+    ("GET", "/api/v1/admin/stored-code"): "admin", ("POST", "/api/v1/admin/remove-stored-code"): "admin",
+    ("POST", "/api/v1/admin/cards/prune"): "admin",
+    ("GET", "/api/v1/pull-requests"): "read", ("GET", "/api/v1/pull-requests/{repository}/{number}"): "read",
+    ("POST", "/api/v1/scans"): "scan_upload", ("POST", "/api/v1/scans/{scan_id}/have"): "scan_upload",
+    ("PUT", "/api/v1/scans/{scan_id}/cards"): "scan_upload", ("PUT", "/api/v1/scans/{scan_id}/commit"): "scan_upload",
+    ("POST", "/api/v1/scans/{scan_id}/stage"): "scan_upload", ("POST", "/api/v1/scans/{scan_id}/complete"): "scan_upload",
+    ("GET", "/api/v1/impact-analyses/{aid}/test-pyramid"): "read", ("POST", "/api/v1/impact-analyses/{aid}/test-pyramid/results"): "evidence_write",
 }
 
 # Static assets and generated docs are not API routes; they are served without credentials (they contain no tenant data).

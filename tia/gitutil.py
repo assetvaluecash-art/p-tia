@@ -7,6 +7,9 @@ from pathlib import Path
 from typing import Optional
 
 _HEX40 = re.compile(r"[0-9a-f]{40}")
+# Windows: paths longer than 260 characters (deep Java packages in a monorepo) fail with "Filename too long" unless git is told to use
+# long paths; elsewhere the setting does nothing. Every git TIA runs passes it.
+LONGPATHS = ("-c", "core.longpaths=true")
 
 
 class GitError(Exception):
@@ -15,7 +18,7 @@ class GitError(Exception):
 
 def _git(repo_path: str, *args: str, text: bool = True):
     try:
-        r = subprocess.run(["git", "-C", repo_path, *args], capture_output=True, check=False)
+        r = subprocess.run(["git", *LONGPATHS, "-C", repo_path, *args], capture_output=True, check=False)
     except FileNotFoundError as e:  # git not installed
         raise GitError(str(e))
     if r.returncode != 0:
@@ -91,7 +94,7 @@ def read_blobs(repo_path: str, shas: list) -> dict[str, bytes]:
         return {}
     request = "".join(f"{s}\n" for s in shas).encode()
     try:
-        r = subprocess.run(["git", "-C", repo_path, "cat-file", "--batch"], input=request,
+        r = subprocess.run(["git", *LONGPATHS, "-C", repo_path, "cat-file", "--batch"], input=request,
                            capture_output=True, check=False)
     except FileNotFoundError as e:
         raise GitError(str(e))

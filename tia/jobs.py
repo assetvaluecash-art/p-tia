@@ -84,12 +84,12 @@ class JobQueue:
     def get(self, tenant_id: str, job_id: str, with_payload: bool = False) -> Optional[dict]:
         with self.db.tx(tenant_id) as c:
             r = c.execute("select id, kind, status, attempts, max_attempts, error, result, group_key, cancel_requested, "
-                          "created_at, updated_at, run_after, payload from jobs where id = %s", (job_id,)).fetchone()
+                          "created_at, updated_at, run_after, payload, progress from jobs where id = %s", (job_id,)).fetchone()
         if not r:
             return None
         out = {"id": str(r[0]), "kind": r[1], "status": r[2], "attempts": r[3], "max_attempts": r[4], "error": r[5],
                "result": r[6], "group_key": r[7], "cancel_requested": r[8], "created_at": r[9].isoformat(),
-               "updated_at": r[10].isoformat(), "run_after": r[11].isoformat()}
+               "updated_at": r[10].isoformat(), "run_after": r[11].isoformat(), "progress": r[13]}
         if with_payload:
             out["payload"] = r[12]
         return out
@@ -173,6 +173,15 @@ class JobQueue:
             r = conn.execute("update jobs set locked_until = now()+make_interval(secs => %s), updated_at=now() "
                              "where tenant_id=%s and id=%s and status='running' and locked_by=%s returning cancel_requested",
                              (lease_s, job.tenant_id, job.id, job.worker_id)).fetchone()
+        return bool(r) and not r[0]
+
+    def progress(self, job: Job, data: dict) -> bool:
+        """The stage a running job is in, for the progress bar (CARDS-AND-PR-TESTING-PLAN 3.2). Returns False when the job is no longer ours
+        or cancellation was requested (like heartbeat, which it also is: the lease is extended)."""
+        with self.db.pool.connection() as conn, conn.transaction():
+            r = conn.execute("update jobs set progress=%s, locked_until = greatest(locked_until, now()+interval '300 seconds'), updated_at=now() "
+                             "where tenant_id=%s and id=%s and status='running' and locked_by=%s returning cancel_requested",
+                             (Jsonb(data), job.tenant_id, job.id, job.worker_id)).fetchone()
         return bool(r) and not r[0]
 
     def succeed(self, job: Job, result: dict):

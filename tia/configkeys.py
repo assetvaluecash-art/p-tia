@@ -17,7 +17,10 @@ module constant, a Java field) is followed to the functions of the same file tha
 from __future__ import annotations
 
 import configparser
+import hashlib
+import hmac
 import json
+import os
 import posixpath
 import re
 import subprocess
@@ -180,7 +183,7 @@ def _grep(repo_path: str, rev: str, pattern: str, files: Optional[list] = None) 
     """[(path, line, text)] for lines matching an extended regex at a revision. No match is an empty list, not an error."""
     if files is not None and not files:
         return []
-    args = ["git", "-C", repo_path, "grep", "-n", "-I", "-z", "-E", pattern, rev, "--"]
+    args = ["git", *gitutil.LONGPATHS, "-C", repo_path, "grep", "-n", "-I", "-z", "-E", pattern, rev, "--"]
     args += files if files is not None else []
     try:
         r = subprocess.run(args, capture_output=True, check=False)
@@ -260,6 +263,74 @@ def reads_at(repo_path: str, rev: str, functions, files: Optional[list] = None, 
     return out
 
 
+GREP_RX = re.compile(GREP)
+
+
+def reads_in_file(path: str, raw: bytes, functions) -> dict:
+    """reads_at() for one file, from its bytes: what `git grep -n -I -E GREP` and the module-level follow-up find in it. A scan computes
+    it while the file is in the workspace and keeps it with the file's card, so the configuration reads of a commit need no code later.
+    functions: the functions of this file (their spans attribute each read). -> {"direct": [read], "module": [read]}: reads_at() lists
+    every file's direct reads first and the reads followed from module-level names after them, so a commit's reads are all "direct" lists
+    in path order, then all "module" lists (see merge_reads)."""
+    if not is_code_file(path) or b"\0" in raw[:8000]:            # git grep -I: binary files are skipped
+        return {"direct": [], "module": []}
+    text = raw.decode("utf-8", "replace")
+    raw_lines = text.split("\n")
+    if raw_lines and raw_lines[-1] == "":
+        raw_lines.pop()
+    spans = _Spans(functions)
+    hits = []
+    for i, ln in enumerate(raw_lines, 1):
+        if GREP_RX.search(ln):
+            hits.append((i, ln.rstrip("\r")))
+    out, module_level, followed = [], [], []
+    for line, t in hits:
+        for key in keys_in_line(t):
+            fid = spans.at(path, line)
+            if fid:
+                out.append({"key": key, "norm": norm_key(key), "function": fid, "file": path, "line": line, "via": None})
+            else:
+                module_level.append((line, t, key))
+    if module_level:
+        lines = text.splitlines()
+        for line, t, key in module_level:
+            m = ASSIGNED.match(t)
+            name = m.group(1) if m and m.group(1) not in ("String", "int", "var", "let", "const") else None
+            if name is None and "@Value" in t:
+                rest = t.split(")", 1)[-1]
+                fm = FIELD.search(rest) or (FIELD.search(lines[line]) if line < len(lines) else None)
+                name = fm.group(1) if fm else None
+            uses = []
+            if name:
+                word = re.compile(rf"\b{re.escape(name)}\b")
+                uses = sorted({fid for i, ln in enumerate(lines, 1) if i != line and word.search(ln) and (fid := spans.at(path, i))})
+            if not uses:
+                followed.append({"key": key, "norm": norm_key(key), "function": None, "file": path, "line": line, "via": name})
+            for fid in uses:
+                followed.append({"key": key, "norm": norm_key(key), "function": fid, "file": path, "line": line, "via": name})
+    return {"direct": out, "module": followed}
+
+
+def merge_reads(per_file: dict) -> list:
+    """reads_at() of a whole commit from reads_in_file() of each of its files ({path: {"direct", "module"}}), in reads_at()'s order."""
+    paths = sorted(per_file)
+    return [r for p in paths for r in per_file[p]["direct"]] + [r for p in paths for r in per_file[p]["module"]]
+
+
+def file_fingerprints(path: str, raw: bytes, key: bytes) -> Optional[dict]:
+    """One configuration file's snapshot entry (see snapshot())."""
+    try:
+        raw.decode("utf-8")
+        strict = True
+    except UnicodeDecodeError:
+        strict = False
+    try:
+        keys = parse_config(path, raw.decode("utf-8", "replace"))
+    except ValueError:
+        return None
+    return {"keys": {k: fingerprint(v, key) for k, v in keys.items()}, "strict": strict}
+
+
 def config_keys_at(repo_path: str, rev: str, exclude: tuple = ()) -> tuple[dict, bool]:
     """norm key -> [configuration files that set it] at a revision, and whether every configuration file could be read."""
     tree = gitutil.list_tree(repo_path, rev)
@@ -321,6 +392,123 @@ def analyse(repo_path: str, base: str, head: str, changed_files: list, base_func
         added = [after[k] for k in sorted(set(after) - set(before), key=str)]
         dropped = [before[k] for k in sorted(set(before) - set(after), key=str)]
         defined, _complete = config_keys_at(repo_path, head, exclude) if added else ({}, True)
+        for r in added:
+            others = [x for x in base_reads if x["norm"] == r["norm"] and (x["function"] or x["file"]) != (r["function"] or r["file"])]
+            read_changes.append({**r, "change": "newly_read", "new_to_repository": r["norm"] not in repo_wide_before,
+                                 "set_in": sorted(set(defined.get(r["norm"], []))), "other_readers": _unique(others)})
+        still = {(r["function"] or r["file"], r["norm"]) for r in head_reads}
+        for r in dropped:
+            if (r["function"] or r["file"], r["norm"]) not in still:
+                read_changes.append({**r, "change": "no_longer_read", "set_in": [], "other_readers": []})
+        complete = _complete
+    else:
+        complete = True
+    return {"key_changes": key_changes, "read_changes": read_changes, "parsed_files": parsed, "unparsed_files": unparsed,
+            "config_index_complete": complete}
+
+
+# ---- the same analysis without the code (docs/plans/CARDS-AND-PR-TESTING-PLAN.md 1.2-1.3) ------------------------------------------------
+# A scan records a snapshot of each revision while the code is in its workspace: every configuration file's keys with a KEYED FINGERPRINT of
+# each value (never the value: configuration holds secrets) and every configuration read in code. Comparing two snapshots gives what
+# analyse() gives from the two revisions themselves. The fingerprint key (TIA_CARD_KEY, per tenant) is held outside the database, so a
+# weak secret cannot be recovered from its fingerprint by someone who can read the cards.
+SNAPSHOT_VERSION = 1
+
+
+def card_key(tenant: str) -> bytes:
+    secret = os.environ.get("TIA_CARD_KEY", "")
+    return hashlib.sha256(f"tia-card-key|{secret}|{tenant}".encode()).digest()
+
+
+def fingerprint(value: str, key: bytes) -> str:
+    return hmac.new(key, str(value).encode("utf-8", "surrogatepass"), hashlib.sha256).hexdigest()[:32]
+
+
+def snapshot(repo_path: str, rev: str, functions, key: bytes) -> dict:
+    """What analyse() needs about one revision, without its code: {version, files: {path: {keys: {key: fingerprint}, strict: bool} | None},
+    reads: [read]}. A file that cannot be read as configuration is None. Exclusion is applied when the snapshots are compared, so one
+    snapshot serves every set of exclude patterns."""
+    tree = gitutil.list_tree(repo_path, rev)
+    paths = sorted(p for p in tree if is_config_file(p))
+    blobs = gitutil.read_blobs(repo_path, sorted({tree[p] for p in paths}))
+    files: dict = {}
+    for p in paths:
+        raw = blobs[tree[p]]
+        try:
+            raw.decode("utf-8")
+            strict = True
+        except UnicodeDecodeError:
+            strict = False
+        try:
+            keys = parse_config(p, raw.decode("utf-8", "replace"))
+        except ValueError:
+            files[p] = None
+            continue
+        files[p] = {"keys": {k: fingerprint(v, key) for k, v in keys.items()}, "strict": strict}
+    return {"version": SNAPSHOT_VERSION, "files": files, "reads": reads_at(repo_path, rev, functions)}
+
+
+def _snap_keys(snap: dict, path: str) -> Optional[dict]:
+    e = (snap.get("files") or {}).get(path)
+    return None if e is None else e["keys"]
+
+
+def _keys_defined(snap: dict, exclude: tuple) -> tuple[dict, bool]:
+    """config_keys_at() from a snapshot."""
+    files = sorted(p for p in snap.get("files") or {} if not should_exclude(p, exclude))
+    complete = len(files) <= MAX_CONFIG_FILES
+    out: dict = {}
+    for p in files[:MAX_CONFIG_FILES]:
+        e = snap["files"][p]
+        if e is None or not e.get("strict", True):
+            complete = False
+            continue
+        for k in e["keys"]:
+            out.setdefault(norm_key(k), []).append(p)
+    return out, complete
+
+
+def analyse_snapshots(base: dict, head: dict, changed_files: list, exclude: tuple = ()) -> dict:
+    """analyse() from two snapshots: the same result, with no code read."""
+    key_changes, parsed, unparsed = [], [], []
+    for status, path in changed_files:
+        if not is_config_file(path) or should_exclude(path, exclude):
+            continue
+        b = _snap_keys(base, path) if status != "A" else {}
+        h = _snap_keys(head, path) if status != "D" else {}
+        if b is None or h is None:
+            unparsed.append(path)
+            continue
+        parsed.append(path)
+        for k in sorted(set(b) | set(h)):
+            if k not in h:
+                change = "removed"
+            elif k not in b:
+                change = "added"
+            elif b[k] != h[k]:
+                change = "value_changed"
+            else:
+                continue
+            key_changes.append({"key": k, "norm": norm_key(k), "change": change, "file": path})
+
+    keep = lambda reads: [dict(r) for r in reads if not should_exclude(r["file"], exclude)]      # noqa: E731
+    code_changed = [p for s, p in changed_files if is_code_file(p) and not should_exclude(p, exclude)]
+    base_reads = keep(base.get("reads") or []) if (key_changes or code_changed) else []
+    by_norm: dict = {}
+    for r in base_reads:
+        by_norm.setdefault(r["norm"], []).append(r)
+    for c in key_changes:
+        c["readers"] = _unique(by_norm.get(c["norm"], []))
+    read_changes = []
+    if code_changed:
+        wanted = {p for s, p in changed_files if s != "D" and p in code_changed}
+        head_reads = [r for r in keep(head.get("reads") or []) if r["file"] in wanted]
+        before = {(r["function"] or r["file"], r["norm"]): r for r in base_reads if r["file"] in code_changed}
+        after = {(r["function"] or r["file"], r["norm"]): r for r in head_reads}
+        repo_wide_before = {r["norm"] for r in base_reads}
+        added = [after[k] for k in sorted(set(after) - set(before), key=str)]
+        dropped = [before[k] for k in sorted(set(before) - set(after), key=str)]
+        defined, _complete = _keys_defined(head, exclude) if added else ({}, True)
         for r in added:
             others = [x for x in base_reads if x["norm"] == r["norm"] and (x["function"] or x["file"]) != (r["function"] or r["file"])]
             read_changes.append({**r, "change": "newly_read", "new_to_repository": r["norm"] not in repo_wide_before,

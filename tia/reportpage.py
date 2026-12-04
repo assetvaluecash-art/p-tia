@@ -375,7 +375,7 @@ def _business(report: dict) -> str:
 def _components(report: dict) -> str:
     rows = []
     for c in report.get("change", {}).get("changed_components", []):
-        if c["type"] == "function" and c.get("effect"):
+        if c["type"] in ("function", "module_value", "class_field", "class", "file") and c.get("effect") in EFFECT_TEXT                 and c.get("change") != "file_level":
             rows.append(f"<li><b>{_e(EFFECT_TEXT[c['effect']])}</b> {_e(c.get('detail') or c['name'])}</li>")
             continue
         if c["type"] == "function" or c.get("change") == "file_level":

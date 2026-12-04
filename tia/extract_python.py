@@ -6,6 +6,7 @@ Emits normalised entities with source locations. It never creates graph edges.
 from __future__ import annotations
 
 import ast
+import dataclasses
 import hashlib
 import json
 import posixpath
@@ -18,7 +19,7 @@ import yaml
 from . import EXTRACTOR_VERSION
 from .extract_data import (alembic_migration, django_migration, extract_file as extract_data_file, is_data_file,
                            resolve_data)
-from .extract_java import extract_file as extract_java_file, keep_reachable_schemas, module_fqn, resolve_clients
+from .extract_java import extract_file as extract_java_file, keep_reachable_schemas, module_fqn, resolve_advice, resolve_clients
 from .extract_orm import function_refs, model_entity
 from .extract_ui import assemble_pages, extract_ui_file, is_ui_file
 from .testcases import is_testcase_file, parse_testcases
@@ -38,7 +39,14 @@ CLIENT_ROOTS = {"requests", "httpx", "session", "client", "http", "api"}
 TEST_CLIENT_NAMES = {"client", "test_client", "tc"}
 # packages whose classes are frameworks, not generated API clients
 NON_CLIENT_PACKAGES = {"fastapi", "flask", "starlette", "pydantic", "django", "requests", "httpx",
-                       "sqlalchemy", "typing", "dataclasses", "collections", "pathlib", "os"}
+                       "sqlalchemy", "typing", "dataclasses", "collections", "pathlib", "os",
+                       # generic HTTP / networking libraries and ORMs: their objects are not generated API clients (their URL calls are
+                       # read as outbound calls by maybe_callsite)
+                       "urllib3", "aiohttp", "sqlmodel", "pymongo", "redis", "boto3", "botocore", "celery", "jwt", "passlib", "pwdlib"}
+STDLIB = set(getattr(__import__("sys"), "stdlib_module_names", ())) | {"BaseHTTPServer", "SimpleHTTPServer", "httplib", "urllib2", "urlparse",
+                                                                       "cookielib", "Cookie", "StringIO", "cStringIO", "Queue"}
+# receivers whose .get / .delete are an ORM session's, not an HTTP client's, when called with a model class (session.get(Item, id))
+ORM_RECEIVERS = re.compile(r"^(session|db|db_session|dbsession|sess|s|async_session|orm|repo|repository|uow)$", re.I)
 
 
 def module_name(path: str) -> str:
@@ -229,6 +237,19 @@ def literal_values(node, limit: int = 60) -> list:
 AUTH_NAME = re.compile(r"(auth|user|token|admin|role|permission|scope|login|principal|current|security|api_key|apikey|jwt|oauth)", re.I)
 
 
+def _dependency_names(n) -> list:
+    """The functions a FastAPI dependency expression runs: Depends(get_db), Security(check), Annotated[User, Depends(get_current_user)]."""
+    if n is None:
+        return []
+    out = []
+    for sub in ast.walk(n):
+        if isinstance(sub, ast.Call) and _call_name(sub) in ("Depends", "Security") and sub.args:
+            a = sub.args[0]
+            if isinstance(a, (ast.Name, ast.Attribute)):
+                out.append(_unparse(a).split(".")[-1])
+    return sorted(set(out))
+
+
 def _is_auth_dependency(n) -> bool:
     """Security(...) always; Depends(x) when x is named like an authentication or authorisation check (Depends(get_db) is not)."""
     if not isinstance(n, ast.Call) or _call_name(n) not in ("Depends", "Security"):
@@ -325,6 +346,19 @@ class _FileVisitor:
         self.is_test = _is_test_file(path)
         self.is_migration = False        # Alembic / Django migration modules declare schema changes, not data access
         self.local: dict = {}            # the current function's own resolvable names (see _local_consts)
+        self.modname = module_name(path)
+        self.module_names: set = set()   # names assigned at module level (constants, aliases, routers)
+        self.import_abs: dict = {}       # alias -> absolute dotted name, relative imports resolved against this file's package
+        self.relative: set = set()       # aliases bound by a relative import (the repository's own code, never an external client)
+        self.router_deps: dict = {}      # router variable -> dependency functions every route on it runs
+
+    def _absolute(self, node: ast.ImportFrom) -> str:
+        """from .x import y / from .. import y in this file -> the absolute module (relative to the repository root)."""
+        if not node.level:
+            return node.module or ""
+        parts = self.modname.split(".")
+        keep = len(parts) - (node.level - 1 if self.path.endswith("__init__.py") else node.level)
+        return ".".join(parts[:max(keep, 0)] + ([node.module] if node.module else []))
 
     # ---- module-level pre-pass -------------------------------------------------
     def prepass(self):
@@ -332,33 +366,89 @@ class _FileVisitor:
             if isinstance(node, ast.Import):
                 for a in node.names:
                     self.imports[a.asname or a.name.split(".")[0]] = a.name
+                    self.import_abs[a.asname or a.name.split(".")[0]] = a.name
                     self.import_modules.append(a.name)
-            elif isinstance(node, ast.ImportFrom) and node.module:
-                self.import_modules.append(node.module)
+            elif isinstance(node, ast.ImportFrom) and (node.module or node.level):
+                if node.module:
+                    self.import_modules.append(node.module)
+                base = self._absolute(node)
                 for a in node.names:
-                    self.imports[a.asname or a.name] = f"{node.module}.{a.name}"
+                    alias = a.asname or a.name
+                    if node.module:
+                        self.imports[alias] = f"{node.module}.{a.name}"
+                    self.import_abs[alias] = f"{base}.{a.name}" if base else a.name
+                    if node.level:
+                        self.relative.add(alias)
         for node in self.tree.body:
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) and node.value else []
+            for t in targets:
+                if isinstance(t, ast.Name):
+                    self.module_names.add(t.id)
+                    deps = _dependency_names(node.value)
+                    if deps and isinstance(node.value, ast.Subscript):
+                        self.out.dep_aliases[t.id] = deps      # SessionDep = Annotated[Session, Depends(get_db)]
+                    elif deps and _call_name(node.value) == "APIRouter":
+                        self.router_deps[t.id] = deps          # APIRouter(dependencies=[Depends(check)]): every route on it runs them
             if isinstance(node, ast.Assign) and len(node.targets) == 1:
                 t = node.targets[0]
                 if isinstance(t, ast.Name):
                     c = self._const_ref(node.value)
                     if c:
                         self.consts[t.id] = c
-                    if (isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Name)
-                            and node.value.func.id == "APIRouter"):
+                    if isinstance(node.value, ast.Call) and _call_name(node.value) in ("APIRouter", "Blueprint"):
                         for kw in node.value.keywords:
-                            if kw.arg == "prefix" and _const_str(kw.value):
+                            if kw.arg in ("prefix", "url_prefix") and _const_str(kw.value):
                                 self.router_prefix[t.id] = _const_str(kw.value)
-        # client variables: x = GeneratedClient(...) where the class is imported from a package
+        # client variables: x = GeneratedClient(...) where the class is imported from a package. The repository's own modules (a relative
+        # import, or the package this file belongs to), the standard library and generic HTTP libraries are not generated API clients.
+        own_pkg = self.modname.split(".")
         for node in ast.walk(self.tree):
             if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.value, ast.Call):
                 f = node.value.func
-                if isinstance(f, ast.Name) and f.id in self.imports:
+                if isinstance(f, ast.Name) and f.id in self.imports and f.id not in self.relative:
                     full = self.imports[f.id]
                     if "." in full:
                         pkg, cls = full.rsplit(".", 1)
-                        if pkg.split(".")[0] not in NON_CLIENT_PACKAGES:
-                            self.client_vars[_unparse(node.targets[0])] = (pkg.split(".")[0], cls)
+                        top = pkg.split(".")[0]
+                        if top not in NON_CLIENT_PACKAGES and top not in STDLIB and top not in own_pkg:
+                            self.client_vars[_unparse(node.targets[0])] = (top, cls)
+        # routers included into others (FastAPI include_router, Flask register_blueprint): their prefixes apply to the included routes
+        for node in ast.walk(self.tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ("include_router", "register_blueprint"):
+                arg = node.args[0] if node.args else next((k.value for k in node.keywords if k.arg in ("router", "blueprint")), None)
+                rid = self._router_id(arg)
+                if rid is None:
+                    continue
+                key = "prefix" if node.func.attr == "include_router" else "url_prefix"
+                pv = next((k.value for k in node.keywords if k.arg == key), None)
+                prefix = "" if pv is None else _const_str(pv)              # None: a prefix TIA cannot read (settings.API_V1_STR)
+                parent = f"{self.modname}:{node.func.value.id}" if isinstance(node.func.value, ast.Name) else None
+                self.out.router_includes.append({"router": rid, "parent": parent, "prefix": prefix, "file": self.path, "line": node.lineno})
+
+    def _reads(self, node) -> list:
+        """Module-level names (this module's, or imported by name from another) and own attributes (self.x / cls.x) the function reads."""
+        out = set()
+        for sub in ast.walk(node):
+            if isinstance(sub, ast.Name) and isinstance(sub.ctx, ast.Load):
+                if sub.id in self.module_names:
+                    out.add(f"{self.modname}.{sub.id}")
+                elif sub.id in self.import_abs and "." in self.import_abs[sub.id]:
+                    out.add(self.import_abs[sub.id])
+            elif isinstance(sub, ast.Attribute) and isinstance(sub.value, ast.Name) and sub.value.id in ("self", "cls"):
+                out.add(f"self.{sub.attr}")
+        return sorted(out)[:200]
+
+    def _router_id(self, n) -> Optional[str]:
+        """items.router / items_router (imported) / router (this file) -> "<module>:<variable>"."""
+        if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in self.import_abs:
+            return f"{self.import_abs[n.value.id]}:{n.attr}"
+        if isinstance(n, ast.Name):
+            full = self.import_abs.get(n.id)
+            if full and "." in full:
+                mod, var = full.rsplit(".", 1)
+                return f"{mod}:{var}"
+            return f"{self.modname}:{n.id}"
+        return None
 
     def _const_ref(self, v) -> Optional[tuple[str, str]]:
         s = _const_str(v)
@@ -439,10 +529,29 @@ class _FileVisitor:
         if self.is_test and node.name.startswith("test"):
             self.add_test(node, fid, calls)
         else:
+            # FastAPI runs a parameter's dependencies before the function (Depends(get_db), Annotated[User, Depends(get_current_user)],
+            # dependencies=[Depends(check)] on the route, an alias such as CurrentUser): they are calls although nothing calls them by name
+            a_ = node.args
+            deps = []
+            for x in a_.posonlyargs + a_.args + a_.kwonlyargs:
+                deps += _dependency_names(x.annotation)
+                ann = x.annotation
+                if isinstance(ann, (ast.Name, ast.Attribute)):
+                    nm = _unparse(ann).split(".")[-1]
+                    deps += self.out.dep_aliases.get(nm, []) or ([f"dep:{nm}"] if nm not in self.module_names and nm[:1].isupper() else [])
+            for d in list(a_.defaults) + [x for x in a_.kw_defaults if x is not None]:
+                deps += _dependency_names(d)
+            for dec in node.decorator_list:
+                for kw in (dec.keywords if isinstance(dec, ast.Call) else []):
+                    if kw.arg == "dependencies":
+                        deps += _dependency_names(kw.value)
+                if isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute) and isinstance(dec.func.value, ast.Name):
+                    deps += self.router_deps.get(dec.func.value.id, [])
             self.out.functions.append(Function(id=fid, repo=self.repo, file=self.path, qualname=qual,
-                                               line=node.lineno, hash=h, calls=sorted(set(calls)),
+                                               line=node.lineno, hash=h, calls=sorted(set(calls + deps)),
                                                signature=_signature(node), body_hash=_body_hash(node), filters=item_filters(node),
-                                               statuses=raised_statuses(node), end_line=getattr(node, "end_lineno", None)))
+                                               statuses=raised_statuses(node), end_line=getattr(node, "end_lineno", None),
+                                               reads=self._reads(node)))
             self.maybe_endpoint(node, fid, qual)
             if not self.is_migration:
                 self.out.data_refs += function_refs(node, fid, self.path, scope, self.out)
@@ -524,7 +633,8 @@ class _FileVisitor:
                     id=f"{self.service}:{m} {np_}", service=self.service, repo=self.repo, method=m,
                     path=path, norm_path=np_, handler=qual, handler_id=fid, file=self.path,
                     line=node.lineno, response_schema=resp, request_schemas=reqs, params=params, response_shape=shape,
-                    success_status=status, auth=sorted(set(auth))))
+                    success_status=status, auth=sorted(set(auth)),
+                    router=f"{self.modname}:{owner.id}" if isinstance(owner, ast.Name) else None))
 
     def _params(self, node, path: str) -> list:
         """Path, query and header parameters of a handler with their rules. A parameter typed with a request model is the body: it is
@@ -587,6 +697,15 @@ class _FileVisitor:
             return
         if root not in CLIENT_ROOTS and not owner.endswith(("client", "session", "http")):
             return
+        # an ORM session's get/delete takes a model class, an HTTP client's a URL: session.get(Item, id) is a database read
+        first = call.args[0] if call.args else None
+        fname = _unparse(first).split(".")[-1] if isinstance(first, (ast.Name, ast.Attribute)) else ""
+        is_class = fname[:1].isupper() and any(c.islower() for c in fname) and fname not in self.consts      # Item, not BASE_URL
+        if f.attr != "request" and is_class and (ORM_RECEIVERS.match(owner.split(".")[-1]) or self._orm_module()):
+            return
+        url_like = isinstance(first, (ast.Constant, ast.JoinedStr, ast.BinOp)) or (isinstance(first, ast.Name) and first.id in self.consts)
+        if f.attr != "request" and not url_like and ORM_RECEIVERS.match(owner.split(".")[-1]) and self._orm_module():
+            return                                    # session.delete(item), db.get(model_id) in a module that uses an ORM
         args = list(call.args)
         method = f.attr.upper() if f.attr != "request" else None
         if f.attr == "request" and args:
@@ -601,6 +720,10 @@ class _FileVisitor:
             file=self.path, line=call.lineno, function_id=fid, method=method,
             norm_path=normalize_path(path, self.strip) if path is not None else None,
             base_kind=bk, base_value=bv, reason=reason))
+
+    def _orm_module(self) -> bool:
+        return any(m.split(".")[0] in ("sqlalchemy", "sqlmodel", "django", "peewee", "tortoise", "pony", "mongoengine")
+                   for m in self.import_modules)
 
     def _base_of(self, n):
         if self._name_const(n):
@@ -893,6 +1016,52 @@ def jdbc_database_id(url: str) -> Optional[str]:
     return f"{driver}://{host}{':' + port if port else ''}/{name.lower()}" if name else None
 
 
+_RESOURCES = re.compile(r"(^|/)src/main/resources(/config)?/[^/]+$")
+
+
+def service_folder(path: str) -> Optional[str]:
+    """The folder a service-naming file belongs to: <folder>/src/main/resources/application.yml -> <folder>; <folder>/tia-services.yaml ->
+    <folder>; a file at the repository root -> "". None for a file that names no service."""
+    name = path.rsplit("/", 1)[-1]
+    if name in ("tia-services.yaml", "tia-services.yml"):
+        return path.rsplit("/", 1)[0] if "/" in path else ""
+    if is_service_config(path):
+        m = _RESOURCES.search(path)
+        return path[:m.start()] if m else (path.rsplit("/", 1)[0] if "/" in path else "")
+    return None
+
+
+def service_roots(files: dict) -> dict:
+    """A repository that holds several services (a monorepo): {folder: service} for every sub-folder named by its own tia-services.yaml
+    (service:) or Spring spring.application.name. Empty unless at least two different services live in two different folders: a
+    repository with one service keeps one name, as before."""
+    roots: dict = {}
+    for path in sorted(files):
+        folder = service_folder(path)
+        if not folder:
+            continue
+        name = None
+        if path.endswith(("tia-services.yaml", "tia-services.yml")):
+            try:
+                doc = yaml.safe_load(files[path]) or {}
+                name = doc.get("service") if isinstance(doc, dict) else None
+            except yaml.YAMLError:
+                name = None
+        else:
+            name = spring_application_name({path: files[path]})
+        if isinstance(name, str) and name.strip() and folder not in roots:
+            roots[folder] = name.strip()
+        elif isinstance(name, str) and name.strip() and path.endswith(("tia-services.yaml", "tia-services.yml")):
+            roots[folder] = name.strip()                      # an owner's own declaration wins over the framework's name
+    return roots if len(set(roots.values())) >= 2 and len(roots) >= 2 else {}
+
+
+def service_for(path: str, roots: dict, default: str) -> str:
+    """The service of one file: the deepest service folder containing it, else the repository's service."""
+    best = max((r for r in roots if path == r or path.startswith(r + "/")), key=len, default=None) if roots else None
+    return roots[best] if best is not None else default
+
+
 def read_service_map(files: dict) -> dict:
     """Service identity + service map (R4) come from the owner-maintained tia-services.yaml; a Spring service without one
     is named by its spring.application.name. The database a service maps tables in is the declared ``database:`` or, for a
@@ -910,8 +1079,12 @@ def read_service_map(files: dict) -> dict:
     for k_from, k_to in (("service", "service"), ("owner", "owner"), ("criticality", "criticality")):
         if cat.get(k_from) and not smap.get(k_to):
             smap = {**smap, k_to: cat[k_from]}
+    roots = service_roots(files)
+    if roots:
+        smap = {**smap, "service_roots": roots}
     if not smap.get("service"):
-        spring = spring_application_name(files)
+        # in a repository holding several services, a sub-folder's spring.application.name names that folder's service, not the repository
+        spring = spring_application_name({p: t for p, t in files.items() if service_folder(p) == ""} if roots else files)
         if spring:
             smap = {**smap, "service": spring}
     props = spring_properties(files)
@@ -1030,15 +1203,127 @@ def _sql_lineage(part: RepoExtract, path: str, text: str) -> None:
                                                                         and u["reason"].split(" is used here")[0] in sql_text_libs)]
 
 
+# ---- syntax newer than the interpreter TIA runs on -------------------------------------------------------------------------------
+_EXCEPT_NO_PARENS = re.compile(r"^(\s*except\*?\s+)(?!\()([A-Za-z_][\w.]*(?:\s*,\s*[A-Za-z_][\w.]*)+)(\s*:)")    # PEP 758 (3.14)
+_TYPE_ALIAS = re.compile(r"^(\s*)type\s+([A-Za-z_]\w*)\s*(?=[\[=])")                                          # PEP 695 (3.12)
+_GENERIC_DEF = re.compile(r"^(\s*(?:async\s+)?(?:def|class)\s+[A-Za-z_]\w*)\[")                              # PEP 695 (3.12)
+
+
+def _drop_brackets(line: str, start: int) -> str:
+    """Remove the [...] that opens at `start` (type parameters), nested brackets included."""
+    depth = 0
+    for i in range(start, len(line)):
+        depth += {"[": 1, "]": -1}.get(line[i], 0)
+        if depth == 0:
+            return line[:start] + line[i + 1:]
+    return line
+
+
+def _modernise(text: str) -> str:
+    """Rewrite syntax added after Python 3.11 into an equivalent 3.11 form, line by line (line numbers stay the same): except A, B:
+    without brackets (3.14), type X = ... aliases and def f[T] / class C[T] type parameters (3.12). Only for reading the structure."""
+    out = []
+    for line in text.split("\n"):
+        line = _EXCEPT_NO_PARENS.sub(lambda m: f"{m.group(1)}({m.group(2)}){m.group(3)}", line)
+        m = _TYPE_ALIAS.match(line)
+        if m:
+            rest = line[m.end():]
+            if rest.startswith("["):
+                rest = _drop_brackets(rest, 0)
+            line = f"{m.group(1)}{m.group(2)}{rest}"
+        m = _GENERIC_DEF.match(line)
+        if m:
+            line = _drop_brackets(line, m.end() - 1)
+        out.append(line)
+    return "\n".join(out)
+
+
+def parse_python(text: str, path: str) -> ast.Module:
+    """ast.parse, and when the file uses syntax newer than this interpreter, the same file with that syntax rewritten (see _modernise).
+    A file that still does not parse raises the original error."""
+    try:
+        return ast.parse(text, filename=path)
+    except SyntaxError as first:
+        modern = _modernise(text)
+        if modern == text:
+            raise
+        try:
+            return ast.parse(modern, filename=path)
+        except SyntaxError:
+            raise first from None
+
+
+# ---- a file's shape outside its functions (classifies an edit that changes no function) ----------------------------------------
+DATA_CLASS_BASES = {"BaseModel", "SQLModel", "TypedDict", "NamedTuple", "Model", "Schema", "Document", "Struct", "BaseSettings"}
+
+
+def _fh(*parts: str) -> str:
+    return hashlib.sha1("|".join(parts).encode()).hexdigest()[:16]
+
+
+def _no_docstring(body: list) -> list:
+    return body[1:] if body and isinstance(body[0], ast.Expr) and _const_str(body[0].value) is not None else body
+
+
+def python_file_facts(tree: ast.Module) -> dict:
+    """Comments and formatting are not in the syntax tree, and functions are compared on their own: what is left is module-level
+    assignments (by name), other module-level statements, imports, and each class's declaration and fields. Type annotations count only
+    where they declare data (dataclasses, pydantic / SQLModel models, TypedDict, NamedTuple)."""
+    module, other, imports, classes = {}, [], [], {}
+
+    def visit_class(node: ast.ClassDef, scope: list):
+        q = ".".join(scope + [node.name])
+        bases = {_unparse(b).split(".")[-1] for b in node.bases}
+        decs = [_unparse(d) for d in node.decorator_list]
+        data_like = bool(bases & DATA_CLASS_BASES) or any("dataclass" in d or d.split("(")[0].endswith(("attr.s", "define", "frozen")) for d in decs)
+        fields, rest = {}, []
+        for st in _no_docstring(node.body):
+            if isinstance(st, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if isinstance(st, ast.ClassDef):
+                visit_class(st, scope + [node.name])
+            elif isinstance(st, ast.Assign) and all(isinstance(t, ast.Name) for t in st.targets):
+                for t in st.targets:
+                    fields[t.id] = _fh(ast.dump(st.value))
+            elif isinstance(st, ast.AnnAssign) and isinstance(st.target, ast.Name):
+                if st.value is not None or data_like:
+                    fields[st.target.id] = _fh(ast.dump(st.annotation) if data_like else "", ast.dump(st.value) if st.value else "")
+            elif not isinstance(st, ast.Pass):
+                rest.append(ast.dump(st))
+        classes[q] = {"decl": _fh(node.name, *[ast.dump(b) for b in node.bases], *[ast.dump(k) for k in node.keywords],
+                                  *[ast.dump(d) for d in node.decorator_list], *rest), "fields": fields}
+
+    for st in _no_docstring(tree.body):
+        if isinstance(st, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        if isinstance(st, ast.ClassDef):
+            visit_class(st, [])
+        elif isinstance(st, (ast.Import, ast.ImportFrom)):
+            imports.append(ast.dump(st))
+        elif isinstance(st, ast.If) and _unparse(st.test).endswith("TYPE_CHECKING"):
+            imports.append(ast.dump(st))                                  # imports for the type checker only
+        elif isinstance(st, ast.Assign) and all(isinstance(t, ast.Name) for t in st.targets):
+            for t in st.targets:
+                module[t.id] = _fh(ast.dump(st.value))
+        elif isinstance(st, ast.AnnAssign) and isinstance(st.target, ast.Name):
+            if st.value is not None:
+                module[st.target.id] = _fh(ast.dump(st.value))
+        else:
+            other.append(ast.dump(st))
+    return {"module": module, "other": _fh(*other) if other else "", "imports": _fh(*sorted(imports)) if imports else "",
+            "classes": classes}
+
+
 def extract_file(repo: str, service: str, path: str, text: str, strip_prefixes: tuple = ()) -> RepoExtract:
     """Facts from one Python file, as a partial RepoExtract. Depends only on (repo, service, path, text, strip)."""
     out = RepoExtract(repo=repo, service=service, commit="", extractor_version=EXTRACTOR_VERSION)
     try:
-        tree = ast.parse(text, filename=path)
+        tree = parse_python(text, path)
     except SyntaxError as e:
         out.files_failed.append({"file": path, "error": f"SyntaxError line {e.lineno}"})
         return out
     out.files_analysed = 1
+    out.file_facts[path] = python_file_facts(tree)
     tool = migration_tool(tree)
     v = _FileVisitor(repo, service, path, tree, out, strip_prefixes)
     v.is_migration = tool is not None
@@ -1069,6 +1354,72 @@ def migration_tool(tree: ast.Module) -> Optional[str]:
     return None
 
 
+def _same_module(a: str, b: str) -> bool:
+    """Module names as one file and its importer see them: backend.app.api.routes.items and app.api.routes.items are the same module."""
+    return a == b or a.endswith("." + b) or b.endswith("." + a)
+
+
+def _same_router(a: str, b: str) -> bool:
+    (ma, _, va), (mb, _, vb) = a.partition(":"), b.partition(":")
+    return va == vb and _same_module(ma, mb)
+
+
+def resolve_router_prefixes(out: RepoExtract, strip: tuple = ()) -> None:
+    """A FastAPI router included with include_router(router, prefix="/users") (or a Flask blueprint registered with url_prefix) serves its
+    routes under that prefix, through every router it is included into in turn. A prefix TIA cannot read (settings.API_V1_STR) adds
+    nothing, as before; a router included twice serves its routes under both prefixes."""
+    if not out.router_includes:
+        return
+
+    def prefixes(rid: str, seen: frozenset) -> list:
+        incs = [r for r in out.router_includes if _same_router(r["router"], rid)]
+        if not incs:
+            return [""]
+        res = []
+        for r in incs:
+            if r["parent"] is None or r["parent"] in seen:
+                res.append(r["prefix"] or "")
+                continue
+            res += [p + (r["prefix"] or "") for p in prefixes(r["parent"], seen | {rid})]
+        return sorted(set(res))
+
+    eps = []
+    for e in out.endpoints:
+        pres = prefixes(e.router, frozenset()) if e.router else [""]
+        for pre in pres:
+            if not pre:
+                eps.append(e)
+                continue
+            path = pre.rstrip("/") + ("" if e.path.startswith("/") else "/") + e.path
+            np_ = normalize_path(path, strip)
+            eps.append(dataclasses.replace(e, path=path, norm_path=np_, id=f"{e.service}:{e.method} {np_}"))
+    out.endpoints = eps
+
+
+def resolve_dependencies(out: RepoExtract) -> None:
+    """A parameter typed with a dependency alias declared in another file (current_user: CurrentUser) runs that alias's dependencies."""
+    for f in out.functions:
+        if any(c.startswith("dep:") for c in f.calls):
+            f.calls = sorted({c for c in f.calls if not c.startswith("dep:")}
+                             | {n for c in f.calls if c.startswith("dep:") for n in out.dep_aliases.get(c[4:], [])})
+
+
+def flag_duplicate_routes(out: RepoExtract) -> None:
+    """The same method and path declared by two handlers of one service: a caller, a test or a change cannot be told apart between them.
+    Reported as a route TIA cannot resolve (and never compared as if they were one endpoint)."""
+    by_id: dict = {}
+    for e in out.endpoints:
+        if e.source == "code":
+            by_id.setdefault(e.id, []).append(e)
+    for eid, es in sorted(by_id.items()):
+        handlers = sorted({(x.file, x.line, x.handler) for x in es})
+        if len(handlers) > 1:
+            where = ", ".join(f"{f}:{ln}" for f, ln, _ in handlers[:4])
+            out.route_unknowns.append({"file": handlers[0][0], "line": handlers[0][1],
+                                       "reason": f"{es[0].method} {es[0].path} is declared by {len(handlers)} handlers ({where}): calls, tests and "
+                                                 "changes cannot be told apart between them (an include prefix TIA cannot read?)"})
+
+
 def assemble(repo: str, commit: str, tree_paths: list, smap: dict, service: str, per_file: dict,
              small_files: dict, strip: tuple = ()) -> RepoExtract:
     """Merge per-file facts into the repository extract. The same function serves full and incremental extraction,
@@ -1078,7 +1429,7 @@ def assemble(repo: str, commit: str, tree_paths: list, smap: dict, service: str,
     small_files: path -> text for the files read in full anyway (contracts/*.json)
     """
     out = RepoExtract(repo=repo, service=service, commit=commit, extractor_version=EXTRACTOR_VERSION, service_map=smap,
-                      strip_prefixes=list(strip))
+                      strip_prefixes=list(strip), service_roots=dict(smap.get("service_roots") or {}))
     for path in sorted(tree_paths):
         if is_extractable(path):
             part = per_file[path]
@@ -1110,6 +1461,10 @@ def assemble(repo: str, commit: str, tree_paths: list, smap: dict, service: str,
             out.types += part.types
             out.django_facts += part.django_facts
             out.route_unknowns += part.route_unknowns
+            out.file_facts.update(part.file_facts)
+            out.router_includes += part.router_includes
+            out.dep_aliases.update(part.dep_aliases)
+            out.advice += part.advice
             for lang, n in (part.structure_only or {}).items():
                 out.structure_only[lang] = out.structure_only.get(lang, 0) + n
         elif path.startswith("contracts/") and path.endswith(".json"):
@@ -1122,6 +1477,9 @@ def assemble(repo: str, commit: str, tree_paths: list, smap: dict, service: str,
         elif not path.endswith(TEXT_EXT + BINARY_EXT):
             out.non_python_files += 1
     resolve_django(out, strip)                 # Django url modules point at views in other files: routes are known only now
+    resolve_router_prefixes(out, strip)        # FastAPI include_router / Flask register_blueprint prefixes live in other files
+    resolve_dependencies(out)                  # FastAPI dependency aliases (CurrentUser) are declared in other files
+    resolve_advice(out)                        # Spring @ControllerAdvice applies to the handlers of every controller
     # a specification declares what the code may also declare: the code wins (the specification can be out of date)
     code_eps = {e.id for e in out.endpoints if e.source == "code"}
     out.endpoints = [e for e in out.endpoints if e.source == "code" or e.id not in code_eps]
@@ -1144,17 +1502,27 @@ def assemble(repo: str, commit: str, tree_paths: list, smap: dict, service: str,
             else:
                 e.response_schema = e.response_schema if e.response_schema in names else None
     # a Spring service with server.servlet.context-path serves every route under it: that is the path its consumers call
-    out.context_path = context_path(small_files)
-    if out.context_path:
+    # (in a monorepo, each service folder has its own configuration and so its own context path)
+    roots = out.service_roots
+    scopes = [(r, {p: t for p, t in small_files.items() if service_for(p, roots, "") == roots[r]}) for r in sorted(roots)] if roots \
+        else [(None, small_files)]
+    for root, files_ in scopes:
+        cp = context_path(files_)
+        if root is None:
+            out.context_path = cp
+        if not cp:
+            continue
+        inside = (lambda f: True) if root is None else (lambda f, r=root: f == r or f.startswith(r + "/"))
         for e in out.endpoints:
-            if e.file.endswith(".java"):
-                e.path = out.context_path + ("" if e.path.startswith("/") else "/") + e.path
+            if e.file.endswith(".java") and inside(e.file):
+                e.path = cp + ("" if e.path.startswith("/") else "/") + e.path
                 e.norm_path = normalize_path(e.path, strip)
                 e.id = f"{e.service}:{e.method} {e.norm_path}"
         for t in out.tests:                                   # MockMvc paths are relative to the servlet: put them under the same context
-            if t.file.endswith(".java"):
-                t.http_calls = [[v, p if p.startswith(normalize_path(out.context_path, strip)) else normalize_path(out.context_path + p, strip)]
+            if t.file.endswith(".java") and inside(t.file):
+                t.http_calls = [[v, p if p.startswith(normalize_path(cp, strip)) else normalize_path(cp + p, strip)]
                                 for v, p in t.http_calls]
+    flag_duplicate_routes(out)
     out.external_context_paths = external_context_paths(small_files)
     out.ui_pages = assemble_pages(out.ui_facts, repo)
     assign_topics(out, smap)
@@ -1171,7 +1539,8 @@ def extract_repo(repo: str, commit: str, files: dict[str, str], strip_prefixes: 
     """Extract all entities for one repository at one revision (full rescan)."""
     smap = read_service_map(files)
     service = smap.get("service", repo)
-    per_file = {p: extract_source(repo, service, p, files[p], strip_prefixes) for p in files if is_extractable(p)}
+    roots = smap.get("service_roots") or {}
+    per_file = {p: extract_source(repo, service_for(p, roots, service), p, files[p], strip_prefixes) for p in files if is_extractable(p)}
     return assemble(repo, commit, list(files), smap, service, per_file,
                     {p: t for p, t in files.items() if (p.startswith("contracts/") and p.endswith(".json")) or is_service_config(p) or is_shared_config(p)},
                     strip_prefixes)

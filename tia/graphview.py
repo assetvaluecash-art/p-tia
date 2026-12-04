@@ -212,7 +212,7 @@ def landscape_stats(extracts: dict, graph=None) -> list:
     g = graph or build_graph(extracts)
     out = []
     for repo, ex in sorted(extracts.items()):
-        out.append({"repo": repo, "service": ex.service, "commit": ex.commit, "python_files": ex.files_analysed,
+        out.append({"repo": repo, "service": ex.service, "commit": ex.commit, "files_analysed": ex.files_analysed,
                     "files_failed": len(ex.files_failed), "unsupported_files": ex.non_python_files,
                     "functions": len(ex.functions), "endpoints": len(ex.endpoints), "schemas": len(ex.schemas),
                     "callsites": len(ex.callsites), "tests": len(ex.tests),

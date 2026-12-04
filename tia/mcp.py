@@ -53,6 +53,11 @@ TOOLS += [
           "For the entry points one analysed change reaches: what to retest with a coverage gate (covered / gaps / not_evaluated), the UI locator "
           "pack of the pages that call them, and the API test matrix of the touched endpoints. 'Covered' means a test addresses the aspect, "
           "not that it passes.", {"analysis_id": {"type": "string"}}, ("analysis_id",)),
+    _tool("get_test_pyramid", "Test pyramid of one change",
+          "What to test for one analysed change, level by level (unit, API, contract, integration and data, end-to-end and business). Each item "
+          "has a stable id, what to check, why, the tests that already address it and a status: run, write, written_case, confirm_first (a "
+          "person confirms the link first: do not write a test for it alone), covered, covered_passing. Built by rules, not a model.",
+          {"analysis_id": {"type": "string"}}, ("analysis_id",)),
     _tool("get_coverage", "Technical coverage of the test repository",
           "With no change: the technical aspects every entry point and page should be tested for (inputs, rules, error answers) and the "
           "automated tests and written test cases that address each: covered, partial or missing.", _REPOS),

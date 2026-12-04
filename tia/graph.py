@@ -123,26 +123,27 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
     g = Graph()
     fn_by_repo_name: dict[str, dict[str, list]] = {}
     for repo, ex in extracts.items():
-        g.add_node(f"svc:{ex.service}", type="service", repo=repo, service=ex.service)
+        for svc in ex.services():                     # one service per repository, or one per service folder of a monorepo
+            g.add_node(f"svc:{svc}", type="service", repo=repo, service=svc)
         by_name = defaultdict(list)
         for f in ex.functions:
-            g.add_node(f.id, type="function", repo=repo, service=ex.service, file=f.file,
+            g.add_node(f.id, type="function", repo=repo, service=ex.service_of(f.file), file=f.file,
                        line=f.line, name=f.qualname)
             by_name[f.qualname.split(".")[-1]].append(f)
         fn_by_repo_name[repo] = by_name
         for tdecl in ex.types:
-            g.add_node(tdecl.id, type="type", repo=repo, service=ex.service, file=tdecl.file,
+            g.add_node(tdecl.id, type="type", repo=repo, service=tdecl.service, file=tdecl.file,
                        line=tdecl.line, name=tdecl.name, kind=tdecl.kind)
         for s in ex.schemas:
-            g.add_node(s.id, type="schema", repo=repo, service=ex.service, file=s.file, line=s.line, name=s.name)
+            g.add_node(s.id, type="schema", repo=repo, service=s.service, file=s.file, line=s.line, name=s.name)
         for e in ex.endpoints:
-            g.add_node(e.id, type="endpoint", repo=repo, service=ex.service, file=e.file, line=e.line,
+            g.add_node(e.id, type="endpoint", repo=repo, service=e.service, file=e.file, line=e.line,
                        method=e.method, path=e.norm_path, route=e.path)
         for c in ex.callsites:
-            g.add_node(c.id, type="callsite", repo=repo, service=ex.service, file=c.file, line=c.line,
+            g.add_node(c.id, type="callsite", repo=repo, service=c.service, file=c.file, line=c.line,
                        **({"client_pkg": c.client_pkg, "client_attr": c.client_attr} if c.client_pkg else {}))
         for t in ex.tests:
-            g.add_node(t.id, type="test", repo=repo, service=ex.service, file=t.file, line=t.line, name=t.name)
+            g.add_node(t.id, type="test", repo=repo, service=ex.service_of(t.file), file=t.file, line=t.line, name=t.name)
 
     for repo, ex in extracts.items():
         ev = lambda file, line: {"repo": repo, "file": file, "line": line, "commit": ex.commit}
@@ -152,7 +153,7 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
             types_by_name[tdecl.name].append(tdecl)
         schema_ids = {s.name: s.id for s in ex.schemas}
         for e in ex.endpoints:
-            g.add_edge(Edge(f"svc:{ex.service}", "EXPOSES", e.id, SOURCE_CONFIRMED, "extract", None, ev(e.file, e.line)))
+            g.add_edge(Edge(f"svc:{e.service}", "EXPOSES", e.id, SOURCE_CONFIRMED, "extract", None, ev(e.file, e.line)))
             if e.source == "code":                                  # an endpoint declared only in a specification has no handler in the code
                 g.add_edge(Edge(e.handler_id, "HANDLES", e.id, SOURCE_CONFIRMED, "extract", None, ev(e.file, e.line)))
             for nm in ([e.response_schema] if e.response_schema else []) + list(e.request_schemas):
@@ -162,9 +163,23 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
         for c in ex.callsites:
             if c.function_id:
                 g.add_edge(Edge(c.function_id, "ISSUES", c.id, SOURCE_CONFIRMED, "extract", None, ev(c.file, c.line)))
+        fn_ids = {f.id for f in ex.functions}
         for f in ex.functions:
+            # code the framework runs for this function although it never calls it (Spring @ModelAttribute, FastAPI Depends): a call
+            for inv in f.invokes:
+                if inv["function"] in fn_ids and inv["function"] != f.id:
+                    g.add_edge(Edge(f.id, "CALLS", inv["function"], inv.get("status") or SOURCE_CONFIRMED, "framework",
+                                    inv.get("rule"), ev(f.file, f.line)))
             for callee in f.calls:
                 cands = [c for c in by_name.get(callee, []) if c.id != f.id]
+                if len(cands) > 1:
+                    # an unqualified call from a method resolves to its own class first (Java this.x(), Python self.x()), then to a
+                    # module-level function of its own file: the same name elsewhere in the repository is not what it calls
+                    own = f.qualname.rsplit(".", 1)[0] if "." in f.qualname else None
+                    same = [c for c in cands if own and c.file == f.file and c.qualname.rsplit(".", 1)[0] == own]
+                    same = same or [c for c in cands if c.file == f.file and "." not in c.qualname]
+                    if len(same) == 1:
+                        cands = same
                 if len(cands) == 1:
                     g.add_edge(Edge(f.id, "CALLS", cands[0].id, SOURCE_CONFIRMED, "extract", None, ev(f.file, f.line)))
                 elif len(cands) > 1:

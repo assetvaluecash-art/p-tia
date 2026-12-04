@@ -8,7 +8,7 @@ from typing import Optional
 
 from . import EXTRACTOR_VERSION, gitutil, telemetry, tracing
 from .exclude import should_exclude
-from .extract_python import is_shared_config, assemble, extract_source, is_extractable, is_service_config, read_service_map
+from .extract_python import is_shared_config, assemble, extract_source, is_extractable, is_service_config, read_service_map, service_for
 from .models import RepoExtract
 from .store import Store
 
@@ -18,41 +18,52 @@ def _file_key(repo: str, service: str, strip: tuple, blob: str, path: str, exclu
 
 
 def extract_commit(repo: str, path: str, commit: str, store: Optional[Store], strip: tuple = (), force: bool = False,
-                   exclude: tuple = ()):
+                   exclude: tuple = (), prefetch=None, on_file=None):
     """Returns (RepoExtract, stats). Without a store nothing is cached and every file is parsed.
     force=True is the full-rescan path: the cache is ignored and every file fact is re-derived and stored again.
-    exclude: the tenant's path globs; matching files are not analysed (they are counted in the stats)."""
+    exclude: the tenant's path globs; matching files are not analysed (they are counted in the stats).
+    prefetch(blob_ids): called before blobs are read (a scan workspace downloads exactly those, in one request); on_file(done, total, path):
+    progress of the files parsed (CARDS-AND-PR-TESTING-PLAN 2.3, 3.3)."""
     t0 = time.perf_counter()
     with tracing.span("extraction.run", repo=repo, force=force) as sp:
-        ex, stats = _extract_commit(repo, path, commit, store, strip, force, exclude)
+        ex, stats = _extract_commit(repo, path, commit, store, strip, force, exclude, prefetch, on_file)
         sp.set(files=stats["files"], parsed=stats["parsed"], reused=stats["reused"], failed=len(ex.files_failed))
     telemetry.record_extraction(stats, len(ex.files_failed), time.perf_counter() - t0)
     return ex, stats
 
 
 def _extract_commit(repo: str, path: str, commit: str, store: Optional[Store], strip: tuple, force: bool,
-                    exclude: tuple = ()):
+                    exclude: tuple = (), prefetch=None, on_file=None):
     tree = gitutil.list_tree(path, commit)
     wanted = [p for p in tree if p in ("tia-services.yaml", "tia-services.yml", "catalog-info.yaml", "catalog-info.yml") or is_service_config(p) or is_shared_config(p)
+              or p.endswith(("/tia-services.yaml", "/tia-services.yml"))              # a service folder's own declaration (a monorepo)
               or (p.startswith("contracts/") and p.endswith(".json"))]
+    if prefetch:
+        prefetch(sorted({tree[p] for p in wanted}))
     raw = gitutil.read_blobs(path, [tree[p] for p in wanted])
     small = {p: raw[tree[p]].decode("utf-8", "replace") for p in wanted}
     smap = read_service_map(small)
     service = smap.get("service", repo)
+    roots = smap.get("service_roots") or {}
+    svc = {p: service_for(p, roots, service) for p in tree}                       # each file's own service (one, unless a monorepo)
 
     excluded = sorted(p for p in tree if is_extractable(p) and should_exclude(p, exclude))
     py = sorted(p for p in tree if is_extractable(p) and not should_exclude(p, exclude))
-    keys = {p: _file_key(repo, service, strip, tree[p], p, exclude) for p in py}
+    keys = {p: _file_key(repo, svc[p], strip, tree[p], p, exclude) for p in py}
     have = store.get_file_extracts(list(keys.values())) if store and not force else {}
     missing = [p for p in py if keys[p] not in have]
+    if prefetch and missing:
+        prefetch(sorted({tree[p] for p in missing}))
     blobs = gitutil.read_blobs(path, sorted({tree[p] for p in missing}))
     fresh = {}
-    for p in missing:
+    for i, p in enumerate(missing):
+        if on_file:
+            on_file(i, len(missing), p)
         try:
             text = blobs[tree[p]].decode("utf-8")
-            part = extract_source(repo, service, p, text, strip)
+            part = extract_source(repo, svc[p], p, text, strip)
         except UnicodeDecodeError:
-            part = RepoExtract(repo=repo, service=service, commit="", extractor_version=EXTRACTOR_VERSION,
+            part = RepoExtract(repo=repo, service=svc[p], commit="", extractor_version=EXTRACTOR_VERSION,
                                files_failed=[{"file": p, "error": "not valid UTF-8"}])
         fresh[keys[p]] = part
     if store:

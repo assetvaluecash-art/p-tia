@@ -42,6 +42,8 @@ class Endpoint:
     success_status: Optional[int] = None         # the declared success status (201 for a create), when the code states it
     auth: list = field(default_factory=list)     # authentication / authorisation markers on the route (Depends(get_current_user), @PreAuthorize)
     source: str = "code"                         # "code" | "openapi" (declared in a specification file only)
+    router: Optional[str] = None                 # Python: "<module>:<router variable>" the route is declared on; its include prefixes are
+                                                 # applied at assembly (include_router(..., prefix=), register_blueprint(..., url_prefix=))
 
 
 @dataclass
@@ -87,6 +89,10 @@ class Function:
     filters: list = field(default_factory=list)   # [{"line", "expr", "fields"}] item filters the function applies (business rules)
     statuses: list = field(default_factory=list)  # [{"status", "line", "detail"}] HTTP error statuses the function raises or returns
     end_line: Optional[int] = None      # last line of the function (coverage: did a test execute it)
+    invokes: list = field(default_factory=list)   # [{"function": id, "rule", "status"}] code the framework runs for this function although
+                                                  # it never calls it (Spring @ModelAttribute / @InitBinder / @ExceptionHandler, FastAPI Depends)
+    reads: list = field(default_factory=list)     # module-level names and own-class attributes ("self.x" / "this.x") the function reads:
+                                                  # a changed module constant or class field reaches exactly these
 
 
 @dataclass
@@ -218,6 +224,18 @@ class RepoExtract:
     django_facts: list = field(default_factory=list)       # Django / DRF url modules, routers and views per file: assembly input
     route_unknowns: list = field(default_factory=list)     # routes declared but not resolvable [{file, line, reason}]
     structure_only: dict = field(default_factory=dict)     # language -> files read for structure only (tia.lang.generic): no routes or calls
+    file_facts: dict = field(default_factory=dict)         # path -> the file's shape outside its functions, comments and formatting left out:
+                                                           # {"module": {name: hash}, "other": hash, "imports": hash, "classes": {class:
+                                                           # {"decl": hash, "fields": {name: hash}}}}; an edit outside functions is classified
+                                                           # with it (no functional change / a module constant / a class field), not file-level
+    router_includes: list = field(default_factory=list)    # Python: [{"router", "parent", "prefix", "file", "line"}] include_router /
+                                                           # register_blueprint calls (assembly input)
+    dep_aliases: dict = field(default_factory=dict)        # Python: alias -> [dependency function names] (CurrentUser = Annotated[User,
+                                                           # Depends(get_current_user)]): an endpoint parameter typed with the alias runs them
+    advice: list = field(default_factory=list)             # Java: [{"function", "kind", "scoped"}] @ControllerAdvice methods Spring runs around
+                                                           # every handler (assembly input)
+    service_roots: dict = field(default_factory=dict)      # folder -> service, for a repository holding several services (a monorepo):
+                                                           # each file belongs to the service of the deepest folder containing it
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -250,7 +268,21 @@ class RepoExtract:
             sql_access=d.get("sql_access", []), procedures=d.get("procedures", []),
             types=[TypeDecl(**t) for t in d.get("types", [])],
             django_facts=d.get("django_facts", []), route_unknowns=d.get("route_unknowns", []),
-            structure_only=d.get("structure_only", {}))
+            structure_only=d.get("structure_only", {}), file_facts=d.get("file_facts", {}),
+            router_includes=d.get("router_includes", []), dep_aliases=d.get("dep_aliases", {}), advice=d.get("advice", []),
+            service_roots=d.get("service_roots", {}))
+
+    def service_of(self, path: Optional[str]) -> str:
+        """The service a file belongs to: the deepest service folder containing it (a monorepo), else the repository's service."""
+        if path and self.service_roots:
+            best = max((r for r in self.service_roots if r and (path == r or path.startswith(r + "/"))), key=len, default=None)
+            if best is not None:
+                return self.service_roots[best]
+        return self.service
+
+    def services(self) -> list:
+        """Every service of the repository: its own and those of its service folders."""
+        return sorted({self.service, *self.service_roots.values()})
 
 
 def normalize_path(path: str, strip_prefixes: tuple = ()) -> str:

@@ -28,7 +28,7 @@ Paths are written as the framework writes them (`/orders/{id}`, `/orders/:id`); 
 | `go` | go-1 | `.go` | net/http (Go 1.22 method patterns), chi, gin, echo, gorilla/mux; `os.Getenv` bases; json/validate/binding tags; `Test*` + httptest |
 | `csharp` | cs-1 | `.cs` | ASP.NET Core controllers and minimal APIs, `[Authorize]`, HttpClient and named clients, DataAnnotations, Entity Framework, xUnit/NUnit/MSTest |
 | `kotlin` | kt-1 | `.kt`, `.kts` | Spring annotations, `@Value("${key}")` bases, RestTemplate, WebClient, Bean Validation, MockMvc |
-| `typescript` | ts-1 | `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs` | Express, NestJS (`@UseGuards` as auth), fetch, axios, `process.env.X` bases, class-validator DTOs, interfaces, jest/mocha + supertest |
+| `typescript` | ts-2 | `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs` | Express, NestJS (`@UseGuards` as auth), fetch, axios, `process.env.X` bases, class-validator DTOs, interfaces, jest/mocha + supertest; functions declared, assigned (`res.send = function send(){}`, `module.exports = ...`), passed by name (`defineGetter(req, 'protocol', function protocol(){})`) or as object members; `test/`, `tests/` and `__tests__/` folders hold tests, never product routes |
 | `structural` | gen-1 | 39 languages (below) | functions with qualified names, signatures and the names they call; classes and what they extend or implement; imports; tests (test functions by name, attribute or annotation, and test-DSL blocks) |
 
 The **structural** adapter (`tia/lang/generic.py`) reads Rust, Ruby, PHP, Hack, C, C++, Objective-C, Scala, Swift, Dart, Lua, Elixir, Erlang,

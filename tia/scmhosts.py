@@ -127,6 +127,35 @@ def parse_event(cfg: HostConfig, headers, payload: dict) -> Optional[dict]:
         raise ValueError(f"malformed {cfg.provider} event: {e!r}")
 
 
+def parse_state(cfg: HostConfig, headers, payload: dict) -> Optional[dict]:
+    """A merge or pull request that was merged or closed: {pr, state: merged|closed, remote_url, full_name}, or None (4.2)."""
+    try:
+        if cfg.provider == "gitlab":
+            if payload.get("object_kind") != "merge_request":
+                return None
+            a = payload["object_attributes"]
+            state = {"merge": "merged", "close": "closed"}.get(a.get("action"))
+            if not state:
+                return None
+            proj = payload["project"]
+            return {"pr": int(a["iid"]), "state": state, "remote_url": proj.get("git_http_url") or proj.get("http_url") or "",
+                    "full_name": proj["path_with_namespace"]}
+        key = headers.get("x-event-key") or ""
+        if key in ("pullrequest:fulfilled", "pullrequest:rejected"):
+            pr, repo = payload["pullrequest"], payload["repository"]
+            return {"pr": int(pr["id"]), "state": "merged" if key.endswith("fulfilled") else "closed",
+                    "remote_url": f"https://bitbucket.org/{repo['full_name']}.git", "full_name": repo["full_name"]}
+        if key in ("pr:merged", "pr:declined", "pr:deleted"):
+            pr = payload["pullRequest"]
+            to = pr["toRef"]["repository"]
+            clone = next((l["href"] for l in (to.get("links") or {}).get("clone", []) if l.get("name") in ("http", "https")), "")
+            return {"pr": int(pr["id"]), "state": "merged" if key == "pr:merged" else "closed", "remote_url": clone,
+                    "full_name": f"{to['project']['key']}/{to['slug']}"}
+        return None
+    except (KeyError, TypeError, ValueError) as e:
+        raise ValueError(f"malformed {cfg.provider} event: {e!r}")
+
+
 def parse_push(cfg: HostConfig, headers, payload: dict) -> Optional[dict]:
     """A push to a branch -> {full_name, remote_url, branch, commit}, or None (not a push, a tag, a deleted branch). GitLab `Push Hook`,
     Bitbucket Cloud `repo:push`, Bitbucket Data Center `repo:refs_changed` (CONSUMER-VALUE-PLAN C.1). ValueError if malformed."""

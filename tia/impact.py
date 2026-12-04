@@ -6,6 +6,7 @@ external systems during traversal, never writes the graph, never invents consume
 from __future__ import annotations
 
 import hashlib
+import re
 import time
 from collections import deque
 import dataclasses
@@ -31,6 +32,7 @@ from . import telemetry, tracing
 from .scrub import scrub_json
 from .tenantconfig import DEFAULT, TenantConfig, diff as config_diff
 from .store import Store
+from .sources import as_source
 from .testscope import classify_function, test_scope
 from . import configkeys
 from . import regression
@@ -77,6 +79,9 @@ def _extract(repo: str, path: str, rev: str, store: Optional[Store], strip: tupl
         cached = store.get_extract(repo, rev, EXTRACTOR_VERSION, strip, exclude)  # an extract exists only for a commit git already confirmed
         if cached:
             return cached
+    if path is None:                                 # no readable repository: cards only (CARDS-AND-PR-TESTING-PLAN 1.5)
+        from .sources import CardsMissing
+        raise CardsMissing(repo, rev, "facts")
     commit = gitutil.resolve_rev(path, rev)
     if store:
         cached = store.get_extract(repo, commit, EXTRACTOR_VERSION, strip, exclude)
@@ -131,6 +136,165 @@ def _without_files(ex: RepoExtract, files: set) -> RepoExtract:
                                types=keep(ex.types))
 
 
+_TEST_NAME = re.compile(r"(^test_.*\.py$|_test\.(py|go)$|\.(test|spec)\.[jt]sx?$|Tests?\.(java|kt|cs)$|IT\.java$)")
+
+
+def is_test_path(path: str, test_files: set = frozenset()) -> bool:
+    """A test file: one the extractors read tests from, or one named or placed like a test (tests/, test/, __tests__/, src/test/,
+    test_x.py, x_test.go, x.test.js, XTests.java), or a written test-case file."""
+    p = "/" + path
+    return (path in test_files or any(d in p for d in ("/tests/", "/test/", "/__tests__/", "/src/test/"))
+            or bool(_TEST_NAME.search(path.rsplit("/", 1)[-1])) or is_testcase_file(path))
+
+
+_EMPTY_FACTS = {"module": {}, "other": "", "imports": "", "classes": {}}
+
+
+def _outside_functions(path: str, bf: Optional[dict], hf: Optional[dict], base_ex: RepoExtract, repo: str):
+    """An edit to a file that changes code outside its functions, read from the file's shape at both revisions (file_facts): a module-level
+    value (constant, alias, router) reaches the functions that read it; a class field reaches the methods that read it; a class declaration
+    (bases, decorators, data annotations) reaches the class's methods and subclasses; comments, formatting, docstrings and imports reach
+    nothing. -> (components, seeds, unattributed): unattributed is True when module-level code other than an assignment changed (a call,
+    a conditional), whose effect cannot be pinned to a reader."""
+    from .extract_python import _same_module, module_name
+    added, deleted = bf is None, hf is None
+    bf, hf = bf or _EMPTY_FACTS, hf or _EMPTY_FACTS
+    comps, seeds = [], []
+    mod = module_name(path)
+    how = lambda b, h: "added" if b is None else "removed" if h is None else "modified"
+    if added:                                           # a new file: nothing at the base revision can depend on it
+        return [{"type": "file", "name": path, "change": "added", "effect": "compatible_change", "detail": f"{path} added",
+                 "file": path}], [], False
+
+    def seed(fn, text, removed):
+        seeds.append({"node": fn.id, "kind": "breaking" if removed else "nonbreaking", "breaking": removed, "label": text,
+                      "effect": "breaking" if removed else "behaviour_change"})
+    for n in sorted(set(bf["module"]) | set(hf["module"])):
+        b, h = bf["module"].get(n), hf["module"].get(n)
+        if b == h:
+            continue
+        hw = how(b, h)
+        readers = [f for f in base_ex.functions if any(r.rsplit(".", 1)[-1] == n and _same_module(r.rsplit(".", 1)[0], mod)
+                                                       for r in f.reads if "." in r and not r.startswith("self."))]
+        if deleted:                                     # the file's own functions are deleted with it: only readers elsewhere matter
+            readers = [f for f in readers if f.file != path]
+            if not readers:
+                continue
+        comps.append({"type": "module_value", "name": f"{path}::{n}", "change": hw, "effect": "behaviour_change",
+                      "detail": f"module-level {n} {hw} in {path}; read by {len(readers)} analysed function(s)", "file": path})
+        for f in readers:
+            seed(f, f"module-level {n} {hw} in {path}; {f.qualname} reads it", hw == "removed")
+    for c in sorted(set(bf["classes"]) | set(hf["classes"])) if not deleted else ():
+        b, h = bf["classes"].get(c), hf["classes"].get(c)
+        methods = [f for f in base_ex.functions if f.file == path and f.qualname.startswith(c + ".")
+                   and f.qualname.count(".") == c.count(".") + 1]
+        type_node = f"{repo}:{path}::{c.split('.')[-1]}"
+        if b is None or h is None:
+            if b is not None:                                   # a class removed: its subclasses and users of the type
+                comps.append({"type": "class", "name": f"{path}::{c}", "change": "removed", "effect": "breaking",
+                              "detail": f"class {c} removed from {path}", "file": path})
+                seeds.append({"node": type_node, "kind": "breaking", "breaking": True, "label": f"class {c} removed", "effect": "breaking"})
+            continue
+        if b["decl"] != h["decl"]:
+            comps.append({"type": "class", "name": f"{path}::{c}", "change": "declaration_changed", "effect": "behaviour_change",
+                          "detail": f"class {c}: its declaration changed (bases, decorators, data annotations or class-level code)", "file": path})
+            for f in methods:
+                seed(f, f"class {c} declaration changed; {f.qualname} belongs to it", False)
+            seeds.append({"node": type_node, "kind": "nonbreaking", "breaking": False, "label": f"class {c} declaration changed",
+                          "effect": "behaviour_change"})
+        for n in sorted(set(b["fields"]) | set(h["fields"])):
+            bv, hv = b["fields"].get(n), h["fields"].get(n)
+            if bv == hv:
+                continue
+            hw = how(bv, hv)
+            readers = [f for f in methods if f"self.{n}" in f.reads]
+            comps.append({"type": "class_field", "name": f"{path}::{c}.{n}", "change": hw, "effect": "behaviour_change",
+                          "detail": f"{c}.{n} {hw}; read by {len(readers)} of its methods (readers outside the class are not traced)",
+                          "file": path})
+            for f in readers:
+                seed(f, f"{c}.{n} {hw}; {f.qualname} reads it", hw == "removed")
+    if deleted:
+        read_elsewhere = bool(seeds)
+        for c in sorted(bf["classes"]):                 # a subclass elsewhere loses its base class
+            seeds.append({"node": f"{repo}:{path}::{c.split('.')[-1]}", "kind": "breaking", "breaking": True,
+                          "label": f"class {c} removed with {path}", "effect": "breaking"})
+        return comps + [{"type": "file", "name": path, "change": "removed", "effect": "breaking" if read_elsewhere else "compatible_change",
+                         "detail": f"{path} removed", "file": path}], seeds, False
+    unattributed = bf["other"] != hf["other"]
+    if not comps and not unattributed:
+        what = "imports only" if bf["imports"] != hf["imports"] else "comments, docstrings or formatting only"
+        comps.append({"type": "file", "name": path, "change": "no_functional_change", "effect": "no_functional_change",
+                      "detail": f"{path}: {what}; no function, class or module-level value changed", "file": path})
+    return comps, seeds, unattributed
+
+
+def _at_proposed_revision(g, reached: dict, seeds: list, target: str, base_fn: dict, head_fn: dict, base_ex: RepoExtract,
+                          head_ex: RepoExtract, changed_files) -> None:
+    """The traversal runs on the base graph. What the change itself deletes in the changed repository (a caller, a test, a whole file) is
+    not affected by it at the proposed revision: it is dropped, with everything reached only through it. Tests the change adds that test
+    an affected component are added: they exist at the proposed revision and are the first ones to run."""
+    from .graph import _path_matches
+    from .models import Edge
+    deleted = {p for st, p in (changed_files or ()) if str(st).startswith("D")}
+    head_tests = {(t.file, t.name) for t in head_ex.tests}
+
+    def gone(n: str) -> bool:
+        a = g.nodes.get(n) or {}
+        if a.get("repo") != target:
+            return False
+        if a.get("file") in deleted:
+            return True
+        if a.get("type") == "function":
+            return n in base_fn and n not in head_fn
+        if a.get("type") == "test":
+            return (a.get("file"), a.get("name")) not in head_tests
+        return False
+    drop = {n for n, r in reached.items() if any(gone(x) for x in r["path"][1:])}
+    for n in drop:
+        del reached[n]
+    # tests the change adds (or a test file it adds): link them the way the graph links tests, to affected nodes of the changed repository
+    base_tests = {(t.file, t.name) for t in base_ex.tests}
+    new_tests = [t for t in head_ex.tests if (t.file, t.name) not in base_tests]
+    if not new_tests:
+        return
+    affected = {n: r for n, r in reached.items() if g.nodes[n]["repo"] == target and g.nodes[n]["type"] in ("function", "endpoint")}
+    for i, s in enumerate(seeds):
+        n = s["node"]
+        if n not in affected and g.nodes.get(n, {}).get("repo") == target and g.nodes[n]["type"] in ("function", "endpoint"):
+            affected[n] = {"path": [n], "edges": [], "seeds": [i]}
+    from .extract_python import module_name
+    by_short: dict = {}
+    for n, r in affected.items():
+        if g.nodes[n]["type"] == "function":
+            by_short.setdefault(g.nodes[n]["name"].split(".")[-1], []).append(n)
+    for t in new_tests:
+        links = []
+        for method, path in t.http_calls:
+            links += [(n, "test-http-call") for n, r in affected.items() if g.nodes[n]["type"] == "endpoint"
+                      and g.nodes[n].get("method") == method and _path_matches(g.nodes[n].get("path") or "", path)]
+        stem = t.file.rsplit("/", 1)[-1].split(".")[0]
+        stem = re.sub(r"^test_|_test$|(Tests|Test|IT)$", "", stem).lower()
+        for name in t.called:
+            for n in by_short.get(name, []):
+                fmod = module_name(g.nodes[n]["file"])
+                if any(_imports(i, fmod) for i in t.imports) or g.nodes[n]["file"].rsplit("/", 1)[-1].split(".")[0].lower() == stem:
+                    links.append((n, "test-import-call"))
+        for n, how in sorted(set(links)):
+            if t.id not in g.nodes:
+                g.add_node(t.id, type="test", repo=target, service=head_ex.service_of(t.file), file=t.file, line=t.line, name=t.name,
+                           added=True)
+            r = affected[n]
+            e = Edge(t.id, "TESTS", n, SOURCE_CONFIRMED, how, None, {"repo": target, "file": t.file, "line": t.line, "commit": head_ex.commit})
+            if t.id not in reached:
+                reached[t.id] = {"path": r["path"] + [t.id], "edges": r["edges"] + [e], "seeds": list(r["seeds"]), "also": []}
+            elif n not in reached[t.id]["path"]:
+                reached[t.id].setdefault("also", []).append(n)        # the same new test tests several affected components
+
+
+def _imports(imp: str, fmod: str) -> bool:
+    return imp == fmod or fmod.endswith("." + imp) or imp.endswith("." + fmod)
+
+
 def analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool = True) -> dict:
     """Run an analysis inside a trace span and record what it produced (status, findings, unknowns, resolution) as metrics."""
     t0 = time.monotonic()
@@ -154,13 +318,13 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
     # ---- 1. resolve revisions, extract (reusing cached evidence) ------------------------------------
     if req.target not in req.repos:
         return _failed(req, f"target repository '{req.target}' is not registered", rec)
-    tpath = req.repos[req.target]
+    tsrc = as_source(req.repos[req.target])          # a readable repository (checkout or scan workspace), or the cards alone
     try:
-        base_sha = gitutil.resolve_rev(tpath, req.base)
-        head_sha = gitutil.resolve_rev(tpath, req.head)
-        base_ex = _extract(req.target, tpath, base_sha, store, req.strip_prefixes, excl)
-        head_ex = _extract(req.target, tpath, head_sha, store, req.strip_prefixes, excl)
-        changed_files = gitutil.changed_files(tpath, base_sha, head_sha)
+        base_sha = tsrc.resolve(req.base)
+        head_sha = tsrc.resolve(req.head)
+        base_ex = tsrc.extract(req.target, base_sha, store, req.strip_prefixes, excl)
+        head_ex = tsrc.extract(req.target, head_sha, store, req.strip_prefixes, excl)
+        changed_files = tsrc.changed_files(base_sha, head_sha)
     except gitutil.GitError as e:
         return _failed(req, f"cannot read target revisions: {e}", rec)
 
@@ -171,7 +335,7 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
     def one(item):
         name, path = item
         try:
-            return name, _extract(name, path, req.revisions.get(name, "HEAD"), store, req.strip_prefixes, excl), None
+            return name, as_source(path).extract(name, req.revisions.get(name, "HEAD"), store, req.strip_prefixes, excl), None
         except gitutil.GitError as e:
             return name, None, str(e)
     # every repository costs a git process to resolve its revision (tens of milliseconds each, mostly process start-up): do them side by side.
@@ -211,9 +375,7 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
     changed_components, seeds = [], []     # seeds: dict(node, kind, breaking, label)
     only_tests = True
     for status, path in changed_files:
-        is_test = (path in test_files or "/tests/" in "/" + path or path.rsplit("/", 1)[-1].startswith("test_")
-                   or is_testcase_file(path))
-        if not is_test:
+        if not is_test_path(path, test_files):
             only_tests = False
     for c in contract_changes:
         changed_components.append({"type": "api_schema" if "schema" in c["kind"] or "field" in c["kind"] else "api_endpoint",
@@ -286,7 +448,7 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
     # configuration and environment variables: a changed key reaches every function that reads it; a new read is told to the tester
     config_error = None
     try:
-        cfg_change = configkeys.analyse(tpath, base_sha, head_sha, changed_files, base_ex.functions, head_ex.functions, excl)
+        cfg_change = tsrc.config_change(base_sha, head_sha, changed_files, base_ex.functions, head_ex.functions, excl)
     except gitutil.GitError as e:
         cfg_change, config_error = {"key_changes": [], "read_changes": [], "parsed_files": [], "unparsed_files": []}, str(e)[:200]
     covered_files |= set(cfg_change["parsed_files"])
@@ -312,11 +474,19 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
     changed_components += config_components
     file_level = []
     for status, path in changed_files:
-        if path in covered_files:
+        if is_test_path(path, test_files) or path.endswith((".md", ".txt")):
             continue
-        is_test = (path in test_files or "/tests/" in "/" + path or path.rsplit("/", 1)[-1].startswith("test_")
-                   or is_testcase_file(path))
-        if is_test or path.endswith((".md", ".txt")):
+        bf, hf = cmp_base.file_facts.get(path), head_ex.file_facts.get(path)
+        if (bf is not None or hf is not None) and (bf is not None or status.startswith("A")) and (hf is not None or status.startswith("D")):
+            # the file was read at every revision it exists in: classify the edit outside its functions instead of treating it as a whole
+            comps, sds, unattributed = _outside_functions(path, bf, hf, cmp_base, req.target)
+            if path in covered_files:                   # its functions changed too: keep what changed outside them, nothing else
+                comps = [c for c in comps if c["change"] != "no_functional_change"]
+            changed_components += comps
+            seeds += sds
+            if not unattributed or path in covered_files:
+                continue
+        elif path in covered_files:
             continue
         ctype = "config" if path.endswith((".yaml", ".yml", ".toml", ".cfg", ".json", ".ini")) else "file"
         changed_components.append({"type": ctype, "name": path, "change": "file_level", "effect": "unknown"})
@@ -367,6 +537,7 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
     # ---- 4. bounded traversal (confirmed edges first, then inferred) -----------------------------------------
     reached: dict[str, dict] = {}
     truncated, trunc_reason = False, None
+    tests_seen, tests_capped = [0], [False]
 
     def bfs(allow_inferred: bool):
         nonlocal truncated, trunc_reason
@@ -392,8 +563,16 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
                         return
                     visited.add(nxt)
                     p, ed = path + [nxt], edges + [e]
+                    is_test_node = g.nodes[nxt]["type"] == "test"
                     if nxt not in reached:
-                        if len(reached) >= req.max_results:
+                        # tests are leaves (never expanded) and associations, not impact: they have their own, larger limit, so a
+                        # heavily tested function does not truncate the impact itself
+                        if is_test_node:
+                            if tests_seen[0] >= req.max_results * 5:
+                                tests_capped[0] = True
+                                continue
+                            tests_seen[0] += 1
+                        elif len(reached) - tests_seen[0] >= req.max_results:
                             truncated, trunc_reason = True, f"result limit ({req.max_results}) reached"
                             return
                         reached[nxt] = {"path": p, "edges": ed, "seeds": [si]}
@@ -404,6 +583,7 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
     bfs(False)
     if not truncated:
         bfs(True)
+    _at_proposed_revision(g, reached, seeds, req.target, base_fn, head_fn, cmp_base, head_ex, changed_files)
 
     # ---- 5. findings -----------------------------------------------------------------------------------------
     target_service = base_ex.service
@@ -411,15 +591,25 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
     findings = []
     head_entities = {e.id: e for e in head_ex.entities}
 
-    def tests_for(node):
+    def tests_for(node, direct=False):
+        """Tests reached through `node`; direct=True: only the tests associated with `node` itself (an entry point's own tests, a function's
+        own tests), not every test reached through it on the way to other entry points."""
         out = []
+        own = {s: e for s, e in g.impacted_by(node) if e.rel == "TESTS"} if direct else {}
         for tn, tr in tests_reached.items():
-            if node in tr["path"][:-1] and tr["edges"][-1].rel == "TESTS":
-                te = tr["edges"][-1]
-                out.append({"test": tn, "name": g.nodes[tn]["name"], "file": g.nodes[tn]["file"],
-                            "repo": g.nodes[tn]["repo"], "association": te.strategy,
-                            "evidence_status": te.status,
-                            **({"inference_rule": te.rule} if te.rule else {})})
+            if tr["edges"][-1].rel != "TESTS":
+                continue
+            if direct:
+                if not (tn in own or tr["path"][-2] == node or node in tr.get("also", ())):
+                    continue
+            elif not (node in tr["path"][:-1] or node in tr.get("also", ())):
+                continue
+            te = own.get(tn) or tr["edges"][-1]
+            out.append({"test": tn, "name": g.nodes[tn]["name"], "file": g.nodes[tn]["file"],
+                        "repo": g.nodes[tn]["repo"], "association": te.strategy,
+                        "evidence_status": te.status,
+                        **({"inference_rule": te.rule} if te.rule else {}),
+                        **({"added_by_change": True} if g.nodes[tn].get("added") else {})})
         return sorted(out, key=lambda t: t["test"])
 
     def mapped_columns(ent, table):
@@ -819,12 +1009,25 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
     if repo_failures:
         unknowns.append({"area": "inaccessible_repositories", "affects_confidence": True,
                          "reason": "Some repositories could not be read.", "items": repo_failures})
-    parse_failures = [{"repo": r, **ff} for r, e in extracts.items() for ff in e.files_failed]
+    all_failures = [{"repo": r, **ff} for r, e in extracts.items() for ff in e.files_failed]
     # the proposed revision is only diffed (the graph uses base), so its parse failures must be reported too
-    parse_failures += [{"repo": req.target, "revision": "proposed", **ff} for ff in head_ex.files_failed]
+    all_failures += [{"repo": req.target, "revision": "proposed", **ff} for ff in head_ex.files_failed]
+    # A file that does not parse can hide what is in it. It matters for this analysis when it is in the changed repository or in a
+    # repository the change reaches, or when the change reaches something another repository could use (an endpoint, a contract, an
+    # event, a table): then an unreadable file anywhere could hold a consumer. A change that stays inside its repository cannot be
+    # hidden by a file elsewhere: those failures are listed, but do not make the analysis partial.
+    involved = {req.target} | {g.nodes[n]["repo"] for n in reached} | {f["repository"] for f in findings}
+    crosses = bool(contract_changes or event_changes or data_changes or topics_hit) or contract_or_endpoint_involved or any(
+        g.nodes[n]["type"] in ("endpoint", "callsite", "contract_ref", "listener", "table", "column", "entity", "procedure") for n in reached)
+    parse_failures = [x for x in all_failures if crosses or x["repo"] in involved]
+    elsewhere = [x for x in all_failures if x not in parse_failures]
     if parse_failures:
         unknowns.append({"area": "parse_failures", "affects_confidence": True,
                          "reason": f"{len(parse_failures)} file(s) failed to parse.", "items": parse_failures})
+    if elsewhere:
+        unknowns.append({"area": "parse_failures_elsewhere", "affects_confidence": False, "count": len(elsewhere),
+                         "reason": f"{len(elsewhere)} file(s) in repositories this change does not reach failed to parse; the change reaches "
+                                   "nothing another repository could use, so they cannot hide an affected consumer.", "items": elsewhere})
     # context paths that a configuration repository sets for services (Spring Cloud Config shared/<service>.yml) are not applied automatically:
     # an analysis must not depend on which other repositories happened to be scanned. Say so, with the setting that would apply them.
     ext = {}
@@ -846,6 +1049,9 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
                          "items": [{"repo": req.target, "file": f} for f in sorted(unparsed)]})
     if truncated:
         unknowns.append({"area": "truncated_traversal", "affects_confidence": True, "reason": trunc_reason})
+    if tests_capped[0]:
+        unknowns.append({"area": "tests_truncated", "affects_confidence": False,
+                         "reason": f"More than {req.max_results * 5} associated tests were reached; the first {req.max_results * 5} are listed."})
     stale_scans = [{"repo": r, **req.freshness[r]} for r in sorted(extracts)
                    if req.freshness.get(r, {}).get("scan_status") == "failed"]
     if stale_scans:
@@ -877,17 +1083,21 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
     if not findings:
         summary["message"] = ("No downstream impact was identified within the analysed scope (see coverage and unknowns); "
                               "this is not proof that no impact exists.")
+        if file_level and not seeds:
+            summary["message"] = ("The changed code could not be compared symbol by symbol (file-level analysis: " + ", ".join(file_level[:5])
+                                  + ("..." if len(file_level) > 5 else "") + "), so its impact is unknown, not none: review what calls it.")
     if change_type == "test_only":
         summary["message"] = "Test-only change; no production components affected within the analysed scope."
     if change_type == "no_functional_change":
-        summary["message"] = "Documentation-only change to the code (docstrings); no behaviour changed, so nothing needs retesting."
+        summary["message"] = ("No functional change (comments, docstrings, formatting or imports only); no behaviour changed, so nothing "
+                              "needs retesting.")
 
     # issue keys (PAY-4521) the change names: its commit messages, then the pull request's title and branch (docs/KF-BRIDGE.md section 13).
     # Recorded in every report as change.issue_keys, so a Knowledge Fabric question about a story finds its analyses.
     issue_refs = []
     if base_sha != head_sha:
         try:
-            for sha, msg in gitutil.commit_messages(tpath, base_sha, head_sha):
+            for sha, msg in tsrc.commit_messages(base_sha, head_sha):
                 issue_refs += [{"key": k, "commit": sha, "subject": msg.splitlines()[0][:200] if msg else ""} for k in kf_issue_keys(msg)]
         except gitutil.GitError:
             pass
@@ -909,7 +1119,7 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
         "evidence_snapshot_id": snapshot_id,
         "coverage": {
             "repositories_analysed": [{"repo": r, "service": e.service, "commit": e.commit,
-                                       "python_files_analysed": e.files_analysed, "files_failed": len(e.files_failed),
+                                       "files_analysed": e.files_analysed, "files_failed": len(e.files_failed),
                                        "freshness": {**req.freshness.get(r, {"scan_status": "unknown"}),
                                                      "analysed_revision": e.commit}}
                                       for r, e in sorted(extracts.items())],

@@ -99,6 +99,21 @@ def parse_push_event(payload: dict) -> Optional[dict]:
         raise ValueError(f"malformed push event: {e!r}")
 
 
+def parse_pull_request_state(payload: dict) -> Optional[dict]:
+    """A pull request completed (merged) or abandoned: {pr, state, remote_url, repository}, or None (4.2)."""
+    if not str(payload.get("eventType") or "").startswith("git.pullrequest."):
+        return None
+    try:
+        r = payload["resource"]
+        state = {"completed": "merged", "abandoned": "closed"}.get(r.get("status"))
+        if not state:
+            return None
+        repo = r["repository"]
+        return {"pr": int(r["pullRequestId"]), "state": state, "remote_url": repo.get("remoteUrl") or "", "repository": repo.get("name")}
+    except (KeyError, TypeError, ValueError) as e:
+        raise ValueError(f"malformed pull-request event: {e!r}")
+
+
 def parse_pull_request_event(payload: dict) -> Optional[dict]:
     """Facts needed to analyse, or None when the event needs no analysis (not a PR event, abandoned/completed, a draft). ValueError if malformed."""
     if payload.get("eventType") not in PR_EVENTS:

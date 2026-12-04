@@ -79,6 +79,8 @@ class Worker:
         parent = tracing.parse_traceparent((job.payload or {}).get("_traceparent"))       # the request's trace continues in the worker
         t0, outcome = time.perf_counter(), "succeeded"
         with tracing.span("job.run", "consumer", parent=parent, job_kind=job.kind, attempt=job.attempts) as sp:
+            from .scan.run import CURRENT_JOB
+            cj = CURRENT_JOB.set((self.queue, job))             # a scan inside this job reports its progress on the job
             try:
                 result = self.handlers[job.kind](job)
                 self.queue.succeed(job, result if isinstance(result, dict) else {"result": result})
@@ -92,6 +94,7 @@ class Worker:
                 log.error("job attempt failed", extra={"job_id": job.id, "kind": job.kind, "attempt": job.attempts}, exc_info=True)
             finally:
                 done.set()
+                CURRENT_JOB.reset(cj)
             sp.set(outcome=outcome)
         metrics.JOB_RUNS.labels(kind=job.kind, outcome=outcome).inc()
         metrics.JOB_DURATION.labels(kind=job.kind).observe(time.perf_counter() - t0)
@@ -140,7 +143,11 @@ def main():
         q = JobQueue(db)
         akey = audit_key.encode() if audit_key else None
         # the Knowledge Fabric poll chain and the scheduled repository sweep never die
-        Worker(q, handlers, maintenance=[(600, lambda: kf_watchdog(db, q, akey)), (600, lambda: scan_watchdog(db, q, akey))]).run_forever(stop)
+        from .scan.workspace import sweep as sweep_workspaces
+        ws_root = os.environ.get("TIA_SCAN_DIR") or os.path.join(os.environ.get("TIA_WORKSPACE", ".tia-data/repos"), ".scan")
+        sweep_workspaces(ws_root, older_than_s=3600)       # a worker that died mid-scan left its workspace (another may be scanning now)
+        Worker(q, handlers, maintenance=[(600, lambda: kf_watchdog(db, q, akey)), (600, lambda: scan_watchdog(db, q, akey)),
+                                         (900, lambda: sweep_workspaces(ws_root, older_than_s=6 * 3600))]).run_forever(stop)
     except KeyboardInterrupt:
         stop.set()
 

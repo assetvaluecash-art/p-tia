@@ -65,6 +65,16 @@ def redact(report: dict, readable_repos) -> dict:
         if more:
             items = (ts.get("redacted") or {}).get("items", 0) + more
             ts["redacted"] = {"items": items, "note": f"{items} test-scope item(s) involving repositories you cannot access were omitted."}
+    if r.get("test_pyramid"):                                     # pyramid items name repositories, files and tests too
+        from .testpyramid import visible as pyramid_visible
+        r["test_pyramid"] = pyramid_visible(r["test_pyramid"], readable)
+    if r.get("since_last_push"):
+        sl = r["since_last_push"]
+        if r["change"]["repository"] not in readable:
+            sl["files"], sl["functions"] = [], []
+        sl["findings_added"] = [f for f in sl.get("findings_added") or [] if f.get("component") in {x["component"] for x in kept}]
+        sl["findings_resolved"] = []                              # a resolved finding may be in a repository the reader cannot read
+        sl.pop("pyramid", None)
     if r.get("policy_results"):
         r["policy_results"] = redact_policy({"results": r["policy_results"]}, report, readable)["results"]
     visible_services = {f["component"] for f in kept} | {r["change"].get("service")}
@@ -185,8 +195,9 @@ def evidence_view(report: dict, snapshot: dict) -> dict:
 
 
 def differences(original: dict, repeated: dict) -> list:
-    """Top-level report sections that differ, ignoring the generation time."""
-    keys = (set(original) | set(repeated)) - {"generated_at"}
+    """Top-level report sections that differ, ignoring the generation time and what is derived after an analysis (its test pyramid and
+    "since the last push", which depend on the pull request's history, not on the analysed revisions)."""
+    keys = (set(original) | set(repeated)) - {"generated_at", "test_pyramid", "since_last_push"}
     return sorted(k for k in keys if original.get(k) != repeated.get(k))
 
 
@@ -225,6 +236,13 @@ def render_comment(report: dict, max_rows: int = 12, link: str | None = None) ->
     elif not s["findings"]:
         L += [f"**{withheld} finding(s) in other repositories are withheld from this comment** (visibility policy). "
               "Open the TIA report for the full picture.", ""]
+    if report.get("since_last_push"):                       # CARDS-AND-PR-TESTING-PLAN 4.3
+        L += [f"_{report['since_last_push']['headline']}_", ""]
+    if report.get("test_pyramid"):                          # 5.10: one pyramid line, the rest in TIA's Pull requests section
+        from .testpyramid import line
+        pl = line(report["test_pyramid"])
+        if pl:
+            L += [f"**{pl}**" + (f" - [the pyramid in TIA]({link})" if link else ""), ""]
     L += _test_scope_md(report.get("test_scope"), max_rows, report)
     L += _business_md(report.get("business_impact"), max_rows)
     L += mermaid_markdown(report.get("architecture_diagram"))

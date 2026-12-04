@@ -71,7 +71,8 @@ from .scrub import scrub_json
 from .publish import PublishError, audit_publication, comment_scope, publish_to_github
 from .reportpage import not_found_page, render_page
 from .tenantconfig import DEFAULT as DEFAULT_CONFIG, ConfigConflict, ConfigError, diff as config_diff, parse as parse_config
-from .webhooks import (ScmConfig, github_full_name, match_repo, parse_pull_request, parse_push, repo_key, verify_signature, with_stored_token,
+from .scan.run import STAGES as SCAN_STAGES
+from .webhooks import (ScmConfig, github_full_name, match_repo, parse_pull_request, parse_pull_request_state, parse_push, repo_key, verify_signature, with_stored_token,
                        with_tenant_config)
 from . import CONFIG_VERSION, EXTRACTOR_VERSION, freshness, metrics, obs, tracing
 from . import health as probes      # not 'health': create_app defines an endpoint function of that name
@@ -117,6 +118,45 @@ class RepoIn(BaseModel):
     kf_scope: Optional[list[KfScopeIn]] = Field(None, max_length=5, description="the Knowledge Fabric domain and product line(s) this "
                                                                                  "repository serves (GET /api/v1/kf/scope-options)")
     kf_nature: Literal["technology_artifacts", "qe_assets"] = "technology_artifacts"
+    scanner: bool = Field(False, description="cards come from the customer's Code Scanner; TIA never connects to the repository")
+
+
+# ---- test pyramid results and the Code Scanner (CARDS-AND-PR-TESTING-PLAN phases 5 and 7) ----
+class PyramidResult(BaseModel):
+    item_id: str = Field(pattern=r"^tp-[0-9a-f]{16}$")
+    status: str = Field(pattern=r"^(written|passed|failed|skipped)$")
+    test_name: Optional[str] = Field(None, max_length=300)
+    file: Optional[str] = Field(None, max_length=500)
+    run_url: Optional[str] = Field(None, max_length=1000)
+
+class PyramidResults(BaseModel):
+    results: list[PyramidResult] = Field(max_length=2000)
+
+
+class ScanStartIn(BaseModel):
+    repository: str = Field(max_length=200)
+    commit: str = Field(pattern=r"^[0-9a-f]{40}$")
+    trigger: Literal["baseline", "push", "pull_request"] = "push"
+    pull_request: Optional[int] = None
+    extractor_version: str = Field(max_length=200)
+
+class ScanKeysIn(BaseModel):
+    keys: list[str] = Field(max_length=500_000)
+
+class ScanCommitIn(BaseModel):
+    card: dict
+    extracts: list[dict] = Field(max_length=8)
+
+class ScanStageIn(BaseModel):
+    stage: str = Field(pattern=r"^(fetching|reading|understanding|creating_cards|removing_code)$")
+    done: Optional[int] = None
+    total: Optional[int] = None
+    note: Optional[str] = Field(None, max_length=300)
+
+class ScanCompleteIn(BaseModel):
+    files: dict = Field(default_factory=dict)
+    change_record: Optional[dict] = None
+    analyse: Optional[dict] = None
 
 
 class DiscoverIn(BaseModel):
@@ -861,7 +901,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         tok = body.token
         if tok is None and body.url and tokens.uses_app and github_full_name(body.url):
             tok = github_token(body.url)                      # a GitHub repository: clone with an installation token
-        r = wrap(svc.register, body.url, body.path, body.name, tok, body.branch).public()
+        r = wrap(svc.register, body.url, body.path, body.name, tok, body.branch, **({"scanner": True} if body.scanner else {})).public()
         if scope:
             store.kf_set_repo_scope(r["name"], scope, body.kf_nature, verified, actor_of(x_tia_actor))
         refresh_landscape(svc, store)
@@ -1156,6 +1196,27 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
     def repo_revisions(name: str, limit: int = 50):
         require_repo(name)
         return wrap(svc.revisions, name, min(max(limit, 1), 500))
+
+    @app.get("/api/v1/repositories/{name}/cards")
+    def repo_cards(name: str, commit: Optional[str] = None):
+        """What TIA keeps about a repository at a commit (default: its scanned head): the commit card - parents, time, subject line, issue
+        keys, the file list (path -> git blob id) and a summary of the configuration snapshot (how many configuration files and reads; the
+        fingerprints themselves are not shown) - and how many cards are kept. Never code (docs/CARD-FORMAT.md)."""
+        require_repo(name)
+        r = store.get_repo(name)
+        if r is None:
+            raise HTTPException(404, f"repository '{name}' is not registered")
+        sha = commit or r.last_commit
+        if r.kind == "local":
+            return {"repo": name, "kind": "local", "commit": sha, "card": None, "counts": store.card_counts(name),
+                    "note": "a local repository is read in place; it has no commit cards"}
+        card = store.get_commit_card(name, sha) if sha else None
+        if card is None:
+            raise HTTPException(404, f"no commit card for '{name}' at {str(sha)[:12]}")
+        cfg = card.pop("config") or {}
+        card["config_summary"] = {"configuration_files": len(cfg.get("files") or {}), "reads": len(cfg.get("reads") or []),
+                                  "keys": sum(len((e or {}).get("keys") or {}) for e in (cfg.get("files") or {}).values())}
+        return {"repo": name, "kind": r.kind, "commit": sha, "card": card, "counts": store.card_counts(name)}
 
     # ---- who can read which repository (PL-002) ---------------------------------------------------------------
     @app.get("/api/v1/admin/repo-access")
@@ -2444,7 +2505,12 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         from .impact import _extract
         cfg = store.effective_config()
         strip = tuple(cfg.strip_prefixes)
-        ex = {repo: _extract(repo, svc.get(repo).path, sha, store, strip) for repo, sha in sorted(revisions.items())}
+        ex = {}
+        for repo, sha in sorted(revisions.items()):
+            src = svc.source(repo)
+            if src.kind == "cards" and not svc.carded(repo, sha, strip, ((),)):
+                svc.ensure_cards({repo: [sha]}, strip, ((),), trigger="analysis")       # a release names a commit not scanned yet
+            ex[repo] = src.extract(repo, sha, store, strip)
         g, gid, _ = get_or_build(store, ex, strip, cfg.test_naming)
         return g, gid, ex
 
@@ -2838,6 +2904,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
 
         tools = {"get_impact_report": tool_report, "find_impact_report": tool_find, "get_test_scope": tool_scope, "get_policy_outcome": tool_policy,
                  "get_tester_pack": lambda a: via(tester_pack, a["analysis_id"]),
+                 "get_test_pyramid": lambda a: via(test_pyramid, a["analysis_id"]),
                  "get_coverage": lambda a: via(coverage, a.get("repositories")),
                  "get_api_inventory": lambda a: via(automation_api, a.get("repositories")),
                  "get_ui_inventory": lambda a: via(automation_ui, a.get("repositories")),
@@ -2900,9 +2967,9 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             if ok is not None and repo not in ok:
                 continue
             try:
-                ex[repo] = _extract(repo, svc.get(repo).path, sha, store, strip, excl)
+                ex[repo] = svc.source(repo).extract(repo, sha, store, strip, excl)
             except (IngestError, GitError):
-                gone.append(repo)                                  # removed since, or its commit is no longer in the clone
+                gone.append(repo)                                  # removed since, or its cards were cleaned up
         g = get_or_build(store, ex, strip, cfg.test_naming)[0] if ex else None
         return scrub_json(build_pack(rep, ex, g, {r: e.commit for r, e in sorted(ex.items())}, gone))[0]
 
@@ -2914,6 +2981,384 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         if rep.get("status") == "failed":
             raise HTTPException(409, "the analysis failed: there is no impact to build a tester pack from")
         return tester_pack_of(rep, x_tia_readable_repos)
+
+    # ---- test pyramid (CARDS-AND-PR-TESTING-PLAN phase 5): what to test, level by level, for testers and agents ----------------------
+    def agent_results(aid: str) -> list:
+        """Results agents reported for this analysis's pyramid items, oldest first."""
+        rows = evstore().list("test_run", limit=5000)
+        out = []
+        for r in sorted(rows, key=lambda r: r.get("created_at") or ""):
+            d = r.get("data") or {}
+            if d.get("analysis_id") == aid and d.get("pyramid_results"):
+                out += d["pyramid_results"]
+        return out
+
+    def pyramid_of(aid: str, header: Optional[str]) -> dict:
+        from . import testpyramid
+        rep = get(aid, header)
+        if rep.get("status") == "failed":
+            raise HTTPException(409, "the analysis failed: there is no impact to build a test pyramid from")
+        full = store.get_analysis(aid) or {}
+        pyr = full.get("test_pyramid")
+        if not pyr:                                       # an analysis from before pyramids: built now from the report and its tester pack
+            try:
+                pack = tester_pack_of(rep, header)
+            except HTTPException:
+                pack = None
+            pyr = testpyramid.build(full or rep, pack)
+        pyr = testpyramid.apply_results(pyr, agent_results(aid))
+        return scrub_json(testpyramid.visible(pyr, audience(header)))[0]
+
+    @app.get("/api/v1/impact-analyses/{aid}/test-pyramid")
+    def test_pyramid(aid: str, format: str = "json", x_tia_readable_repos: Optional[str] = Header(None)):
+        """Five levels (unit, API, contract, integration and data, end-to-end and business); each item says what to check, why, which tests
+        already address it and its status (run, write, written_case, confirm_first, covered, covered_passing). format: json | csv | gherkin.
+        Built by rules from the analysis: deterministic, and the same reader rules as the tester pack."""
+        from . import testpyramid
+        pyr = pyramid_of(aid, x_tia_readable_repos)
+        if format == "csv":
+            return Response(testpyramid.to_csv(pyr), media_type="text/csv",
+                            headers={"Content-Disposition": f'attachment; filename="test-pyramid-{aid}.csv"'})
+        if format == "gherkin":
+            return Response(testpyramid.to_gherkin(pyr), media_type="text/plain; charset=utf-8",
+                            headers={"Content-Disposition": f'attachment; filename="test-pyramid-{aid}.feature"'})
+        if format != "json":
+            raise HTTPException(422, "format must be json, csv or gherkin")
+        return pyr
+
+    @app.post("/api/v1/impact-analyses/{aid}/test-pyramid/results")
+    def test_pyramid_results(aid: str, body: PyramidResults, x_tia_readable_repos: Optional[str] = Header(None)):
+        """An agent (or a tester) reports what it did with pyramid items: a test written, passed, failed or skipped. Stored as test_run
+        evidence linked to the item ids; a written test makes the item `covered`, a passing run `covered_passing` (5.9)."""
+        pyr = pyramid_of(aid, x_tia_readable_repos)
+        known = {i["id"] for v in pyr["levels"].values() for i in v}
+        unknown = sorted({r.item_id for r in body.results} - known)
+        if unknown:
+            raise HTTPException(422, f"unknown pyramid item(s) for this analysis: {', '.join(unknown[:5])}")
+        rep = store.get_analysis(aid)
+        target = rep["change"]["repository"]
+        res = [r.model_dump(exclude_none=True) for r in body.results]
+        tests = [{"name": r["test_name"], "classname": r.get("file") or "", "result": r["status"]} for r in res
+                 if r.get("test_name") and r["status"] in ("passed", "failed", "skipped")]
+        counts = {k: sum(1 for t in tests if t["result"] == k) for k in ("passed", "failed", "error", "skipped")}
+        r = ev_put("test_run", f"agent:{aid}", {"analysis_id": aid, "pyramid_results": res, "tests": tests, "counts": counts},
+                   repo=target, revision=rep["change"]["proposed_revision"], observed_to=datetime.now(timezone.utc))
+        store.audit("test_pyramid_results", analysis=aid, items=len(res))
+        after = pyramid_of(aid, x_tia_readable_repos)
+        return {**r, "results": len(res), "summary": after["summary"]}
+
+    # ---- pull requests (CARDS-AND-PR-TESTING-PLAN phase 6) --------------------------------------------------------------------------
+    def pr_row(pr: dict, header: Optional[str], detail: bool = False) -> dict:
+        from . import testpyramid
+        rep = store.get_analysis(pr["latest_analysis"]) if pr.get("latest_analysis") else None
+        rep = redact(rep, audience(header)) if rep else None          # the reader's view: other repositories' findings and items withheld
+        scans = store.list_scan_records(repo=pr["repo"], limit=20)
+        scan = next((x for x in scans if x["pull_request"] == pr["number"]), None) or next(
+            (x for x in scans if x["commit"] == pr.get("head_commit")), None)
+        row = {**pr, "scan": {k: scan[k] for k in ("id", "outcome", "stages", "files", "cards", "code_deleted_at", "deletion_verified",
+                                                    "started_at", "finished_at", "failed_stage")} if scan else None}
+        if rep:
+            pyr = rep.get("test_pyramid")
+            results = agent_results(rep["analysis_id"])
+            if pyr:
+                pyr = testpyramid.visible(testpyramid.apply_results(pyr, results), audience(header))
+            sm = rep.get("summary") or {}
+            row["analysis"] = {"analysis_id": rep["analysis_id"], "status": rep["status"], "change_type": (rep.get("change") or {}).get("change_type"),
+                               "effect": _effect(rep), "findings": sm.get("findings"), "need_attention": sm.get("material_findings"),
+                               "by_severity": sm.get("by_severity"), "base_revision": rep["change"].get("base_revision"),
+                               "proposed_revision": rep["change"].get("proposed_revision")}
+            row["pyramid"] = pyr["summary"] if pyr else None
+            row["pyramid_line"] = testpyramid.line(pyr) if pyr else None
+            row["agents"] = {"items_reported": len({r.get("item_id") for r in results}), "results": len(results)}
+            row["since_last_push"] = rep.get("since_last_push")
+            if detail:
+                row["test_pyramid"] = pyr
+        return row
+
+    def _effect(rep: dict) -> str:
+        effects = {c.get("effect") or ("breaking" if c.get("breaking") else None) for c in (rep.get("change") or {}).get("changed_components") or []}
+        effects |= {e.get("change_effect") for e in (rep.get("test_scope") or {}).get("entry_points") or []}
+        for e in ("breaking", "behaviour_change", "unknown", "compatible_change"):
+            if e in effects:
+                return e
+        return "no_functional_change" if rep.get("status") != "failed" else "failed"
+
+    @app.get("/api/v1/pull-requests")
+    def pull_requests(repository: Optional[str] = None, state: Optional[str] = None, effect: Optional[str] = None,
+                      has_tests_to_write: Optional[bool] = None, limit: int = 100, offset: int = 0,
+                      x_tia_readable_repos: Optional[str] = Header(None)):
+        """Every pull request TIA has seen, newest event first: its state, the latest analysis (effect, findings that need attention), its
+        scan, the test pyramid's counts (to run, to write) and how far agents got. Filters: repository, state, effect, has_tests_to_write."""
+        if state and state not in ("open", "merged", "closed"):
+            raise HTTPException(422, "state must be open, merged or closed")
+        ok = audience(x_tia_readable_repos)
+        rows = [r for r in store.list_pull_requests(state=state, repo=repository, limit=2000) if ok is None or r["repo"] in ok]
+        out = [pr_row(r, x_tia_readable_repos) for r in rows]
+        if effect:
+            out = [r for r in out if (r.get("analysis") or {}).get("effect") == effect]
+        if has_tests_to_write is not None:
+            out = [r for r in out if bool((r.get("pyramid") or {}).get("to_write")) == has_tests_to_write]
+        limit, offset = min(max(limit, 1), 500), max(offset, 0)
+        return {"total": len(out), "offset": offset, "pull_requests": out[offset:offset + limit]}
+
+    @app.get("/api/v1/pull-requests/{repository}/{number}")
+    def pull_request_detail(repository: str, number: int, x_tia_readable_repos: Optional[str] = Header(None)):
+        """One pull request: base -> head, its scan, "since the last push" and the full test pyramid."""
+        require_repo(repository)
+        ok = audience(x_tia_readable_repos)
+        if ok is not None and repository not in ok:
+            raise HTTPException(404, "unknown pull request")
+        pr = store.get_pull_request(repository, number)
+        if pr is None:
+            raise HTTPException(404, "unknown pull request")
+        return scrub_json(pr_row(pr, x_tia_readable_repos, detail=True))[0]
+
+    # ---- scans (phase 3): what was read, what became cards, when the code was deleted ---------------------------------------------
+    @app.get("/api/v1/scans")
+    def scans(repository: Optional[str] = None, pull_request: Optional[int] = None, outcome: Optional[str] = None, limit: int = 50,
+              format: str = "json", x_tia_readable_repos: Optional[str] = Header(None)):
+        """Scan records, newest first (the evidence a security team asks for: what was read and when the code was deleted). Metadata only.
+        format=csv for the export."""
+        ok = audience(x_tia_readable_repos)
+        rows = [r for r in store.list_scan_records(repo=repository, limit=min(max(limit, 1), 1000) * (1 if ok is None else 4), outcome=outcome)
+                if (ok is None or r["repo"] in ok) and (pull_request is None or r["pull_request"] == pull_request)][:min(max(limit, 1), 1000)]
+        if format == "csv":
+            import csv as _csv
+            buf = io.StringIO()
+            w = _csv.writer(buf)
+            w.writerow(["id", "repo", "commit", "trigger", "mode", "pull_request", "started_at", "finished_at", "outcome", "failed_stage",
+                        "files_listed", "files_read", "files_reused", "files_downloaded", "not_understood", "commit_cards", "nodes", "edges",
+                        "code_deleted_at", "deletion_verified"])
+            for r in rows:
+                f, c = r["files"] or {}, r["cards"] or {}
+                w.writerow([r["id"], r["repo"], r["commit"], r["trigger"], r["mode"], r["pull_request"], r["started_at"], r["finished_at"],
+                            r["outcome"], r["failed_stage"], f.get("listed"), f.get("read"), f.get("reused"), f.get("downloaded"),
+                            len(f.get("not_understood") or []), c.get("commits"), c.get("nodes"), c.get("edges"), r["code_deleted_at"],
+                            r["deletion_verified"]])
+            return Response(buf.getvalue(), media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="tia-scans.csv"'})
+        return {"scans": rows, "stored_code": svc.stored_code() if ok is None else None,
+                "workspace_leftovers": _leftovers() if ok is None else None}
+
+    def _leftovers() -> list:
+        from .scan.workspace import leftovers
+        return leftovers(svc.scan_dir)
+
+    @app.get("/api/v1/scans/{scan_id}")
+    def scan_detail(scan_id: str, x_tia_readable_repos: Optional[str] = Header(None)):
+        r = store.get_scan_record(scan_id)
+        ok = audience(x_tia_readable_repos)
+        if r is None or (ok is not None and r["repo"] not in ok):
+            raise HTTPException(404, "unknown scan")
+        return r
+
+    @app.post("/api/v1/repositories/{name}/scan")
+    def repo_scan(name: str, response: Response):
+        """Scan the repository's tracked head again (the Retry button of a failed scan), as a job; follow it with GET /api/v1/jobs/{id}."""
+        require_repo(name)
+        r = store.get_repo(name)
+        if r is None:
+            raise HTTPException(404, f"repository '{name}' is not registered")
+        if r.kind != "remote":
+            raise HTTPException(400, "only a remote repository is scanned by TIA (upload again, or use the Code Scanner)")
+        job = sync_enqueue(jobs, tid(), name, "retry", delay_s=0)
+        store.audit("scan_requested", repo=name, job=job.get("job_id"))
+        response.status_code = 202
+        return job
+
+    # ---- the Code Scanner (phase 7): the customer reads its code and sends cards; TIA never connects to the repository -------------------
+    def scanner_scan(scan_id: str) -> dict:
+        r = store.get_scan_record(scan_id)
+        if r is None or r["mode"] != "scanner" or not visible(r["repo"]):
+            raise HTTPException(404, "unknown scan")
+        if r["outcome"] != "running":
+            raise HTTPException(409, "the scan is finished")
+        return r
+
+    @app.post("/api/v1/scans")
+    def scanner_start(body: ScanStartIn):
+        """A Code Scanner starts a scan of a commit it read in the customer's own pipeline. TIA answers with what the scanner must use (gateway
+        prefixes, exclude patterns, extractor version); the scanner then asks which file cards TIA already has and sends only the others."""
+        from . import EXTRACTOR_VERSION
+        require_repo(body.repository)
+        repo = store.get_repo(body.repository)
+        if repo is None:
+            raise HTTPException(404, f"repository '{body.repository}' is not registered")
+        if repo.kind != "scanner":
+            raise HTTPException(400, f"'{body.repository}' is not a Code Scanner repository (register it with scanner: true)")
+        if body.extractor_version != EXTRACTOR_VERSION:
+            raise HTTPException(409, f"the Code Scanner's extractor ({body.extractor_version}) is not the server's ({EXTRACTOR_VERSION}): update it")
+        cfg = store.effective_config()
+        sid = store.start_scan_record(body.repository, body.trigger, "scanner", body.commit, body.pull_request)
+        stages = [{"name": n, "label": l, "state": "done" if n == "received" else "pending"} for n, l in SCAN_STAGES
+                  if body.trigger == "pull_request" or n != "analysing"]
+        store.update_scan_record(sid, stages=stages)
+        store.audit("scanner_scan_started", repo=body.repository, scan=sid, commit=body.commit, trigger=body.trigger)
+        return {"scan_id": sid, "extractor_version": EXTRACTOR_VERSION, "strip_prefixes": list(cfg.strip_prefixes),
+                "exclude_sets": [[]] + ([list(cfg.exclude_patterns)] if cfg.exclude_patterns else []),
+                "limits": {"cards_per_request": 500, "bytes_per_request": 5 * 1024 * 1024}}
+
+    @app.post("/api/v1/scans/{scan_id}/have")
+    def scanner_have(scan_id: str, body: ScanKeysIn):
+        """Which of these file-card keys TIA already holds (they are not sent again)."""
+        r = scanner_scan(scan_id)
+        keys = [k for k in body.keys if isinstance(k, str) and k.startswith(r["repo"] + "|")]
+        return {"have": sorted(store.get_file_cards(keys))}
+
+    @app.put("/api/v1/scans/{scan_id}/cards")
+    async def scanner_cards(scan_id: str, request: Request):
+        """A batch of file cards: at most 500 cards or 5 MB. Each is checked against the card schema; one bad card refuses the batch."""
+        from .scan import cardcheck
+        r = await run_in_threadpool(scanner_scan, scan_id)
+        try:
+            raw = await authapi.read_capped(request, 5 * 1024 * 1024)
+        except authapi.AuthError:
+            raise HTTPException(413, "a card batch is at most 5 MB")
+        try:
+            cards = json.loads(raw).get("cards")
+        except (ValueError, AttributeError):
+            raise HTTPException(400, "body must be JSON: {\"cards\": {key: card}}")
+        if not isinstance(cards, dict) or len(cards) > 500:
+            raise HTTPException(400, "cards must be an object of at most 500 cards")
+        facts, other = {}, {}
+        try:
+            for k, d in cards.items():
+                kind, v = cardcheck.file_card(k, d, r["repo"])
+                (facts if kind == "facts" else other)[k] = v
+        except cardcheck.CardRejected as e:
+            store.audit("scanner_card_rejected", repo=r["repo"], scan=scan_id, reason=str(e)[:200])
+            raise HTTPException(422, f"card refused: {e}")
+
+        def save():
+            store.put_file_extracts(facts)
+            store.put_file_cards(other)
+        await run_in_threadpool(save)
+        return {"stored": len(facts) + len(other)}
+
+    @app.put("/api/v1/scans/{scan_id}/commit")
+    def scanner_commit(scan_id: str, body: ScanCommitIn):
+        """A commit card (file list, parents, subject line, issue keys, configuration fingerprints) and the repository extracts assembled from
+        the file cards, one per exclude set the start answer named."""
+        from .scan import cardcheck
+        r = scanner_scan(scan_id)
+        try:
+            card = cardcheck.commit_card(body.card, r["commit"])
+            exs = [cardcheck.extract(x, r["repo"], card["commit"], f"extract {i}") for i, x in enumerate(body.extracts)]
+        except cardcheck.CardRejected as e:
+            store.audit("scanner_card_rejected", repo=r["repo"], scan=scan_id, reason=str(e)[:200])
+            raise HTTPException(422, f"card refused: {e}")
+        if not exs:
+            raise HTTPException(422, "send the repository extract with the commit card")
+        store.put_commit_card({**card, "repo": r["repo"], "source": "scanner"})
+        for ex in exs:
+            store.put_extract(ex)
+        return {"commit": card["commit"], "extracts": len(exs)}
+
+    @app.post("/api/v1/scans/{scan_id}/stage")
+    def scanner_stage(scan_id: str, body: ScanStageIn):
+        """Progress reported by the Code Scanner, shown in the same bar ("reported by your Code Scanner")."""
+        r = scanner_scan(scan_id)
+        stages = r["stages"] or []
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        seen = False
+        for st in stages:
+            if st["name"] == body.stage:
+                seen = True
+                if st["state"] != "running":
+                    st.update(state="running", started_at=now)
+                st.update({k: v for k, v in (("done", body.done), ("total", body.total), ("note", body.note)) if v is not None})
+                st["reported_by"] = "your Code Scanner"
+            elif not seen and st["state"] in ("pending", "running"):
+                st["state"] = "done" if st["state"] == "running" else "skipped"
+                st.setdefault("finished_at", now)
+        store.update_scan_record(scan_id, stages=stages)
+        return {"stage": body.stage}
+
+    @app.post("/api/v1/scans/{scan_id}/complete")
+    def scanner_complete(scan_id: str, body: ScanCompleteIn, response: Response):
+        """The scan is done: its counts and files not understood, the change record (commits between base and head: sha, subject line, issue
+        keys) and, for a pull request, what to analyse. TIA moves the repository's head (baseline, push), rebuilds the graph and queues the
+        analysis; follow it with GET /api/v1/jobs/{id}."""
+        r = scanner_scan(scan_id)
+        if not store.has_commit_card(r["repo"], r["commit"]):
+            raise HTTPException(409, "send the commit card first (PUT /api/v1/scans/{id}/commit)")
+        files = {k: body.files.get(k) for k in ("listed", "read", "reused", "downloaded") if isinstance(body.files.get(k), int)}
+        nu = [{"path": str(x.get("path"))[:500], "reason": str(x.get("reason"))[:200]} for x in (body.files.get("not_understood") or [])[:500]
+              if isinstance(x, dict)]
+        cr = body.change_record
+        if cr:
+            rows = [{"commit": str(x.get("commit")), "subject": str(x.get("subject") or "")[:200],
+                     "issue_keys": [str(k)[:50] for k in (x.get("issue_keys") or [])][:50]} for x in (cr.get("commits") or [])[:500]
+                    if isinstance(x, dict) and re.fullmatch(r"[0-9a-f]{40}", str(x.get("commit")))]
+            if re.fullmatch(r"[0-9a-f]{40}", str(cr.get("base"))) and re.fullmatch(r"[0-9a-f]{40}", str(cr.get("head"))):
+                store.put_change_record(r["repo"], cr["base"], cr["head"], rows)
+        stages = r["stages"] or []
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        analyse = body.analyse if r["trigger"] == "pull_request" and body.analyse else None
+        for st in stages:
+            if st["state"] in ("pending", "running") and st["name"] not in ("analysing", "complete"):
+                st["state"] = "done" if st["state"] == "running" else "skipped"
+                st.setdefault("finished_at", now)
+            if st["name"] == ("analysing" if analyse else "complete"):
+                st.update(state="running" if analyse else "done", started_at=now)
+        store.update_scan_record(scan_id, outcome="complete_with_gaps" if nu else "complete", files={**files, "not_understood": nu},
+                                 stages=stages, finished_at="now")
+        store.audit("scan_completed", repo=r["repo"], scan=scan_id, commit=r["commit"], mode="scanner", outcome="complete_with_gaps" if nu else "complete")
+        out = {"scan_id": scan_id, "outcome": "complete_with_gaps" if nu else "complete"}
+        if r["trigger"] in ("baseline", "push"):
+            repo = store.get_repo(r["repo"])
+            repo.last_commit, repo.last_synced, repo.last_error = r["commit"], time.time(), None
+            store.put_repo(repo)
+            refresh_landscape(svc, store)
+            gate.invalidate()
+        if analyse:
+            head, base = str(analyse.get("head") or r["commit"]), str(analyse.get("base") or "")
+            if not (re.fullmatch(r"[0-9a-f]{40}", head) and re.fullmatch(r"[0-9a-f]{40}", base)):
+                raise HTTPException(422, "analyse needs the base (the merge-base) and head commit ids")
+            for c_ in (base, head):
+                if not store.has_commit_card(r["repo"], c_):
+                    raise HTTPException(409, f"no commit card for {c_[:12]}: send it before asking for the analysis")
+            params = {"target": r["repo"], "head": head, "base": base}
+            concrete = wrap(resolve, svc, params, False, store.effective_config())
+            if r["pull_request"] is not None:
+                concrete.update({"pr": r["pull_request"], **{k: str(analyse[k])[:300] for k in ("pr_title", "pr_branch", "target_branch") if analyse.get(k)}})
+            job = jobs.enqueue(tid(), "impact_analysis", {**concrete, "scan_id": scan_id}, job_key(concrete), group_key(concrete))
+            store.audit("analysis_queued", job=job["job_id"], target=r["repo"], head=head, deduplicated=job["deduplicated"])
+            response.status_code = 202
+            out.update(job)
+        return out
+
+    @app.get("/api/v1/admin/stored-code")
+    def stored_code():
+        """Repository code TIA still keeps from before cards existed (clones, upload repositories): should be empty (D7)."""
+        return {"stored_code": svc.stored_code(), "workspace_leftovers": _leftovers()}
+
+    @app.post("/api/v1/admin/remove-stored-code")
+    def remove_stored_code():
+        """Make cards of every kept clone's head, then delete the clones and upload repositories (D7): afterwards TIA keeps no code."""
+        out = svc.remove_stored_code()
+        gate.invalidate()
+        return out
+
+    @app.post("/api/v1/admin/cards/prune")
+    def prune_cards(keep_heads: int = 20):
+        """Card clean-up (2.10): keeps the newest tracked heads, open pull requests' heads and every commit an analysis refers to."""
+        keep: dict = {}
+        for pr in store.list_pull_requests(state="open", limit=5000):
+            if pr.get("head_commit"):
+                keep.setdefault(pr["repo"], set()).add(pr["head_commit"])
+        for a in store.list_analyses(limit=20000):
+            ch = a.get("change") or {}
+            for k in ("base_revision", "proposed_revision"):
+                if ch.get(k):
+                    keep.setdefault(ch.get("repository"), set()).add(ch[k])
+            for x in (a.get("coverage") or {}).get("repositories_analysed", []):
+                keep.setdefault(x["repo"], set()).add(x["commit"])
+        for r in svc.list():
+            if r.last_commit:
+                keep.setdefault(r.name, set()).add(r.last_commit)
+        out = store.prune_cards(max(1, min(keep_heads, 1000)), keep)
+        store.audit("cards_pruned", **out)
+        return out
 
     # ---- Knowledge Fabric V2.5 door (TIA_KF_V2_INTEGRATION.docx, option B: a sibling of KF's /query) ----------------------------
     @app.post("/query/tia", response_model=kfadapter.QueryResponse)
@@ -3131,22 +3576,28 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             response.status_code = 202
             return {"ignored": f"event '{x_github_event}' is not handled"}
         try:
-            ev = parse_pull_request(json.loads(raw))
+            pbody = json.loads(raw)
+            ev = parse_pull_request(pbody)
+            st = parse_pull_request_state(pbody) if ev is None else None
         except ValueError as e:
             raise HTTPException(400, str(e))
-        if ev is None:
+        if ev is None and st is None:
             response.status_code = 202
             return {"ignored": "pull_request action needs no analysis"}
         if tokens.uses_app:
             # the platform's App serves many organisations: the installation says whose event this is
-            owner = await run_in_threadpool(installation_tenant, db, ev["installation_id"]) if ev.get("installation_id") is not None else None
+            inst = (ev or st).get("installation_id")
+            owner = await run_in_threadpool(installation_tenant, db, inst) if inst is not None else None
             if owner is None:
                 response.status_code = 202
                 return {"ignored": "the installation is not linked to an organisation of this server"}
             authapi.current_tenant.set(owner)
-        elif not (await run_in_threadpool(scm_now)).github_token:
+        elif ev is not None and not (await run_in_threadpool(scm_now)).github_token:
             raise HTTPException(503, "no GitHub token is configured (TIA_GITHUB_TOKEN)")
         await run_in_threadpool(room)
+        if st is not None:                                              # closed or merged: recorded, never analysed again
+            response.status_code = 202
+            return await run_in_threadpool(pr_state_seen, "github", st["clone_url"], st["pr"], st["state"], st.get("title"))
         repo = match_repo(svc.list(), ev["clone_url"])
         if repo is None:
             response.status_code = 202
@@ -3162,6 +3613,15 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
                     action=ev["action"], head=ev["head_sha"], job=job["job_id"], deduplicated=job["deduplicated"])
         response.status_code = 202
         return {**job, "repository": repo.name, "pr": ev["pr"]}
+
+    def pr_state_seen(provider: str, url: str, number: int, state: str, title: Optional[str] = None) -> dict:
+        """A pull request was merged or closed: record it (the Pull requests list) and analyse it no more (4.2)."""
+        repo = match_repo(svc.list(), url)
+        if repo is None:
+            return {"ignored": "the repository is not registered"}
+        store.upsert_pull_request(repo.name, number, state=state, title=title)
+        store.audit("pull_request_state", provider=provider, repo=repo.name, pr=number, state=state)
+        return {"repository": repo.name, "pr": number, "state": state}
 
     # ---- GitLab and Bitbucket (FR-039, AC-036): merge/pull-request events, publishing ------------------------------------------------
     def host_token(provider: str) -> Optional[str]:
@@ -3183,8 +3643,18 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             body = json.loads(raw)
             ev = scmhosts.parse_event(hcfg, request.headers, body)
             pev = scmhosts.parse_push(hcfg, request.headers, body) if ev is None else None
+            st = scmhosts.parse_state(hcfg, request.headers, body) if ev is None and pev is None else None
         except (ValueError, json.JSONDecodeError) as e:
             raise HTTPException(400, str(e))
+        if st is not None:                                              # merged or closed: recorded, never analysed again
+            response.status_code = 202
+            owner = await run_in_threadpool(installation_tenant, db, scm_namespace(provider, st["full_name"]), provider)
+            if owner:
+                authapi.current_tenant.set(owner)
+            elif await run_in_threadpool(provider_mapped, db, provider):
+                return {"ignored": f"the {provider} namespace is not linked to an organisation of this server"}
+            await run_in_threadpool(room)
+            return await run_in_threadpool(pr_state_seen, provider, st["remote_url"], st["pr"], st["state"])
         if ev is None and pev is None:
             response.status_code = 202
             return {"ignored": "event needs no analysis"}
@@ -3266,8 +3736,19 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             body = json.loads(raw)
             ev = ado_mod.parse_pull_request_event(body)
             pev = ado_mod.parse_push_event(body) if ev is None else None
+            st = ado_mod.parse_pull_request_state(body) if ev is None and pev is None else None
         except ValueError as e:
             raise HTTPException(400, str(e))
+        if st is not None:                                              # completed or abandoned: recorded, never analysed again
+            response.status_code = 202
+            coll = ((body.get("resourceContainers") or {}).get("collection") or (body.get("resourceContainers") or {}).get("account") or {}).get("id")
+            owner = await run_in_threadpool(installation_tenant, db, str(coll), "ado") if coll else None
+            if owner:
+                authapi.current_tenant.set(owner)
+            elif await run_in_threadpool(provider_mapped, db, "ado"):
+                return {"ignored": "the Azure DevOps organisation is not linked to an organisation of this server"}
+            await run_in_threadpool(room)
+            return await run_in_threadpool(pr_state_seen, "ado", st["remote_url"], st["pr"], st["state"])
         if pev is not None:                                             # a push: rescan the tracked branch (CONSUMER-VALUE-PLAN C.1)
             response.status_code = 202
             coll = ((body.get("resourceContainers") or {}).get("collection") or (body.get("resourceContainers") or {}).get("account") or {}).get("id")

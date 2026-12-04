@@ -41,7 +41,7 @@ def resolve_consumers(extracts: dict[str, RepoExtract], strip_prefixes: tuple = 
     unresolved: [{id, repo, file, line, reason}]
     """
     smap = merged_service_map(extracts)
-    services = {ex.service: ex for ex in extracts.values()}
+    services = {svc: ex for ex in extracts.values() for svc in ex.services()}      # a monorepo's service folders are services too
     endpoints_by_service: dict[str, list] = defaultdict(list)
     endpoints_by_key: dict[tuple, list] = defaultdict(list)
     for ex in extracts.values():

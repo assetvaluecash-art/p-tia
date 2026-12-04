@@ -262,12 +262,16 @@ def _lane_tests(g, n: str, path: list, tests_for) -> list:
     reach a provider's endpoint, but they test the consumer, so they are listed under the consumer)."""
     repo, seen, out = g.nodes[n]["repo"], set(), []
     for x in [n] + [p for p in reversed(path) if g.nodes[p]["repo"] == repo]:
-        for t in tests_for(x):
+        try:
+            found = tests_for(x, direct=True)       # each node's own tests, not those reached through it towards other entry points
+        except TypeError:
+            found = tests_for(x)
+        for t in found:
             k = (t["repo"], t["file"], t["name"])
             if t["repo"] == repo and k not in seen:
                 seen.add(k)
                 out.append({"name": t["name"], "file": t["file"], "repo": t["repo"], "association": t["association"],
-                            "evidence_status": t["evidence_status"]})
+                            "evidence_status": t["evidence_status"], **({"added_by_change": True} if t.get("added_by_change") else {})})
     return sorted(out, key=lambda t: (t["file"], t["name"]))
 
 

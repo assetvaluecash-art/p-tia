@@ -81,7 +81,7 @@ BUILTIN = (
     Adapter("csharp", "cs-2", (".cs",), _cs, _not_generated, ("ASP.NET Core controllers", "minimal APIs", "HttpClient", "DataAnnotations",
                                                               "xUnit", "NUnit", "MSTest")),
     Adapter("kotlin", "kt-1", (".kt", ".kts"), _kt, _not_generated, ("Spring", "RestTemplate", "WebClient", "Bean Validation", "MockMvc")),
-    Adapter("typescript", "ts-1", (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"), _ts, _not_generated,
+    Adapter("typescript", "ts-2", (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"), _ts, _not_generated,
             ("Express", "NestJS", "fetch", "axios", "class-validator", "jest", "mocha", "supertest")),
     # structure only (functions, classes, inheritance, calls, imports, tests) for 39 more languages: tia.lang.generic
     Adapter("structural", "gen-1", _generic_extensions(), _gen, _not_generated, _generic_labels()),

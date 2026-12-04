@@ -66,6 +66,7 @@ def resolve(svc: RepoService, p: dict, fetch_pr: bool = True, cfg: Optional[Tena
         revs = {n: svc.resolve(n, (p.get("revisions") or {}).get(n), registry.get(n)) for n in others}
     return {"target": target, "base": base_sha, "head": head_sha, "scope": scope, "revisions": revs,
             "pr": p.get("pr"), "change_record": p.get("change_record"),
+            **({"target_branch": p["base"]} if p.get("base") and p.get("pr") is not None else {}),
             "max_depth": min(int(p.get("max_depth") or cfg.max_depth), cfg.max_depth),
             "max_results": min(int(p.get("max_results") or cfg.max_results), cfg.max_results),
             "head_ref": p.get("head"), "strip_prefixes": list(cfg.strip_prefixes),
@@ -149,7 +150,13 @@ def coordination_status(store: Store, rep: dict) -> dict:
 
 def execute(svc: RepoService, store: Store, c: dict, secrets=None) -> dict:
     repos = {r.name: r for r in svc.list()}                     # one query, not three per repository
-    paths = {n: (repos[n] if n in repos else svc.get(n)).path for n in c["scope"]}
+    cfg0 = TenantConfig.from_stored(c["config"], c.get("config_version", 0), c.get("config_digest", "default")) if c.get("config") else DEFAULT
+    strip0 = tuple(c.get("strip_prefixes", ()))
+    excl0 = tuple(c.get("exclude_patterns", cfg0.exclude_patterns or ()))
+    needed = {n: [c["revisions"].get(n)] for n in c["scope"] if n != c["target"] and c["revisions"].get(n)}
+    needed[c["target"]] = [c["base"], c["head"]]
+    svc.ensure_cards(needed, strip0, ((),) + ((excl0,) if excl0 else ()), repos)      # a commit not yet seen is scanned first
+    paths = {n: svc.source(n, repos[n] if n in repos else None) for n in c["scope"]}
     scope = set(c["scope"])
     stale = [r for r in store.list_relationships("stale") if r["stale_reason"] in UNVERIFIABLE
              and r["consumer_repo"] in scope and r["provider_repo"] in scope]
@@ -165,12 +172,122 @@ def execute(svc: RepoService, store: Store, c: dict, secrets=None) -> dict:
                                   evidence=_current_evidence(store, paths, c)), store)
     if rep["status"] != "failed":
         pin_analysis(svc, rep, repos)
+        try:
+            after_analysis(svc, store, rep, c, paths)
+        except Exception as e:                           # noqa: BLE001 - the pyramid and the PR record never fail the analysis itself
+            store.audit("after_analysis_failed", analysis=rep["analysis_id"], error=str(e)[:200])
         if cfg.coordination.get("auto_notify") and rep.get("findings"):
             try:
                 notify_owners(store, rep, secrets)
             except Exception as e:                       # noqa: BLE001 - a notification problem never fails the analysis
                 store.audit("team_notification_failed", analysis=rep["analysis_id"], error=str(e)[:200])
     return rep
+
+
+def pack_for(store: Store, rep: dict, sources: dict, strip: tuple, excl: tuple) -> Optional[dict]:
+    """The tester pack of a finished report over every repository it analysed (no reader filter: the stored pyramid is complete and each
+    reader is shown the part they may read). Nothing is analysed anew: extracts and graph come from the caches the analysis filled."""
+    from .testerpack import build_pack
+    cfg = store.effective_config()
+    revs = {x["repo"]: x["commit"] for x in (rep.get("coverage") or {}).get("repositories_analysed", [])}
+    target = rep["change"]["repository"]
+    if target in revs:
+        revs[target] = rep["change"]["proposed_revision"]
+    ex, gone = {}, []
+    for repo, sha in sorted(revs.items()):
+        try:
+            ex[repo] = sources[repo].extract(repo, sha, store, strip, excl)
+        except (IngestError, gitutil.GitError, KeyError):
+            gone.append(repo)
+    g = get_or_build(store, ex, strip, cfg.test_naming)[0] if ex else None
+    return build_pack(rep, ex, g, {r: e.commit for r, e in sorted(ex.items())}, gone)
+
+
+def since_last_push(store: Store, src, rep: dict, prev: dict, strip: tuple, excl: tuple) -> dict:
+    """What changed since the previous analysis of the same pull request (4.3): files and functions, findings added or resolved, pyramid
+    items added, removed or now covered. Never mixes pull requests: `prev` is this pull request's own previous analysis."""
+    from .testpyramid import diff
+    target = rep["change"]["repository"]
+    a, b = prev["change"]["proposed_revision"], rep["change"]["proposed_revision"]
+    out = {"previous_analysis": prev["analysis_id"], "previous_head": a, "head": b, "files": [], "functions": [],
+           "findings_added": [], "findings_resolved": []}
+    if a != b:
+        try:
+            out["files"] = [{"status": st, "path": pth} for st, pth in src.changed_files(a, b)]
+            fa = {f.id: f.hash for f in src.extract(target, a, store, strip, excl).functions}
+            fb = {f.id: f.hash for f in src.extract(target, b, store, strip, excl).functions}
+            out["functions"] = ([{"function": i, "change": "added"} for i in sorted(set(fb) - set(fa))]
+                                + [{"function": i, "change": "removed"} for i in sorted(set(fa) - set(fb))]
+                                + [{"function": i, "change": "changed"} for i in sorted(set(fa) & set(fb)) if fa[i] != fb[i]])
+        except (IngestError, gitutil.GitError) as e:
+            out["unavailable"] = str(e)[:200]
+    key = lambda f: (f.get("component"), f.get("node"), f.get("impact_type"))          # noqa: E731
+    pk, ck = {key(f): f for f in prev.get("findings") or []}, {key(f): f for f in rep.get("findings") or []}
+    out["findings_added"] = [{"component": k[0], "node": k[1], "severity": ck[k].get("severity")} for k in sorted(set(ck) - set(pk), key=str)]
+    out["findings_resolved"] = [{"component": k[0], "node": k[1], "severity": pk[k].get("severity")} for k in sorted(set(pk) - set(ck), key=str)]
+    out["pyramid"] = diff(prev.get("test_pyramid"), rep.get("test_pyramid") or {})
+    ps, cs = (prev.get("test_pyramid") or {}).get("summary") or {}, (rep.get("test_pyramid") or {}).get("summary") or {}
+    parts = []
+    if out["functions"]:
+        parts.append(f"{len(out['functions'])} function(s) changed")
+    elif out["files"]:
+        parts.append(f"{len(out['files'])} file(s) changed")
+    nb = sum(1 for f in out["findings_added"] if f["severity"] in ("critical", "high"))
+    if out["findings_added"]:
+        parts.append(f"{len(out['findings_added'])} new finding(s)" + (f", {nb} critical or high" if nb else ""))
+    if out["findings_resolved"]:
+        parts.append(f"{len(out['findings_resolved'])} finding(s) resolved")
+    if ps and cs and ps.get("to_write") != cs.get("to_write"):
+        parts.append(f"{cs.get('to_write', 0)} test(s) to write instead of {ps.get('to_write', 0)}")
+    out["headline"] = "Since the last push: " + (", ".join(parts) if parts else "no change to the analysis") + "."
+    return out
+
+
+def after_analysis(svc: RepoService, store: Store, rep: dict, c: dict, sources: dict):
+    """What every finished analysis gets before it is shown (CARDS-AND-PR-TESTING-PLAN 4.2, 4.3, 5.1): its test pyramid, and for a pull
+    request "since the last push" and the pull request's record. Derived from the report, so a reproduction ignores them."""
+    from .testpyramid import build
+    strip, excl = tuple(c.get("strip_prefixes", ())), tuple(c.get("exclude_patterns", ()))
+    try:
+        pack = pack_for(store, rep, sources, strip, excl)
+    except Exception as e:                                 # noqa: BLE001 - the pyramid is still built from the report alone
+        store.audit("test_pyramid_pack_failed", analysis=rep["analysis_id"], error=str(e)[:200])
+        pack = None
+    rep["test_pyramid"] = build(rep, pack)
+    pr = c.get("pr")
+    if pr is not None:
+        target = rep["change"]["repository"]
+        cur = store.get_pull_request(target, pr)
+        prev_id = (cur or {}).get("latest_analysis")
+        if prev_id == rep["analysis_id"]:
+            prev_id = (cur or {}).get("previous_analysis")
+        prev = store.get_analysis(prev_id) if prev_id else None
+        if prev and prev.get("status") != "failed":
+            rep["since_last_push"] = since_last_push(store, sources[target], rep, prev, strip, excl)
+        store.upsert_pull_request(target, pr, title=c.get("pr_title"), branch=c.get("pr_branch"), target_branch=c.get("target_branch"),
+                                  head_commit=rep["change"]["proposed_revision"], state="open" if not cur else cur["state"],
+                                  latest_analysis=rep["analysis_id"])
+    store.put_analysis(rep)
+
+
+def scanner_analysed(store: Store, scan_id: str):
+    """The analysis a Code Scanner's scan asked for is done: its progress bar reaches "Complete"."""
+    r = store.get_scan_record(scan_id)
+    if not r:
+        return
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    for st in r["stages"] or []:
+        if st["name"] == "analysing":
+            st.update(state="done", finished_at=now)
+        if st["name"] == "complete":
+            st.update(state="done", started_at=now)
+    store.update_scan_record(scan_id, stages=r["stages"])
+
+
+def pull_request_closed(store: Store, repo: str, pr) -> bool:
+    """A merged or closed pull request is not analysed again (4.2)."""
+    cur = store.get_pull_request(repo, pr) if pr is not None else None
+    return bool(cur and cur["state"] != "open")
 
 
 def _current_evidence(store: Store, paths: dict, c: dict) -> dict:
@@ -208,14 +325,18 @@ def reproduce(svc: RepoService, store: Store, analysis_id: str) -> dict:
     needed = {repo: [commit] for repo, commit in snap["revisions"].items()}
     needed[target] = sorted({snap["target_base"], snap["target_head"]})          # the proposed head is not in 'revisions'
     paths = {}
+    excl = tuple(snap.get("exclude_patterns") or ())
     for repo, commits in needed.items():
         for commit in commits:
             try:
                 r = svc.get(repo)
-                gitutil.resolve_rev(r.path, commit)
+                if r.kind == "local":
+                    gitutil.resolve_rev(r.path, commit)
+                elif not svc.carded(repo, commit, snap["strip_prefixes"], ((),) + ((excl,) if excl else ())):
+                    svc.ensure_cards({repo: [commit]}, snap["strip_prefixes"], ((),) + ((excl,) if excl else ()), trigger="rescan")
             except (IngestError, gitutil.GitError):
                 raise IngestError(f"cannot reproduce: revision {commit[:7]} of repository '{repo}' is no longer available")
-        paths[repo] = r.path
+        paths[repo] = svc.source(repo, r)
     new = analyze(AnalysisRequest(
         repos=paths, target=target, base=snap["target_base"], head=snap["target_head"],
         revisions={r: c for r, c in snap["revisions"].items() if r != target}, pull_request=orig["change"].get("pull_request"),
@@ -248,7 +369,7 @@ def landscape_extracts(svc: RepoService, store: Store, names: Optional[list] = N
         if names and r.name not in names:
             continue
         try:
-            ex = _extract(r.name, r.path, svc.resolve(r.name, None), store, strip)
+            ex = svc.source(r.name, r).extract(r.name, svc.resolve(r.name, None, r), store, strip)
         except Exception as e:           # a broken repository must not blank the whole graph
             store.audit("graph_extract_failed", repo=r.name, error=str(e)[:200])
             svc.record_scan(r.name, error=str(e)[:300])
@@ -288,10 +409,17 @@ def rescan_landscape(svc: RepoService, store: Store) -> dict:
     strip = tuple(cfg.strip_prefixes)
     for r in svc.list():
         try:
-            commit = svc.resolve(r.name, None)
+            commit = svc.resolve(r.name, None, r)
             cached = store.get_extract(r.name, commit, EXTRACTOR_VERSION, strip)
-            incremental = cached or extract_commit(r.name, r.path, commit, store, strip)[0]
-            full, stats = extract_commit(r.name, r.path, commit, store, strip, force=True)
+            if r.kind == "local":
+                incremental = cached or extract_commit(r.name, r.path, commit, store, strip)[0]
+                full, stats = extract_commit(r.name, r.path, commit, store, strip, force=True)
+            else:                                # the code is read again in a scan workspace, every cache ignored
+                incremental = cached or svc.source(r.name, r).extract(r.name, commit, store, strip)
+                out = svc.scan_commits(r.name, [commit], "rescan", repo=r, strip=strip, excludes=((),), force=True)
+                full = out["extracts"][commit]
+                st = (svc.last_run.files if svc.last_run else {})
+                stats = {"files": sum(1 for _ in (store.get_commit_card(r.name, commit) or {}).get("tree", {})), "parsed": st.get("read", 0)}
         except Exception as e:
             repos.append({"repo": r.name, "error": str(e)[:200]})
             continue
@@ -344,6 +472,8 @@ def make_handlers(db, allow_local: bool = False, allowed_hosts: Optional[list] =
         p = job.payload
         if cancelled(job):
             return {"skipped": "superseded by a newer push"}
+        if pull_request_closed(Store(db, job.tenant_id, audit_key), p["repo"], p["pr"]):
+            return {"skipped": "the pull request was merged or closed"}
         scm = with_stored_token(base_scm, SecretStore(db, job.tenant_id, keywrapper) if keywrapper else None)
         tokens = TokenSource(scm, db, app)
         if tokens.uses_app:
@@ -356,7 +486,8 @@ def make_handlers(db, allow_local: bool = False, allowed_hosts: Optional[list] =
         if not scm.github_token:
             raise PermanentError("no GitHub token is configured on the worker (TIA_GITHUB_TOKEN or the tenant's stored github/token)")
         store = Store(db, job.tenant_id, audit_key)
-        svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts)
+        svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts, token_provider=lambda r, _t=job.tenant_id: sync_token(_t, r, {}))
+        svc.analysis_follows = True
         try:
             svc.sync(p["repo"], scm.github_token)
             refresh_landscape(svc, store)
@@ -364,6 +495,8 @@ def make_handlers(db, allow_local: bool = False, allowed_hosts: Optional[list] =
             concrete = resolve(svc, {"target": p["repo"], "pr": p["pr"], "base": p["base_ref"], "token": scm.github_token}, cfg=cfg)
             concrete.update({k: p[f] for k, f in (("pr_title", "title"), ("pr_branch", "head_ref")) if p.get(f)})
             rep = execute(svc, store, concrete, SecretStore(db, job.tenant_id, keywrapper) if keywrapper else None)
+            if svc.last_run is not None:
+                svc.last_run.analysed()
         except IngestError as e:
             refresh_landscape(svc, store)          # a failed fetch makes this repository's relationships stale
             if _transient(str(e)):
@@ -388,9 +521,14 @@ def make_handlers(db, allow_local: bool = False, allowed_hosts: Optional[list] =
         state = queue.get(job.tenant_id, job.id)
         if state and state["cancel_requested"]:
             return {"skipped": "superseded by a newer submission"}      # newest wins: do not do stale work
-        svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts)
+        svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts, token_provider=lambda r, _t=job.tenant_id: sync_token(_t, r, {}))
+        svc.analysis_follows = True
         try:
             rep = execute(svc, store, job.payload, SecretStore(db, job.tenant_id, keywrapper) if keywrapper else None)
+            if svc.last_run is not None:
+                svc.last_run.analysed()
+            if (job.payload or {}).get("scan_id"):
+                scanner_analysed(store, job.payload["scan_id"])
         except IngestError as e:
             raise PermanentError(str(e))
         return {"analysis_id": rep["analysis_id"], "status": rep["status"]}
@@ -402,26 +540,31 @@ def make_handlers(db, allow_local: bool = False, allowed_hosts: Optional[list] =
         p = job.payload
         if cancelled(job):
             return {"skipped": "superseded by a newer push"}
+        if pull_request_closed(Store(db, job.tenant_id, audit_key), p["repo"], p["pr"]):
+            return {"skipped": "the pull request was merged or closed"}
         token = ado_cfg.token or (SecretStore(db, job.tenant_id, keywrapper).get_text("ado/token") if keywrapper else None)
         if not token:
             raise PermanentError("no Azure DevOps token is configured on the worker (TIA_ADO_TOKEN or the tenant's stored ado/token)")
         if not ado.allowed_host(ado_cfg, p["ado"]["base_url"]):
             raise PermanentError("the organisation is not on an Azure DevOps host this server will call")
         store = Store(db, job.tenant_id, audit_key)
-        svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts)
+        svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts, token_provider=lambda r, _t=job.tenant_id: sync_token(_t, r, {}))
+        svc.analysis_follows = True
         try:
             svc.sync(p["repo"], token)
             merged = svc.fetch_pull_request(p["repo"], p["pr"], token)
             head = p.get("head_sha") or merged
             try:
-                gitutil.resolve_rev(svc.get(p["repo"]).path, head)            # the source commit itself, when it was fetched with the PR
-            except gitutil.GitError:
+                svc.resolve(p["repo"], head)                               # the source commit itself (scanned when it is not yet)
+            except IngestError:
                 head = merged
             refresh_landscape(svc, store)
             cfg = store.effective_config()
             concrete = resolve(svc, {"target": p["repo"], "head": head, "base": p["base_ref"]}, cfg=cfg)
             concrete["pr"] = p["pr"]
             rep = execute(svc, store, concrete, SecretStore(db, job.tenant_id, keywrapper) if keywrapper else None)
+            if svc.last_run is not None:
+                svc.last_run.analysed()
         except IngestError as e:
             refresh_landscape(svc, store)
             if _transient(str(e)):
@@ -448,13 +591,16 @@ def make_handlers(db, allow_local: bool = False, allowed_hosts: Optional[list] =
         p = job.payload
         if cancelled(job):
             return {"skipped": "superseded by a newer push"}
+        if pull_request_closed(Store(db, job.tenant_id, audit_key), p["repo"], p["pr"]):
+            return {"skipped": "the pull request was merged or closed"}
         hcfg = scmhosts.HostConfig.from_env(p["provider"])
         secrets = SecretStore(db, job.tenant_id, keywrapper) if keywrapper else None
         token = hcfg.token or (secrets.get_text(f"{p['provider']}/token") if secrets else None)
         if not token:
             raise PermanentError(f"no {p['provider']} token is configured on the worker (TIA_{p['provider'].upper()}_TOKEN or the tenant's stored {p['provider']}/token)")
         store = Store(db, job.tenant_id, audit_key)
-        svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts)
+        svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts, token_provider=lambda r, _t=job.tenant_id: sync_token(_t, r, {}))
+        svc.analysis_follows = True
         try:
             svc.sync(p["repo"], token)
             head = p.get("head_sha")
@@ -463,14 +609,18 @@ def make_handlers(db, allow_local: bool = False, allowed_hosts: Optional[list] =
             except IngestError:
                 merged = None                                      # Bitbucket Cloud has no pull-request refs: the source branch was synced
             try:
-                gitutil.resolve_rev(svc.get(p["repo"]).path, head or "")
-            except gitutil.GitError:
+                if not head:
+                    raise IngestError("no head commit in the event")
+                svc.resolve(p["repo"], head)
+            except IngestError:
                 head = merged or svc.resolve(p["repo"], p["host"].get("source_ref"))
             refresh_landscape(svc, store)
             cfg = store.effective_config()
             concrete = resolve(svc, {"target": p["repo"], "head": head, "base": p["base_ref"]}, cfg=cfg)
             concrete["pr"] = p["pr"]
             rep = execute(svc, store, concrete, secrets)
+            if svc.last_run is not None:
+                svc.last_run.analysed()
         except IngestError as e:
             refresh_landscape(svc, store)
             if _transient(str(e)):
@@ -505,7 +655,7 @@ def make_handlers(db, allow_local: bool = False, allowed_hosts: Optional[list] =
         if cancelled(job):
             return {"skipped": "superseded by a newer run"}
         store = Store(db, job.tenant_id, audit_key)
-        svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts)
+        svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts, token_provider=lambda r, _t=job.tenant_id: sync_token(_t, r, {}))
         ok = False
         try:
             drv, database = _kf_driver()
@@ -544,7 +694,7 @@ def make_handlers(db, allow_local: bool = False, allowed_hosts: Optional[list] =
             last = kf_last_run(store) or {}
             drv, database = _kf_driver()
             try:
-                svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts)
+                svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts, token_provider=lambda r, _t=job.tenant_id: sync_token(_t, r, {}))
                 head = kf_current_graph_version(store, svc)
                 mirrored = neo4jgraph.mirror_version(drv, store.tenant_id, database)
                 cust = neo4jgraph.kf_customer(drv, s["customer_id"], database)
@@ -597,7 +747,7 @@ def make_handlers(db, allow_local: bool = False, allowed_hosts: Optional[list] =
         if cancelled(job):
             return {"skipped": "superseded by a newer push"}
         store = Store(db, job.tenant_id, audit_key)
-        svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts)
+        svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts, token_provider=lambda r, _t=job.tenant_id: sync_token(_t, r, {}))
         try:
             repo = svc.get(p["repo"])
         except IngestError:
@@ -620,7 +770,7 @@ def make_handlers(db, allow_local: bool = False, allowed_hosts: Optional[list] =
         """The scheduled sweep (configuration scan.schedule_minutes): ask each remote repository where its tracked branch is (git ls-remote,
         nothing fetched) and queue a sync only for those that moved. Schedules the next sweep whatever happens (C.2)."""
         store = Store(db, job.tenant_id, audit_key)
-        svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts)
+        svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts, token_provider=lambda r, _t=job.tenant_id: sync_token(_t, r, {}))
         moved, checked, failed = [], 0, []
         try:
             for repo in svc.list():
@@ -644,7 +794,7 @@ def make_handlers(db, allow_local: bool = False, allowed_hosts: Optional[list] =
     def graph_rescan(job):
         """POST /api/v1/graph/rescan?async=true: the full rescan of every repository, as a job."""
         store = Store(db, job.tenant_id, audit_key)
-        svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts)
+        svc = RepoService(store, workspace, allow_local=allow_local, allowed_hosts=allowed_hosts, token_provider=lambda r, _t=job.tenant_id: sync_token(_t, r, {}))
         out = rescan_landscape(svc, store)
         return {"graph_id": out.get("graph_id"), "graph_drift": out.get("graph_drift"), "repositories": len(out.get("repositories") or [])}
 
@@ -1535,7 +1685,7 @@ def sync_repository(svc: RepoService, store: Store, name: str, token: Optional[s
     """Fetch the tracked branch and bring the landscape graph up to date (what POST /repositories/{name}/sync does, as a job)."""
     before = svc.get(name).analysed_commit
     try:
-        svc.sync(name, token)
+        svc.sync(name, token, trigger=trigger)
     except IngestError as e:
         refresh_landscape(svc, store)                              # records the failed scan: relationships touching it become stale
         raise

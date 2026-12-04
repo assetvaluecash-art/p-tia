@@ -24,6 +24,7 @@ spec:
           env:
             - {name: TIA_HOST, value: "0.0.0.0"}
             - {name: TIA_PORT, value: "8080"}
+            - {name: TIA_SCAN_DIR, value: /var/lib/tia/scan}     # registration and upload scans: the workspace exists only while one runs
             - {name: TIA_AUTH_REQUIRED, value: "true"}
             - {name: TIA_HSTS, value: "true"}
             - {name: TIA_PUBLIC_URL, value: {{ required "publicUrl is required" .Values.publicUrl | quote }}}
@@ -39,7 +40,10 @@ spec:
             httpGet: {path: /readyz, port: http}
             periodSeconds: 10
           volumeMounts: {{- include "tia.mounts" . | nindent 12 }}
+            - {name: scan, mountPath: /var/lib/tia/scan}
       volumes: {{- include "tia.volumes" . | nindent 8 }}
+        - name: scan
+          emptyDir: {sizeLimit: {{ .Values.worker.scanDirSizeLimit | default "20Gi" }}}
 ---
 apiVersion: v1
 kind: Service

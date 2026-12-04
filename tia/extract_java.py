@@ -121,6 +121,8 @@ def _java_statuses(body: Node) -> list:
 
 
 AUTH_ANNOTATIONS = {"PreAuthorize", "PostAuthorize", "Secured", "RolesAllowed", "PermitAll", "DenyAll"}
+# methods Spring MVC runs for a controller's handlers without any handler calling them, and the rule named on the edge
+IMPLICIT_SPRING = {"ModelAttribute": "SPRING-MODEL-ATTRIBUTE", "InitBinder": "SPRING-INIT-BINDER", "ExceptionHandler": "SPRING-EXCEPTION-HANDLER"}
 
 
 def _getter_field(name: str) -> str:
@@ -219,6 +221,7 @@ class _JavaVisitor:
         self._resolving: set = set()
         self.used_ids: dict[str, int] = {}
         self.class_auth: list = []                                      # authorisation annotations of the enclosing class
+        self.class_fields: set = set()                                  # field names of the enclosing class (what its methods read)
         self.type_names_used: set[str] = set()
 
     # ---- file-level pre-pass ------------------------------------------------------------------------------
@@ -592,14 +595,45 @@ class _JavaVisitor:
             self.out.types.append(TypeDecl(id=f"{self.repo}:{self.path}::{name}", repo=self.repo, service=self.service, name=name,
                                            file=self.path, line=node.start_point[0] + 1, bases=bases, kind=kind))
         if body is not None:
+            outer_fields = self.class_fields
+            self.class_fields = {_t(d.child_by_field_name("name")) for f in body.children if f.type == "field_declaration"
+                                 for d in f.children if d.type == "variable_declarator"}
+            visited = []
             for m in body.children:
                 if m.type in ("method_declaration", "constructor_declaration"):
                     if feign is not None:
                         continue                              # a Feign interface declares calls, it is not an implementation
-                    self.visit_method(m, qual_scope, class_paths, is_interface)
+                    v = self.visit_method(m, qual_scope, class_paths, is_interface)
+                    if v:
+                        visited.append(v)
                 elif m.type in ("class_declaration", "interface_declaration", "record_declaration", "enum_declaration"):
                     self.visit_type(m, qual_scope)
+            self.class_fields = outer_fields
+            if not self.is_test_file:
+                self._framework_calls(mods, visited)
         self.class_auth = outer_auth
+
+    def _framework_calls(self, cmods: dict, visited: list):
+        """Spring runs a controller's @ModelAttribute and @InitBinder methods before each of its handlers, and its @ExceptionHandler methods
+        when a handler fails: a change to one changes every handler's behaviour although no handler calls it. A @ControllerAdvice class's
+        such methods apply to the handlers of every controller (resolved at assembly, resolve_advice)."""
+        implicit = [(fid, k) for fid, mods, mapped in visited if not mapped for k in IMPLICIT_SPRING if k in mods]
+        if not implicit:
+            return
+        advice = next((cmods[a] for a in ("ControllerAdvice", "RestControllerAdvice") if a in cmods), False)
+        if advice is not False:
+            pkgs = [s for s in (self._const_str(v) for v in self._values(self._arg(advice or [], "basePackages", "value"))) if s]
+            other = any(self._arg(advice or [], k) is not None for k in ("assignableTypes", "annotations", "basePackageClasses"))
+            for fid, kind in implicit:
+                self.out.advice.append({"function": fid, "kind": kind, "packages": pkgs, "scoped": other, "file": self.path})
+            return
+        handlers = {fid for fid, mods, mapped in visited if mapped}
+        for f in self.out.functions:
+            if f.id in handlers:
+                for fid, kind in implicit:
+                    entry = {"function": fid, "rule": IMPLICIT_SPRING[kind], "status": "source_confirmed"}
+                    if entry not in f.invokes:
+                        f.invokes.append(entry)
 
     # ---- schemas ---------------------------------------------------------------------------------------------------
     def _required(self, mods: dict, tn: Optional[Node]) -> bool:
@@ -892,7 +926,7 @@ class _JavaVisitor:
         body = m.child_by_field_name("body")
         mapped = self._mapped(mods)
         if in_interface and not mapped:
-            return                                                       # abstract interface methods are not implementations
+            return None                                                  # abstract interface methods are not implementations
         calls = sorted({_t(n.child_by_field_name("name")) for n in _walk(body)
                         if n.type == "method_invocation"}) if body is not None else []
         toks = [_t(n) for n in _walk(m) if n.child_count == 0 and n.type not in ("line_comment", "block_comment")]
@@ -900,7 +934,7 @@ class _JavaVisitor:
         line = m.start_point[0] + 1
         if self.is_test_file and set(mods) & TEST_ANNOTATIONS:
             self._add_test(m, fid, name, calls, body, line)
-            return
+            return None
         ret = m.child_by_field_name("type")
         sig = {"params": [{"name": _t(p.child_by_field_name("name")), "kind": "positional",
                            "type": _t(p.child_by_field_name("type")) if p.child_by_field_name("type") is not None else ""} for p in self._params(m)],
@@ -911,13 +945,22 @@ class _JavaVisitor:
                 t = self._const_str(v)
                 if t and EVENT_TOPIC.match(t):
                     self.out.events.append({"kind": "consumes", "topic": t, "function_id": fid, "file": self.path, "line": line, "via": "@KafkaListener"})
+        reads = set()
+        for n in (_walk(body) if body is not None else ()):
+            if n.type == "field_access" and _t(n.child_by_field_name("object")) == "this":
+                reads.add(f"self.{_t(n.child_by_field_name('field'))}")
+            elif n.type == "identifier" and _t(n) in self.class_fields and (n.parent is None or n.parent.type != "method_invocation"
+                                                                            or n.parent.child_by_field_name("name").id != n.id):
+                reads.add(f"self.{_t(n)}")
         self.out.functions.append(Function(id=fid, repo=self.repo, file=self.path, qualname=qual, line=line, hash=h, calls=calls,
                                            signature=sig, body_hash=h, filters=_stream_filters(body) if body is not None else [],
-                                           statuses=_java_statuses(body) if body is not None else [], end_line=m.end_point[0] + 1))
+                                           statuses=_java_statuses(body) if body is not None else [], end_line=m.end_point[0] + 1,
+                                           reads=sorted(reads)[:200]))
         if mapped:
             self._add_endpoints(m, fid, qual, line, mapped, class_paths)
         if body is not None:
             self._scan_body(body, fid)
+        return fid, mods, mapped
 
     def _params(self, m: Node) -> list:
         ps = m.child_by_field_name("parameters")
@@ -1091,7 +1134,86 @@ def extract_file(repo: str, service: str, path: str, text: str, strip_prefixes: 
         return out
     out.files_analysed = 1
     _JavaVisitor(repo, service, path, src, tree.root_node, out, strip_prefixes).run()
+    out.file_facts[path] = java_file_facts(tree.root_node)
     return out
+
+
+_TYPE_DECLS = ("class_declaration", "interface_declaration", "record_declaration", "enum_declaration", "annotation_type_declaration")
+
+
+def _tok(n: Node) -> str:
+    """The node's tokens without comments or formatting."""
+    return " ".join(_t(x) for x in _walk(n) if x.child_count == 0 and x.type not in ("line_comment", "block_comment"))
+
+
+def _h(*parts: str) -> str:
+    return hashlib.sha1("|".join(parts).encode()).hexdigest()[:16]
+
+
+def java_file_facts(root: Node) -> dict:
+    """The file outside its methods, comments and formatting left out: imports, and per class its declaration (annotations, superclass,
+    interfaces, enum constants, initialiser blocks) and its fields by name (see tia.extract_python.python_file_facts)."""
+    imports, other, classes = [], [], {}
+
+    def visit(node: Node, scope: list):
+        name = _t(node.child_by_field_name("name"))
+        q = ".".join(scope + [name])
+        body = node.child_by_field_name("body")
+        head = [_tok(c) for c in node.children if body is None or c.id != body.id]      # tree-sitter nodes compare by id, not identity
+        fields, rest = {}, []
+        for m in (body.children if body is not None else []):
+            if m.type in ("method_declaration", "constructor_declaration", "compact_constructor_declaration", "line_comment", "block_comment",
+                          "{", "}", ";", ","):
+                continue
+            if m.type in _TYPE_DECLS:
+                visit(m, scope + [name])
+            elif m.type == "field_declaration":
+                for d in m.children:
+                    if d.type == "variable_declarator":
+                        fields[_t(d.child_by_field_name("name"))] = _h(_tok(m))
+            elif m.type == "enum_body_declarations":
+                for x in m.children:
+                    if x.type in _TYPE_DECLS:
+                        visit(x, scope + [name])
+                    elif x.type == "field_declaration":
+                        for d in x.children:
+                            if d.type == "variable_declarator":
+                                fields[_t(d.child_by_field_name("name"))] = _h(_tok(x))
+                    elif x.type not in ("method_declaration", "constructor_declaration", "line_comment", "block_comment", ";"):
+                        rest.append(_tok(x))
+            else:
+                rest.append(_tok(m))
+        classes[q] = {"decl": _h(*head, *rest), "fields": fields}
+
+    for n in root.children:
+        if n.type == "import_declaration":
+            imports.append(_tok(n))
+        elif n.type in _TYPE_DECLS:
+            visit(n, [])
+        elif n.type not in ("line_comment", "block_comment"):
+            other.append(_tok(n))                                 # the package declaration
+    return {"module": {}, "other": _h(*other) if other else "", "imports": _h(*sorted(imports)) if imports else "", "classes": classes}
+
+
+def resolve_advice(out: RepoExtract) -> None:
+    """A @ControllerAdvice class's @ModelAttribute / @InitBinder / @ExceptionHandler methods run around the handlers of every controller of
+    the service (those in its basePackages when it names them). Advice scoped by assignable types or annotations is linked as inferred:
+    TIA does not evaluate those."""
+    if not out.advice:
+        return
+    handlers = {e.handler_id: e for e in out.endpoints if e.file.endswith(".java") and e.source == "code"}
+    fns = {f.id: f for f in out.functions}
+    for a in out.advice:
+        svc = out.service_of(a["file"])
+        for hid, e in sorted(handlers.items()):
+            if out.service_of(e.file) != svc or hid not in fns:
+                continue
+            if a["packages"] and not any(module_fqn(e.file).startswith(p + ".") or module_fqn(e.file) == p for p in a["packages"]):
+                continue
+            entry = {"function": a["function"], "rule": IMPLICIT_SPRING[a["kind"]].replace("SPRING-", "SPRING-ADVICE-"),
+                     "status": "inferred" if a["scoped"] else "source_confirmed"}
+            if entry not in fns[hid].invokes:
+                fns[hid].invokes.append(entry)
 
 
 # ---- repository-level resolution (runs when per-file facts are assembled) ---------------------------------------------------------

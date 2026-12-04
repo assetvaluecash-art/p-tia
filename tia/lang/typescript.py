@@ -16,7 +16,8 @@ import tree_sitter_javascript
 import tree_sitter_typescript
 
 from ..models import normalize_path
-from .common import add_callsite, add_endpoint, add_function, add_schema, add_test, new_extract, parser, string_value, text_of, walk
+from .common import (COMMENTS, add_callsite, add_endpoint, add_function, add_schema, add_test, is_test_path, new_extract, parser, string_value,
+                     text_of, walk)
 
 _TS = parser(tree_sitter_typescript.language_typescript())
 _TSX = parser(tree_sitter_typescript.language_tsx())
@@ -127,7 +128,17 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
     out = new_extract(repo, service)
     root = _parser(path).parse(text.encode("utf-8")).root_node
     out.files_analysed = 1
-    is_test = re.search(r"\.(test|spec)\.[jt]sx?$", path) is not None or "/__tests__/" in "/" + path
+    is_test = is_test_path(path)               # *.test.js, *.spec.ts, __tests__/, and test/ or tests/ folders (mocha's default)
+    used_ids: dict = {}
+    captured: list = []                        # function nodes read as functions: what is left of the file is its module-level code
+
+    def add_fn(qual: str, node, calls, sig, line):
+        if any(c.id == node.id for c in captured):
+            return                                 # read once (a named route handler is both a route argument and a function)
+        q = qual if qual not in used_ids else f"{qual}@{line}"
+        used_ids[q] = used_ids.get(q, 0) + 1
+        captured.append(node)
+        add_function(out, repo, path, q, node, calls, sig, line)
     env = {}
     for n in walk(root):
         if n.type == "variable_declarator" and n.child_by_field_name("value") is not None:
@@ -203,7 +214,7 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
                     pd = [_dec(d) for d in p.children if d.type == "decorator"]
                     plist.append((text_of(p.child_by_field_name("pattern")), text_of(p.child_by_field_name("type")).lstrip(":").strip(), dict(pd)))
                 sig = {"params": [{"name": n, "kind": "positional", "type": t} for n, t, _ in plist], "returns": text_of(m.child_by_field_name("return_type")).lstrip(":").strip() or None}
-                add_function(out, repo, path, qual, m, calls, sig, m.start_point[0] + 1)
+                add_fn(qual, m, calls, sig, m.start_point[0] + 1)
                 verbs = [(NEST[n], a) for n, a in mdecs if n in NEST]
                 if verbs and "Controller" in cmap:
                     prefix = _first_str(cmap.get("Controller", "")) or ""
@@ -236,17 +247,38 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
                     fields[nm] = _dto_field([], typ, "?" in text_of(prop).split(":")[0])
             add_schema(out, service, repo, path, text_of(itf.child_by_field_name("name")), fields, itf.start_point[0] + 1)
     # ---- functions, Express routes, tests ------------------------------------------------------------------------------------------
+    funcs = ("arrow_function", "function_expression", "function", "generator_function")
+
+    def plain(node, name):
+        if is_test or any(c.id == node.id for c in captured):
+            return
+        params = node.child_by_field_name("parameters")
+        sig = {"params": [{"name": text_of(p), "kind": "positional", "type": ""} for p in (params.named_children if params is not None else [])],
+               "returns": None}
+        add_fn(name, node, scan_calls(node, f"{repo}:{path}::{name}"), sig, node.start_point[0] + 1)
+
     for n in walk(root):
-        if n.type == "function_declaration" or (n.type == "variable_declarator" and n.child_by_field_name("value") is not None
-                                                and n.child_by_field_name("value").type in ("arrow_function", "function_expression", "function")):
-            name = text_of(n.child_by_field_name("name"))
-            qual, fid = name, f"{repo}:{path}::{name}"
-            node = n if n.type == "function_declaration" else n.child_by_field_name("value")
-            if not is_test:
-                params = node.child_by_field_name("parameters")
-                sig = {"params": [{"name": text_of(p), "kind": "positional", "type": ""} for p in (params.named_children if params is not None else [])],
-                       "returns": None}
-                add_function(out, repo, path, qual, node, scan_calls(node, fid), sig, n.start_point[0] + 1)
+        val = n.child_by_field_name("value") if n.type in ("variable_declarator", "pair") else None
+        if n.type == "function_declaration" or (n.type == "variable_declarator" and val is not None and val.type in funcs):
+            plain(n if n.type == "function_declaration" else val, text_of(n.child_by_field_name("name")))
+        elif n.type == "assignment_expression" and n.child_by_field_name("right") is not None and n.child_by_field_name("right").type in funcs:
+            # res.send = function send(body) {...}; exports.x = () => ...; module.exports = function createApplication() {...}
+            right, left = n.child_by_field_name("right"), text_of(n.child_by_field_name("left"))
+            own = text_of(right.child_by_field_name("name")) if right.child_by_field_name("name") is not None else ""
+            plain(right, own if left in ("module.exports", "exports") and own else left)
+        elif n.type == "pair" and val is not None and val.type in funcs:
+            plain(val, text_of(n.child_by_field_name("key")).strip("'\"`"))
+        elif n.type == "method_definition" and n.parent is not None and n.parent.type == "object":
+            plain(n, text_of(n.child_by_field_name("name")))
+        elif n.type in ("function_expression", "function") and n.parent is not None and n.parent.type == "arguments" \
+                and n.child_by_field_name("name") is not None:
+            plain(n, text_of(n.child_by_field_name("name")))               # defineGetter(req, 'protocol', function protocol() {...})
+        elif n.type in funcs and n.parent is not None and n.parent.type == "arguments" and n.parent.parent is not None \
+                and n.parent.parent.type == "call_expression":
+            # an anonymous callback registered under a name: app.param('user', function (req, res, next, id) {...}) -> app.param(user)
+            first = next((string_value(a) for a in n.parent.named_children if string_value(a) is not None), None)
+            if first:
+                plain(n, f"{text_of(n.parent.parent.child_by_field_name('function'))}({first})")
         elif n.type == "call_expression":
             fn = n.child_by_field_name("function")
             fname = text_of(fn)
@@ -259,7 +291,7 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
                 hname = text_of(h) if h.type == "identifier" else f"{verb.lower()} {string_value(args[0])}"
                 hid = f"{repo}:{path}::{hname}"
                 if h.type != "identifier":
-                    add_function(out, repo, path, hname, h, scan_calls(h, hid), {"params": [], "returns": None}, h.start_point[0] + 1)
+                    add_fn(hname, h, scan_calls(h, hid), {"params": [], "returns": None}, h.start_point[0] + 1)
                 add_endpoint(out, service, repo, path, verb, string_value(args[0]), hname, hid, n.start_point[0] + 1, strip,
                              auth=[text_of(a) for a in args[1:-1] if re.search(r"auth|guard|jwt|passport|token|role", text_of(a), re.I)])
             elif is_test and fname in ("it", "test") and args and string_value(args[0]) is not None:
@@ -267,4 +299,28 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
                 calls = scan_calls(args[-1], None, http)
                 tname = string_value(args[0])
                 add_test(out, repo, path, f"{tname}@{n.start_point[0] + 1}", tname, n.start_point[0] + 1, [], calls, http)
+    out.file_facts[path] = _file_facts(root, captured)
     return out
+
+
+def _file_facts(root, captured: list) -> dict:
+    """The file outside the functions read above, comments and formatting left out (see tia.extract_python.python_file_facts): an edit
+    there is module-level code (a require, a constant, an app.use), and a comment-only edit is no change at all."""
+    import bisect
+    import hashlib
+    merged: list = []
+    for a, b in sorted((c.start_byte, c.end_byte) for c in captured):       # nested functions fold into their outer span
+        if merged and a <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    starts = [m[0] for m in merged]
+    toks = []
+    for x in walk(root):
+        if x.child_count or x.type in COMMENTS:
+            continue
+        i = bisect.bisect_right(starts, x.start_byte) - 1
+        if i >= 0 and x.end_byte <= merged[i][1]:
+            continue
+        toks.append(text_of(x))
+    return {"module": {}, "other": hashlib.sha1(" ".join(toks).encode()).hexdigest()[:16] if toks else "", "imports": "", "classes": {}}

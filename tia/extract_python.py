@@ -438,6 +438,21 @@ class _FileVisitor:
                 out.add(f"self.{sub.attr}")
         return sorted(out)[:200]
 
+    def _receivers(self, node, scope: list, deps: list) -> list:
+        """Each call with its receiver: self.x() / cls.x() in a method -> the enclosing class; anything else -> "?" (Python does not
+        declare receiver types). FastAPI dependencies are plain function calls ("?")."""
+        a = node.args.posonlyargs + node.args.args
+        own = scope[-1] if scope and a and a[0].arg in ("self", "cls") else None
+        out = {f"?#{d}" for d in deps if not d.startswith("dep:")}
+        for sub in ast.walk(node):
+            if isinstance(sub, ast.Call):
+                f = sub.func
+                if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id in ("self", "cls") and own:
+                    out.add(f"{own}#{f.attr}")
+                elif isinstance(f, (ast.Attribute, ast.Name)):
+                    out.add(f"?#{f.attr if isinstance(f, ast.Attribute) else f.id}")
+        return sorted(out)
+
     def _router_id(self, n) -> Optional[str]:
         """items.router / items_router (imported) / router (this file) -> "<module>:<variable>"."""
         if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in self.import_abs:
@@ -551,7 +566,7 @@ class _FileVisitor:
                                                line=node.lineno, hash=h, calls=sorted(set(calls + deps)),
                                                signature=_signature(node), body_hash=_body_hash(node), filters=item_filters(node),
                                                statuses=raised_statuses(node), end_line=getattr(node, "end_lineno", None),
-                                               reads=self._reads(node)))
+                                               reads=self._reads(node), receivers=self._receivers(node, scope, deps)))
             self.maybe_endpoint(node, fid, qual)
             if not self.is_migration:
                 self.out.data_refs += function_refs(node, fid, self.path, scope, self.out)
@@ -634,7 +649,7 @@ class _FileVisitor:
                     path=path, norm_path=np_, handler=qual, handler_id=fid, file=self.path,
                     line=node.lineno, response_schema=resp, request_schemas=reqs, params=params, response_shape=shape,
                     success_status=status, auth=sorted(set(auth)),
-                    router=f"{self.modname}:{owner.id}" if isinstance(owner, ast.Name) else None))
+                    router=self._router_id(owner) if isinstance(owner, ast.Name) else None))
 
     def _params(self, node, path: str) -> list:
         """Path, query and header parameters of a handler with their rules. A parameter typed with a request model is the body: it is
@@ -1412,8 +1427,9 @@ def resolve_dependencies(out: RepoExtract) -> None:
     """A parameter typed with a dependency alias declared in another file (current_user: CurrentUser) runs that alias's dependencies."""
     for f in out.functions:
         if any(c.startswith("dep:") for c in f.calls):
-            f.calls = sorted({c for c in f.calls if not c.startswith("dep:")}
-                             | {n for c in f.calls if c.startswith("dep:") for n in out.dep_aliases.get(c[4:], [])})
+            names = {n for c in f.calls if c.startswith("dep:") for n in out.dep_aliases.get(c[4:], [])}
+            f.calls = sorted({c for c in f.calls if not c.startswith("dep:")} | names)
+            f.receivers = sorted(set(f.receivers) | {f"?#{n}" for n in names})
 
 
 def flag_duplicate_routes(out: RepoExtract) -> None:

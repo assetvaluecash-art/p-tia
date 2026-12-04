@@ -229,6 +229,7 @@ class _JavaVisitor:
         self.class_auth: list = []                                      # authorisation annotations of the enclosing class
         self.class_fields: set = set()                                  # field names of the enclosing class (what its methods read)
         self.jaxrs_class = False                                        # the enclosing class is a JAX-RS resource (@Path)
+        self.field_types: dict = {}                                     # field name -> simple type, enclosing classes included
         self.type_names_used: set[str] = set()
 
     # ---- file-level pre-pass ------------------------------------------------------------------------------
@@ -610,9 +611,12 @@ class _JavaVisitor:
             self.out.types.append(TypeDecl(id=f"{self.repo}:{self.path}::{name}", repo=self.repo, service=self.service, name=name,
                                            file=self.path, line=node.start_point[0] + 1, bases=bases, kind=kind))
         if body is not None:
-            outer_fields = self.class_fields
+            outer_fields, outer_ftypes = self.class_fields, self.field_types
             self.class_fields = {_t(d.child_by_field_name("name")) for f in body.children if f.type == "field_declaration"
                                  for d in f.children if d.type == "variable_declarator"}
+            self.field_types = {**outer_ftypes, **{_t(d.child_by_field_name("name")): self._type_name(f.child_by_field_name("type"))
+                                                   for f in body.children if f.type == "field_declaration"
+                                                   for d in f.children if d.type == "variable_declarator"}}
             visited = []
             for m in body.children:
                 if m.type in ("method_declaration", "constructor_declaration"):
@@ -623,7 +627,7 @@ class _JavaVisitor:
                         visited.append(v)
                 elif m.type in ("class_declaration", "interface_declaration", "record_declaration", "enum_declaration"):
                     self.visit_type(m, qual_scope)
-            self.class_fields = outer_fields
+            self.class_fields, self.field_types = outer_fields, outer_ftypes
             if not self.is_test_file:
                 self._framework_calls(mods, visited)
         self.class_auth = outer_auth
@@ -979,12 +983,52 @@ class _JavaVisitor:
         self.out.functions.append(Function(id=fid, repo=self.repo, file=self.path, qualname=qual, line=line, hash=h, calls=calls,
                                            signature=sig, body_hash=h, filters=_stream_filters(body) if body is not None else [],
                                            statuses=_java_statuses(body) if body is not None else [], end_line=m.end_point[0] + 1,
-                                           reads=sorted(reads)[:200]))
+                                           reads=sorted(reads)[:200], receivers=self._receivers(m, body, scope)))
         if mapped:
             self._add_endpoints(m, fid, qual, line, mapped, class_paths)
         if body is not None:
             self._scan_body(body, fid)
         return fid, mods, mapped
+
+    def _receivers(self, m: Node, body: Optional[Node], scope: list) -> list:
+        """Each call with its receiver's declared type: this.x() / x() -> the enclosing class, v.x() -> v's declared type (a parameter, a
+        local, a field), Foo.x() -> Foo (a static call); a receiver whose type the code does not state (a chained call) -> "?"."""
+        if body is None:
+            return []
+        own = scope[-1] if scope else ""
+        local = dict(self.field_types)
+        for p in self._params(m):
+            if p.child_by_field_name("name") is not None:
+                local[_t(p.child_by_field_name("name"))] = self._type_name(p.child_by_field_name("type"))
+        for n in _walk(body):
+            if n.type == "local_variable_declaration":
+                tn = n.child_by_field_name("type")
+                for d in n.children:
+                    if d.type == "variable_declarator":
+                        ty = self._type_name(tn)
+                        v = d.child_by_field_name("value")
+                        if ty == "var" and v is not None and v.type == "object_creation_expression":
+                            ty = self._type_name(v.child_by_field_name("type"))
+                        local[_t(d.child_by_field_name("name"))] = ty
+            elif n.type == "enhanced_for_statement" and n.child_by_field_name("name") is not None:
+                local[_t(n.child_by_field_name("name"))] = self._type_name(n.child_by_field_name("type"))
+        out = set()
+        for n in _walk(body):
+            if n.type != "method_invocation":
+                continue
+            name = _t(n.child_by_field_name("name"))
+            obj = n.child_by_field_name("object")
+            ty = None
+            if obj is None or obj.type in ("this", "super"):
+                ty = own
+            elif obj.type == "identifier":
+                v = _t(obj)
+                ty = local.get(v) or (v if v[:1].isupper() else None)
+            elif obj.type == "field_access" and _t(obj.child_by_field_name("object")) == "this":
+                ty = local.get(_t(obj.child_by_field_name("field")))
+            ty = ty if ty and ty != "var" else "?"
+            out.add(f"{ty}#{name}")
+        return sorted(out)
 
     def _params(self, m: Node) -> list:
         ps = m.child_by_field_name("parameters")

@@ -18,6 +18,10 @@ _IMPACT_DST = TRAVERSED_DST_TO_SRC
 _IMPACT_SRC = TRAVERSED_SRC_TO_DST
 
 
+# a call linked by its name alone links to every function of that name: past this many it would link everything, so it links nothing
+AMBIGUOUS_MAX = 8
+
+
 def _structural(path: str) -> bool:
     from .lang.generic import EXTENSIONS
     return path.lower().endswith(EXTENSIONS)
@@ -50,6 +54,7 @@ class Graph:
         self.unresolved: list[dict] = []
         self.resolution_stats: dict = {}
         self.ambiguous_calls = 0
+        self.ambiguous_dropped = 0                  # calls whose name matches more than AMBIGUOUS_MAX functions: not linked
         self.sql_unresolved: list[dict] = []        # procedure calls that match no analysed definition (FR-041)
 
     def add_node(self, nid: str, **attrs):
@@ -75,7 +80,8 @@ class Graph:
 
     def to_dict(self) -> dict:
         return {"nodes": self.nodes, "edges": [asdict(e) for e in self.edges], "unresolved": self.unresolved,
-                "resolution_stats": self.resolution_stats, "ambiguous_calls": self.ambiguous_calls, "sql_unresolved": self.sql_unresolved}
+                "resolution_stats": self.resolution_stats, "ambiguous_calls": self.ambiguous_calls, "sql_unresolved": self.sql_unresolved,
+                "ambiguous_dropped": self.ambiguous_dropped}
 
     @staticmethod
     def from_dict(d: dict) -> "Graph":
@@ -85,6 +91,7 @@ class Graph:
             g.add_edge(Edge(**e))
         g.unresolved, g.resolution_stats, g.ambiguous_calls = d["unresolved"], d["resolution_stats"], d["ambiguous_calls"]
         g.sql_unresolved = d.get("sql_unresolved", [])
+        g.ambiguous_dropped = d.get("ambiguous_dropped", 0)
         return g
 
 
@@ -164,12 +171,60 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
             if c.function_id:
                 g.add_edge(Edge(c.function_id, "ISSUES", c.id, SOURCE_CONFIRMED, "extract", None, ev(c.file, c.line)))
         fn_ids = {f.id for f in ex.functions}
+        # calls through a receiver of known type link to that type's methods, its ancestors' and its implementations' (an interface
+        # call reaches each implementation); a type the repository does not declare (String, List, a framework class) links nothing
+        parents, children = defaultdict(set), defaultdict(set)
+        for tdecl in ex.types:
+            for b in tdecl.bases:
+                parents[tdecl.name].add(b)
+                children[b].add(tdecl.name)
+        family_cache: dict = {}
+
+        def family(t: str) -> list:
+            if t not in family_cache:
+                seen, todo = {t}, [t]
+                for rel in (parents, children):
+                    todo = [t]
+                    while todo and len(seen) < 200:
+                        for nxt in rel.get(todo.pop(), ()):
+                            if nxt not in seen:
+                                seen.add(nxt)
+                                todo.append(nxt)
+                family_cache[t] = sorted(seen)
+            return family_cache[t]
+        by_class = defaultdict(list)
+        for fn in ex.functions:
+            parts = fn.qualname.split(".")
+            if len(parts) > 1:
+                by_class[(parts[-2], parts[-1])].append(fn)
         for f in ex.functions:
             # code the framework runs for this function although it never calls it (Spring @ModelAttribute, FastAPI Depends): a call
             for inv in f.invokes:
                 if inv["function"] in fn_ids and inv["function"] != f.id:
                     g.add_edge(Edge(f.id, "CALLS", inv["function"], inv.get("status") or SOURCE_CONFIRMED, "framework",
                                     inv.get("rule"), ev(f.file, f.line)))
+            if f.receivers:
+                for r in f.receivers:
+                    typ, _, callee = r.partition("#")
+                    if typ != "?":
+                        cands = [c for cls in family(typ) for c in by_class.get((cls, callee), ()) if c.id != f.id]
+                        if len(cands) == 1:
+                            g.add_edge(Edge(f.id, "CALLS", cands[0].id, SOURCE_CONFIRMED, "extract", None, ev(f.file, f.line)))
+                        elif cands:                       # one call, several implementations: which one runs is decided at run time
+                            g.ambiguous_calls += len(cands)
+                            for cand in cands:
+                                g.add_edge(Edge(f.id, "CALLS", cand.id, INFERRED, "extract", "INF-CALL-POLYMORPHIC", ev(f.file, f.line)))
+                        continue
+                    cands = [c for c in by_name.get(callee, []) if c.id != f.id]
+                    if len(cands) == 1:
+                        g.add_edge(Edge(f.id, "CALLS", cands[0].id, SOURCE_CONFIRMED, "extract", None, ev(f.file, f.line)))
+                    elif 1 < len(cands) <= AMBIGUOUS_MAX:
+                        g.ambiguous_calls += len(cands)
+                        for cand in cands:
+                            g.add_edge(Edge(f.id, "CALLS", cand.id, INFERRED, "extract", "INF-CALL-AMBIGUOUS", ev(f.file, f.line)))
+                    elif cands:
+                        g.ambiguous_dropped += 1          # a name shared by too many functions links nothing (it would link everything)
+                continue
             for callee in f.calls:
                 cands = [c for c in by_name.get(callee, []) if c.id != f.id]
                 if len(cands) > 1:
@@ -180,6 +235,9 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
                     same = same or [c for c in cands if c.file == f.file and "." not in c.qualname]
                     if len(same) == 1:
                         cands = same
+                if len(cands) > AMBIGUOUS_MAX:
+                    g.ambiguous_dropped += 1
+                    continue
                 if len(cands) == 1:
                     g.add_edge(Edge(f.id, "CALLS", cands[0].id, SOURCE_CONFIRMED, "extract", None, ev(f.file, f.line)))
                 elif len(cands) > 1:

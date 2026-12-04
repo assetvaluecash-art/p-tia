@@ -93,6 +93,8 @@ class Function:
                                                   # it never calls it (Spring @ModelAttribute / @InitBinder / @ExceptionHandler, FastAPI Depends)
     reads: list = field(default_factory=list)     # module-level names and own-class attributes ("self.x" / "this.x") the function reads:
                                                   # a changed module constant or class field reaches exactly these
+    receivers: list = field(default_factory=list) # "Type#method" for each call whose receiver type is known (Java declared types, this / self),
+                                                  # "?#method" when it is not: calls are linked through the type, not by name alone
 
 
 @dataclass

@@ -913,6 +913,12 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
         unknowns.append({"area": "ambiguous_intra_repo_calls", "count": g.ambiguous_calls, "affects_confidence": True,
                          "reason": f"{g.ambiguous_calls} intra-repository call candidate(s) matched more than one function; "
                                    "they are linked as inferred CALLS (INF-CALL-AMBIGUOUS), not as confirmed edges."})
+    if getattr(g, "ambiguous_dropped", 0):
+        from .graph import AMBIGUOUS_MAX
+        unknowns.append({"area": "calls_too_ambiguous", "count": g.ambiguous_dropped, "affects_confidence": True,
+                         "reason": f"{g.ambiguous_dropped} call(s) have no declared receiver type and name a function shared by more than "
+                                   f"{AMBIGUOUS_MAX} functions of the repository: they are not linked (they would link to all of them), so impact "
+                                   "through them is not followed."})
     if data_changes:
         mapped_by: dict = {}
         for s in seeds:

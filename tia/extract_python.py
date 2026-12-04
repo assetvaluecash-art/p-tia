@@ -937,9 +937,21 @@ def is_shared_config(path: str) -> bool:
     return bool(_SHARED.search(path)) and "/src/test/" not in "/" + path
 
 
+_PLACEHOLDER_DEFAULT = re.compile(r"\$\{[A-Za-z0-9_.\-]+:([^${}]*)\}")
+
+
+def placeholder_default(v):
+    """A Spring value written ${ENV_VAR:default} is the default unless the environment sets the variable: what the code itself says."""
+    if isinstance(v, str):
+        m = _PLACEHOLDER_DEFAULT.fullmatch(v.strip())
+        if m:
+            return m.group(1).strip()
+    return v
+
+
 def _context_of(props: dict) -> Optional[str]:
     for k in _CONTEXT_KEYS:
-        v = props.get(k)
+        v = placeholder_default(props.get(k))
         if isinstance(v, str) and re.fullmatch(r"/[A-Za-z0-9._~/-]*", v.strip()) and v.strip() != "/":
             return v.strip().rstrip("/")
     return None
@@ -1477,6 +1489,14 @@ def assemble(repo: str, commit: str, tree_paths: list, smap: dict, service: str,
         elif not path.endswith(TEXT_EXT + BINARY_EXT):
             out.non_python_files += 1
     resolve_django(out, strip)                 # Django url modules point at views in other files: routes are known only now
+    # Spring Boot's spring.jersey.application-path wins over @ApplicationPath for the JAX-RS resources of the service it configures
+    for root, files_ in ([(r, {p: t for p, t in small_files.items() if service_for(p, out.service_roots, "") == out.service_roots[r]})
+                          for r in sorted(out.service_roots)] or [(None, small_files)]):
+        jp = placeholder_default(spring_properties({p: t for p, t in files_.items() if is_service_config(p)}).get("spring.jersey.application-path"))
+        if isinstance(jp, str) and re.fullmatch(r"/?[A-Za-z0-9._~/-]*", jp.strip()):
+            svc = out.service if root is None else out.service_roots[root]
+            out.router_includes = [r for r in out.router_includes if r["router"] != f"jaxrs:{svc}"] + [
+                {"router": f"jaxrs:{svc}", "parent": None, "prefix": "/" + jp.strip().strip("/"), "file": None, "line": None}]
     resolve_router_prefixes(out, strip)        # FastAPI include_router / Flask register_blueprint prefixes live in other files
     resolve_dependencies(out)                  # FastAPI dependency aliases (CurrentUser) are declared in other files
     resolve_advice(out)                        # Spring @ControllerAdvice applies to the handlers of every controller

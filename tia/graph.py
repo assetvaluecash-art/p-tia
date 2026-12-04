@@ -200,21 +200,35 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
         funcs_by_module = defaultdict(list)
         for f in ex.functions:
             funcs_by_module[module_name(f.file)].append(f)
+        # indexes (a repository of thousands of tests and modules made the plain loops quadratic); the iteration order is the plain
+        # loops' order, so the graph is the same
+        mod_order = {m: i for i, m in enumerate(funcs_by_module)}
+        mods_by_last = defaultdict(list)
+        for m in funcs_by_module:
+            mods_by_last[m.rsplit(".", 1)[-1]].append(m)
+        fns_by_stem = defaultdict(list)
+        for f in ex.functions:
+            fns_by_stem[_file_stem(f.file)].append(f)
+        eps_by_method = defaultdict(list)
+        for ep in ex.endpoints:
+            eps_by_method[ep.method].append(ep)
         for t in ex.tests:
             linked = False
             for key in t.http_calls:
-                for ep in ex.endpoints:
-                    if ep.method == key[0] and _path_matches(ep.norm_path, key[1]):
+                for ep in eps_by_method.get(key[0], ()):
+                    if _path_matches(ep.norm_path, key[1]):
                         g.add_edge(Edge(t.id, "TESTS", ep.id, SOURCE_CONFIRMED, "test-http-call", None,
                                         ev(t.file, t.line)))
                         linked = True
-            for mod, funcs in funcs_by_module.items():
-                if mod in t.imports or any(i.endswith("." + mod) for i in t.imports):
-                    for f in funcs:
-                        if f.qualname.split(".")[-1] in t.called and f.id != t.id:
-                            g.add_edge(Edge(t.id, "TESTS", f.id, SOURCE_CONFIRMED, "test-import-call", None,
-                                            ev(t.file, t.line)))
-                            linked = True
+            # a module the test imports, or one whose name ends an import (backend.app.models imported as app.models): every dot-suffix
+            # of an import names a module the test may mean
+            suffixes = {".".join(p[k:]) for i in t.imports for p in [i.split(".")] for k in range(len(p))}
+            for mod in sorted((m for m in suffixes if m in mod_order), key=mod_order.get):
+                for f in funcs_by_module[mod]:
+                    if f.qualname.split(".")[-1] in t.called and f.id != t.id:
+                        g.add_edge(Edge(t.id, "TESTS", f.id, SOURCE_CONFIRMED, "test-import-call", None,
+                                        ev(t.file, t.line)))
+                        linked = True
             if not linked and _structural(t.file):
                 # structure-only languages (tia.lang.generic) have no module imports to go by: a test that calls a function whose name is
                 # unique in the repository tests it, the same rule CALLS edges use
@@ -225,8 +239,8 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
                         linked = True
             if test_naming and not linked and _structural(t.file):
                 stem = _test_stem(t.file)
-                for f in ex.functions:
-                    if stem and _file_stem(f.file) == stem and f.file != t.file:
+                for f in (fns_by_stem.get(stem, ()) if stem else ()):
+                    if f.file != t.file:
                         g.add_edge(Edge(t.id, "TESTS", f.id, INFERRED, "test-naming", "INF-TEST-NAMING", ev(t.file, t.line)))
                 linked = True
             if test_naming and not linked:
@@ -236,11 +250,10 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
                 else:
                     stem = stem[5:-3] if stem.startswith("test_") else stem[:-8] if stem.endswith("_test.py") else None
                 if stem:
-                    for mod, funcs in funcs_by_module.items():
-                        if mod.rsplit(".", 1)[-1] == stem:
-                            for f in funcs:
-                                g.add_edge(Edge(t.id, "TESTS", f.id, INFERRED, "test-naming", "INF-TEST-NAMING",
-                                                ev(t.file, t.line)))
+                    for mod in sorted(mods_by_last.get(stem, ()), key=mod_order.get):
+                        for f in funcs_by_module[mod]:
+                            g.add_edge(Edge(t.id, "TESTS", f.id, INFERRED, "test-naming", "INF-TEST-NAMING",
+                                            ev(t.file, t.line)))
 
     add_events(g, extracts)
     edges, unresolved, stats, synthetic = resolve_consumers(extracts, strip_prefixes)

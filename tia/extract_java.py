@@ -122,6 +122,12 @@ def _java_statuses(body: Node) -> list:
 
 AUTH_ANNOTATIONS = {"PreAuthorize", "PostAuthorize", "Secured", "RolesAllowed", "PermitAll", "DenyAll"}
 # methods Spring MVC runs for a controller's handlers without any handler calling them, and the rule named on the edge
+# JAX-RS (Jersey, RESTEasy, Quarkus, Fineract): a resource class or method carries @Path, an HTTP method carries @GET / @POST / ...
+JAXRS_VERBS = {"GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"}
+JAXRS_PACKAGES = ("javax.ws.rs", "jakarta.ws.rs")
+JAXRS_PARAMS = {"PathParam": "path", "QueryParam": "query", "HeaderParam": "header", "FormParam": "form", "CookieParam": "cookie",
+                "MatrixParam": "query"}
+JAXRS_NOT_BODY = {"Context", "Suspended", "BeanParam", "Parameter", "Valid", "NotNull"} | set(JAXRS_PARAMS)
 IMPLICIT_SPRING = {"ModelAttribute": "SPRING-MODEL-ATTRIBUTE", "InitBinder": "SPRING-INIT-BINDER", "ExceptionHandler": "SPRING-EXCEPTION-HANDLER"}
 
 
@@ -222,6 +228,7 @@ class _JavaVisitor:
         self.used_ids: dict[str, int] = {}
         self.class_auth: list = []                                      # authorisation annotations of the enclosing class
         self.class_fields: set = set()                                  # field names of the enclosing class (what its methods read)
+        self.jaxrs_class = False                                        # the enclosing class is a JAX-RS resource (@Path)
         self.type_names_used: set[str] = set()
 
     # ---- file-level pre-pass ------------------------------------------------------------------------------
@@ -564,6 +571,14 @@ class _JavaVisitor:
         is_interface = node.type == "interface_declaration"
         feign = mods.get("FeignClient")
         class_paths = self._mapping_paths(mods.get("RequestMapping"), [""]) if "RequestMapping" in mods else [""]
+        outer_jaxrs = self.jaxrs_class
+        self.jaxrs_class = "RequestMapping" not in mods and "Path" in mods and self._jaxrs()
+        if self.jaxrs_class:
+            class_paths = [self._const_str(self._arg(mods["Path"], "value")) or ""]
+        if "ApplicationPath" in mods and self._jaxrs():
+            # @ApplicationPath("/api") on the JAX-RS Application / ResourceConfig: every resource of the service is served under it
+            self.out.router_includes.append({"router": f"jaxrs:{self.service}", "parent": None, "file": self.path, "line": node.start_point[0] + 1,
+                                             "prefix": "/" + (self._const_str(self._arg(mods["ApplicationPath"], "value")) or "").strip("/")})
         outer_auth = self.class_auth
         self.class_auth = sorted({f"@{a}({_t(self._arg(mods[a], 'value'))})" if mods[a] else f"@{a}" for a in mods if a in AUTH_ANNOTATIONS})
         if not self.is_test_file and node.type == "class_declaration" and set(mods) & ENTITY_ANNOTATIONS:
@@ -612,6 +627,11 @@ class _JavaVisitor:
             if not self.is_test_file:
                 self._framework_calls(mods, visited)
         self.class_auth = outer_auth
+        self.jaxrs_class = outer_jaxrs
+
+    def _jaxrs(self) -> bool:
+        """@Path / @GET are JAX-RS's when the file imports them from javax.ws.rs or jakarta.ws.rs (explicitly or with a wildcard)."""
+        return any(i.startswith(JAXRS_PACKAGES) for i in self.import_list)
 
     def _framework_calls(self, cmods: dict, visited: list):
         """Spring runs a controller's @ModelAttribute and @InitBinder methods before each of its handlers, and its @ExceptionHandler methods
@@ -907,6 +927,10 @@ class _JavaVisitor:
             elif a == "RequestMapping":
                 node = self._arg(items, "method")
                 verbs = [_t(v).rsplit(".", 1)[-1].upper() for v in self._values(node)] or ["GET"]
+            elif a in JAXRS_VERBS and self._jaxrs():
+                p = self._const_str(self._arg(ann["Path"], "value")) if "Path" in ann else ""
+                out.append((a, p or ""))
+                continue
             else:
                 continue
             for p in self._mapping_paths(items, [""]):
@@ -976,8 +1000,24 @@ class _JavaVisitor:
         auth = sorted({f"@{a}({_t(self._arg(mods[a], 'value'))})" if mods[a] else f"@{a}" for a in mods if a in AUTH_ANNOTATIONS}
                       | set(self.class_auth))
         reqs, params = [], []
+        jaxrs = any(a in JAXRS_VERBS for a in mods) and self._jaxrs()
         for p in self._params(m):
             pm = self.annotations(next((c for c in p.children if c.type == "modifiers"), None))
+            if jaxrs:
+                jx = next((a for a in pm if a in JAXRS_PARAMS), None)
+                if jx is not None:
+                    pname = self._const_str(self._arg(pm[jx], "value")) or _t(p.child_by_field_name("name"))
+                    f = self._field(pm, p.child_by_field_name("type"))
+                    dv = self._const_str(self._arg(pm["DefaultValue"], "value")) if "DefaultValue" in pm else None
+                    f["required"] = JAXRS_PARAMS[jx] == "path" or ("NotNull" in pm and dv is None)    # JAX-RS parameters are optional
+                    if dv is not None:
+                        f["default"] = dv
+                    params.append({"name": pname, "in": JAXRS_PARAMS[jx], **f})
+                elif not (set(pm) & {"Context", "Suspended", "BeanParam"}):
+                    t = self.unwrap(p.child_by_field_name("type"))       # the one unannotated parameter is the request entity
+                    if t:
+                        reqs.append(t[5:-1] if t.startswith("List[") else t)
+                continue
             if "RequestBody" in pm or "ModelAttribute" in pm:
                 t = self.unwrap(p.child_by_field_name("type"))
                 if t:
@@ -1002,7 +1042,7 @@ class _JavaVisitor:
                     id=f"{self.service}:{verb} {np_}", service=self.service, repo=self.repo, method=verb, path=full,
                     norm_path=np_, handler=qual, handler_id=fid, file=self.path, line=line,
                     response_schema=resp, request_schemas=sorted(set(reqs)), params=params, response_shape=shape,
-                    success_status=status, auth=auth))
+                    success_status=status, auth=auth, router=f"jaxrs:{self.service}" if jaxrs else None))
 
     # ---- outbound calls ---------------------------------------------------------------------------------------------------------
     def _scan_body(self, body: Node, fid: str):

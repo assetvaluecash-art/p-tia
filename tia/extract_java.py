@@ -600,13 +600,14 @@ class _JavaVisitor:
                     b = _simple(_t(sn)).split("<")[0]
                     if b and b not in ("Object", "Record", "Enum"):
                         bases.append(b)
-            ifaces = node.child_by_field_name("interfaces") or next((c for c in node.children if c.type == "super_interfaces"), None)
-            if ifaces is not None:
-                for c in ifaces.children:
-                    if c.type in ("type_identifier", "scoped_type_identifier", "generic_type"):
-                        b = _simple(_t(c)).split("<")[0]
-                        if b:
-                            bases.append(b)
+            # implements (class) / extends (interface): the names sit in a type_list under the clause node
+            for clause in [c for c in node.children if c.type in ("super_interfaces", "extends_interfaces")]:
+                for c in [x for x in clause.children if x.type == "type_list"] or [clause]:
+                    for t_ in c.children:
+                        if t_.type in ("type_identifier", "scoped_type_identifier", "generic_type"):
+                            b = _simple(_t(t_)).split("<")[0]
+                            if b and b not in bases:
+                                bases.append(b)
             kind = "interface" if is_interface else "record" if node.type == "record_declaration" else "class"
             self.out.types.append(TypeDecl(id=f"{self.repo}:{self.path}::{name}", repo=self.repo, service=self.service, name=name,
                                            file=self.path, line=node.start_point[0] + 1, bases=bases, kind=kind))

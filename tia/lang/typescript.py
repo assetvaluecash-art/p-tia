@@ -232,6 +232,7 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
                         add_endpoint(out, service, repo, path, verb, full, qual, fid, m.start_point[0] + 1, strip, request_schemas=reqs,
                                      response_schema=resp if resp and re.fullmatch(r"[A-Z]\w*", resp) else None, params=prm, auth=auth,
                                      response_shape=shape)
+                        out.endpoints[-1].router = f"nest:{service}"           # app.setGlobalPrefix('api') applies to every controller
                 pending = []
             else:
                 pending = []
@@ -299,6 +300,14 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
                 calls = scan_calls(args[-1], None, http)
                 tname = string_value(args[0])
                 add_test(out, repo, path, f"{tname}@{n.start_point[0] + 1}", tname, n.start_point[0] + 1, [], calls, http)
+    # NestJS: app.setGlobalPrefix('api') (in main.ts) serves every controller of the service under the prefix
+    for n in walk(root):
+        if n.type == "call_expression" and text_of(n.child_by_field_name("function")).endswith(".setGlobalPrefix"):
+            argn = n.child_by_field_name("arguments")
+            pre = string_value(argn.named_children[0]) if argn is not None and argn.named_children else None
+            if pre is not None:
+                out.router_includes.append({"router": f"nest:{service}", "parent": None, "prefix": "/" + pre.strip("/"), "file": path,
+                                            "line": n.start_point[0] + 1})
     out.file_facts[path] = _file_facts(root, captured)
     return out
 

@@ -1417,7 +1417,7 @@ def resolve_router_prefixes(out: RepoExtract, strip: tuple = ()) -> None:
             if not pre:
                 eps.append(e)
                 continue
-            path = pre.rstrip("/") + ("" if e.path.startswith("/") else "/") + e.path
+            path = pre.rstrip("/") + ("" if e.path.startswith("/") or not e.path else "/") + e.path
             np_ = normalize_path(path, strip)
             eps.append(dataclasses.replace(e, path=path, norm_path=np_, id=f"{e.service}:{e.method} {np_}"))
     out.endpoints = eps
@@ -1439,6 +1439,11 @@ def flag_duplicate_routes(out: RepoExtract) -> None:
     for e in out.endpoints:
         if e.source == "code":
             by_id.setdefault(e.id, []).append(e)
+    # one handler registered twice for the same route (gin's "" and "/" variants of a group root) is one endpoint
+    drop = {id(x) for es in by_id.values() for x in es[1:] if len({y.handler_id for y in es}) == 1}
+    if drop:
+        out.endpoints = [e for e in out.endpoints if id(e) not in drop]
+        by_id = {k: es[:1] if len({y.handler_id for y in es}) == 1 else es for k, es in by_id.items()}
     for eid, es in sorted(by_id.items()):
         handlers = sorted({(x.file, x.line, x.handler) for x in es})
         if len(handlers) > 1:

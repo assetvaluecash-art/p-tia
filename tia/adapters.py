@@ -77,7 +77,7 @@ def _generic_labels() -> tuple:
 
 
 BUILTIN = (
-    Adapter("go", "go-1", (".go",), _go, _not_generated, ("net/http", "chi", "gin", "echo", "gorilla/mux", "httptest")),
+    Adapter("go", "go-2", (".go",), _go, _not_generated, ("net/http", "chi", "gin", "echo", "gorilla/mux", "httptest")),
     Adapter("csharp", "cs-2", (".cs",), _cs, _not_generated, ("ASP.NET Core controllers", "minimal APIs", "HttpClient", "DataAnnotations",
                                                               "xUnit", "NUnit", "MSTest")),
     Adapter("kotlin", "kt-1", (".kt", ".kts"), _kt, _not_generated, ("Spring", "RestTemplate", "WebClient", "Bean Validation", "MockMvc")),

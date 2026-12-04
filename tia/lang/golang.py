@@ -21,6 +21,8 @@ _P = parser(tree_sitter_go.language())
 VERBS = {"GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"}
 CHI = {"Get": "GET", "Post": "POST", "Put": "PUT", "Delete": "DELETE", "Patch": "PATCH", "Head": "HEAD"}
 CLIENT_VERBS = {"Get": "GET", "Post": "POST", "Head": "HEAD", "PostForm": "POST"}
+# a router created here has no prefix of its own (gin.Default(), echo.New(), chi.NewRouter(), ...)
+ROOT_CTORS = re.compile(r"^(gin\.(Default|New)|echo\.New|chi\.NewRouter|mux\.NewRouter|fiber\.New|http\.NewServeMux)$")
 
 
 def _tag(tag: str, key: str):
@@ -59,6 +61,15 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
         return out
     out.files_analysed = 1
     is_test = path.endswith("_test.go")
+    # route groups (gin/echo .Group("/api")) passed into registration functions of other packages: a route registered on a parameter
+    # gets its prefix from the callers (resolved at assembly, like FastAPI include_router); the package is the file's directory
+    pkg = path.rsplit("/", 1)[0].replace("/", ".") if "/" in path else "main"
+    imports: dict = {}
+    for n in walk(root):
+        if n.type == "import_spec" and n.child_by_field_name("path") is not None:
+            ip = text_of(n.child_by_field_name("path")).strip('"`')
+            alias = text_of(n.child_by_field_name("name")) if n.child_by_field_name("name") is not None else ip.rsplit("/", 1)[-1]
+            imports[alias] = ip.replace("/", ".")
     env_vars: dict = {}                                                    # variable -> config key (x := os.Getenv("X"))
     for n in walk(root):
         if n.type in ("var_spec", "const_spec", "short_var_declaration", "assignment_statement"):
@@ -114,6 +125,51 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
                           for p in (params.named_children if params is not None else []) if p.type == "parameter_declaration"],
                "returns": text_of(n.child_by_field_name("result")) or None}
         local_types = {}
+        param_idx = {}
+        for i, p in enumerate([p for p in (params.named_children if params is not None else []) if p.type == "parameter_declaration"]):
+            for c in p.children:
+                if c.type == "identifier":
+                    param_idx[text_of(c)] = i
+        groups, roots = {}, set()
+        for x in walk(body) if body is not None else []:
+            if x.type in ("short_var_declaration", "assignment_statement", "var_spec"):
+                left = x.child_by_field_name("left") or x.child_by_field_name("name")
+                right = x.child_by_field_name("right") or x.child_by_field_name("value")
+                lv = re.findall(r"[A-Za-z_]\w*", text_of(left))[:1] if left is not None else []
+                rv = right.named_children[0] if right is not None and right.type == "expression_list" and right.named_children else right
+                if lv and rv is not None and rv.type == "call_expression":
+                    fn_ = rv.child_by_field_name("function")
+                    if fn_ is not None and fn_.type == "selector_expression" and text_of(fn_.child_by_field_name("field")) == "Group":
+                        a_ = rv.child_by_field_name("arguments").named_children if rv.child_by_field_name("arguments") is not None else []
+                        if a_ and string_value(a_[0]) is not None:
+                            groups[lv[0]] = (fn_.child_by_field_name("operand"), string_value(a_[0]))
+                    elif fn_ is not None and ROOT_CTORS.match(text_of(fn_)):
+                        roots.add(lv[0])
+
+        def anchor(node, depth=0):
+            """(kind, prefix): kind ("param", i) / ("root",) / ("unknown",) for a router expression of this function."""
+            if node is None or depth > 12:
+                return ("unknown",), ""
+            if node.type == "identifier":
+                v = text_of(node)
+                if v in groups:
+                    base, pre = groups[v]
+                    a, p = anchor(base, depth + 1)
+                    return a, p + pre
+                if v in param_idx:
+                    return ("param", param_idx[v]), ""
+                if v in roots:
+                    return ("root",), ""
+            elif node.type == "call_expression":
+                fn_ = node.child_by_field_name("function")
+                if fn_ is not None and fn_.type == "selector_expression" and text_of(fn_.child_by_field_name("field")) == "Group":
+                    a_ = node.child_by_field_name("arguments").named_children if node.child_by_field_name("arguments") is not None else []
+                    if a_ and string_value(a_[0]) is not None:
+                        a, p = anchor(fn_.child_by_field_name("operand"), depth + 1)
+                        return a, p + string_value(a_[0])
+                if fn_ is not None and ROOT_CTORS.match(text_of(fn_)):
+                    return ("root",), ""
+            return ("unknown",), ""
         for x in walk(body) if body is not None else []:
             if x.type == "var_spec" and x.child_by_field_name("type") is not None:
                 local_types[text_of(x.child_by_field_name("name"))] = text_of(x.child_by_field_name("type")).lstrip("*")
@@ -130,7 +186,7 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
             calls.append(last)
             line = x.start_point[0] + 1
             # ---- routes
-            if last in ("HandleFunc", "Handle") and args and string_value(args[0]) is not None:
+            if last in ("HandleFunc", "Handle") and args and string_value(args[0]) is not None and not is_test:
                 pat = string_value(args[0])
                 verb, _, route = pat.partition(" ") if re.match(r"^[A-Z]+ /", pat) else ("", "", pat)
                 methods = [verb] if verb in VERBS else []
@@ -143,10 +199,19 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
                 for m_ in methods or ["GET"]:
                     add_endpoint(out, service, repo, path, m_, route, h, funcs.get(h, f"{repo}:{path}::{h}"), line, strip)
             elif (last in CHI or last.upper() in VERBS and last.isupper()) and len(args) >= 2 and string_value(args[0]) is not None \
-                    and fname.split(".")[0] not in ("http", "client", "c", "ctx") and not fname.startswith("http."):
+                    and fname.split(".")[0] not in ("http", "client", "c", "ctx") and not fname.startswith("http.") and not is_test:
                 verb = CHI.get(last, last.upper())
                 h = text_of(args[-1])
-                add_endpoint(out, service, repo, path, verb, string_value(args[0]), h, funcs.get(h, f"{repo}:{path}::{h}"), line, strip)
+                if args[-1].type == "func_literal":       # an inline handler is part of the function that registers it
+                    h = f"{name} (inline handler, line {args[-1].start_point[0] + 1})"
+                    funcs.setdefault(h, fid)
+                a, pre = anchor(fn.child_by_field_name("operand")) if fn is not None and fn.type == "selector_expression" else (("unknown",), "")
+                route = pre + string_value(args[0])
+                if not route and a[0] != "param":         # an empty route on a group passed in from outside gets its prefix later
+                    route = "/"
+                add_endpoint(out, service, repo, path, verb, route, h, funcs.get(h, f"{repo}:{path}::{h}"), line, strip)
+                if a[0] == "param":
+                    out.endpoints[-1].router = f"{pkg}.{name}:p{a[1]}"
             # ---- request bodies
             elif last in ("Decode", "ShouldBindJSON", "BindJSON", "ShouldBind", "Bind") and args:
                 v = text_of(args[0]).lstrip("&")
@@ -159,6 +224,19 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
                 t = local_types.get(v) or ((lit.group(1) or "") + lit.group(2) if lit else None)
                 if t and re.fullmatch(r"(\[\])?[A-Z]\w*", t):
                     funcs.setdefault("__resp__" + fid, t)
+            # ---- a router (group) passed to a registration function: its prefix applies to the routes that function registers
+            if not is_test and args:
+                target = None
+                if fn is not None and fn.type == "identifier":
+                    target = f"{pkg}.{fname}"
+                elif fn is not None and fn.type == "selector_expression" and text_of(fn.child_by_field_name("operand")) in imports:
+                    target = f"{imports[text_of(fn.child_by_field_name('operand'))]}.{text_of(fn.child_by_field_name('field'))}"
+                if target:
+                    for i, arg in enumerate(args):
+                        a, pre = anchor(arg)
+                        if a[0] == "param" or (a[0] == "root" and pre):
+                            out.router_includes.append({"router": f"{target}:p{i}", "parent": f"{pkg}.{name}:p{a[1]}" if a[0] == "param" else None,
+                                                        "prefix": pre, "file": path, "line": line})
             # ---- outbound calls
             if fname.startswith("http.") and last in CLIENT_VERBS and args or (re.search(r"[Cc]lient\.(Get|Post|Head)$", fname) and args):
                 add_callsite(out, repo, service, path, line, fid, CLIENT_VERBS.get(last, "GET"), _url(args[0], env_vars), strip)

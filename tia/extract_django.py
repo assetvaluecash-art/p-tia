@@ -117,6 +117,15 @@ def _names_list(n) -> list:
     return [_u(x).split(".")[-1] for x in n.elts] if isinstance(n, (ast.List, ast.Tuple)) else []
 
 
+def _list_parts(n) -> list:
+    """The list literals of [...] + [...] + f(...): what a concatenated urlpatterns lists."""
+    if isinstance(n, (ast.List, ast.Tuple)):
+        return [n]
+    if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add):
+        return _list_parts(n.left) + _list_parts(n.right)
+    return []
+
+
 def _pattern(call: ast.Call, names: _Names, lists: set) -> Optional[dict]:
     fname = _u(call.func).split(".")[-1]
     if fname not in URL_FUNCS or len(call.args) < 2:
@@ -137,6 +146,9 @@ def _pattern(call: ast.Call, names: _Names, lists: set) -> Optional[dict]:
             p["include_router"] = a.value.id
         elif isinstance(a, ast.Name) and a.id in lists:
             p["include_list"] = a.id
+        elif isinstance(a, (ast.List, ast.Tuple)) and a.elts and all(isinstance(x, ast.Call) for x in a.elts):
+            # include([path("login/", ...), path("logout/", ...)]) / include(([...], "namespace")): the patterns are right here
+            p["include_inline"] = [q for q in (_pattern(x, names, lists) for x in a.elts) if q is not None]
         else:
             p["unresolved"] = f"include({_u(a)[:80]}) cannot be followed"
     elif isinstance(v, ast.Call) and isinstance(v.func, ast.Attribute) and v.func.attr == "as_view":
@@ -221,8 +233,10 @@ def file_facts(repo: str, path: str, tree: ast.Module, is_test: bool, service: s
                 routers[tgt] = {"trailing_slash": bool(trailing), "registrations": []}
             elif tgt == "ROOT_URLCONF" and _s(val):
                 facts.append({"kind": "settings", "root_urlconf": _s(val), "file": path})
-            elif isinstance(val, (ast.List, ast.Tuple)):
-                pats = [p for p in (_pattern(e, names, list_names) for e in val.elts if isinstance(e, ast.Call)) if p]
+            elif isinstance(val, (ast.List, ast.Tuple)) or (tgt == "urlpatterns" and isinstance(val, ast.BinOp) and _list_parts(val)):
+                # urlpatterns = [...] + static(settings.MEDIA_URL, ...): the list parts are the routes (static() serves files)
+                pats = [p for part in ([val] if isinstance(val, (ast.List, ast.Tuple)) else _list_parts(val))
+                        for p in (_pattern(e, names, list_names) for e in part.elts if isinstance(e, ast.Call)) if p]
                 if tgt == "urlpatterns":
                     patterns += pats
                 else:
@@ -482,6 +496,8 @@ def resolve(out, strip: tuple = ()) -> None:
                     expand_router(here, router, uc)
             elif "include_list" in p:
                 walk(uc, uc["lists"].get(p["include_list"], []), here, depth + 1, seen)
+            elif "include_inline" in p:
+                walk(uc, p["include_inline"], here, depth + 1, seen)
             else:
                 view = find_view(p["view"])
                 if view is None:

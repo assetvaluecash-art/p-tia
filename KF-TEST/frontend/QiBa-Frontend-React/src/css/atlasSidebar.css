@@ -1,0 +1,59 @@
+/* ===== DOMAIN SECTION ===== */
+
+.domain-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  margin: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.domain-item:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+/* LEFT PART (dot + name) */
+.domain-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+/* DOT */
+.domain-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* TEXT */
+.domain-text {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #444;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* COUNT */
+.domain-count {
+  font-size: 0.7875rem;
+  color: #6b7280;
+  font-weight: 600;
+}
+
+/* ACTIVE STATE */
+.domain-item.active {
+  background: rgba(106, 63, 181, 0.1);
+}
+
+.domain-item.active .domain-text {
+  color: #6A3FB5;
+  font-weight: 600;
+}

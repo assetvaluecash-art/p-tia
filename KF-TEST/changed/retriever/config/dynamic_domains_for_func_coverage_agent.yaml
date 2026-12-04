@@ -1,0 +1,5 @@
+# Dynamic domains for Functional Coverage Agent (hybrid-retriever).
+# Managed via POST /domains/manage on this service (YAML only — no Weaviate).
+# Ingestion has its own copy + Weaviate class lifecycle.
+version: '1.0'
+domains: []

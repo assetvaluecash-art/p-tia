@@ -1,0 +1,258 @@
+:root {
+  --pi-bg: #fafafa;
+  --pi-surface: #ffffff;
+  --pi-border: #e5e7eb;
+  --pi-text: #0f172a;
+  --pi-text-dim: #6b7280;
+
+  --pi-blue: #2563eb;
+  --pi-amber: #f59e0b;
+  --pi-green: #16a34a;
+
+  --pi-radius: 8px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.pi-root {
+  display: grid;
+  grid-template-columns: 60% 40%;
+  gap: 16px;
+  padding: 16px;
+
+  height: calc(100vh - 140px);
+  max-height: calc(100vh - 140px);
+  overflow: hidden;
+}
+
+.pi-left,
+.pi-right {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--pi-surface);
+  border: 1px solid var(--pi-border);
+  border-radius: var(--pi-radius);
+}
+
+.header-node {
+  padding: 14px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #eee;
+  border-bottom: 1px solid var(--pi-border);
+}
+
+.pi-left .MuiDataGrid-root {
+  flex: 1;
+  min-height: 0;
+  cursor: pointer;
+}
+
+.pi-right-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto; 
+  padding: 16px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pi-right-title {
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.pi-right-subtitle {
+  font-size: 14px;
+  color: #2563eb;
+
+}
+
+.pi-group {
+  border-radius: 10px;
+  border: 1px solid var(--pi-border);
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.pi-group:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+}
+
+.pi-group-header {
+  padding: 10px 14px;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  display: flex;
+  justify-content: space-between;
+  cursor: pointer;
+  align-items: center;
+
+  background: rgba(255,255,255,0.4);
+  backdrop-filter: blur(4px);
+
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+}
+
+.pi-group-header:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+}
+
+.pi-group-body {
+  padding: 10px;
+}
+
+.pi-card {
+  background: rgba(255,255,255,0.7);
+  border: 1px solid rgba(0,0,0,0.05);
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 8px;
+
+  backdrop-filter: blur(4px);
+}
+
+.pi-card-title {
+  font-weight: 600;
+}
+
+.pi-card-sub {
+  font-size: 12px;
+  color: var(--pi-text-dim);
+}
+
+.pi-card-desc {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #475569;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.selected-row {
+  background: #eef6ff !important;
+}
+
+.pi-right-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.pi-right-body::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 6px;
+}
+
+.top-nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 16px;
+  border-bottom: 1px solid #e5e7eb;
+  background: transparent; /* ❌ removed black */
+}
+
+.top-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #6b7280;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+/* label */
+.nav-label {
+  white-space: nowrap;
+}
+
+/* count badge */
+.nav-count {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--nav-color);
+  color: white;
+  font-weight: 600;
+}
+
+/* hover */
+.top-nav-item:hover {
+  color: var(--nav-color);
+}
+
+/* ACTIVE TAB */
+.top-nav-item.active {
+  color: var(--nav-color);
+  font-weight: 600;
+}
+
+/* underline animation */
+.top-nav-item.active::after {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--nav-color);
+  border-radius: 2px;
+}
+
+/* optional glow (like screenshot feel) */
+.top-nav-item.active::before {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  left: 0;
+  width: 100%;
+  height: 6px;
+  background: var(--nav-color);
+  opacity: 0.2;
+  filter: blur(4px);
+}
+
+.pi-left .MuiDataGrid-virtualScroller::-webkit-scrollbar {
+  width: 6px;
+}
+
+.pi-left .MuiDataGrid-virtualScroller::-webkit-scrollbar-thumb {
+  background: #cbd5f5;
+  border-radius: 6px;
+}
+
+.pi-left .MuiDataGrid-virtualScroller::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+.pi-left .MuiDataGrid-cell:focus,
+.pi-left .MuiDataGrid-cell:focus-within {
+  outline: none !important;
+}
+
+.pi-left .MuiDataGrid-columnHeader:focus,
+.pi-left .MuiDataGrid-columnHeader:focus-within {
+  outline: none !important;
+}
+
+.pi-left .MuiDataGrid-row:focus,
+.pi-left .MuiDataGrid-row:focus-within {
+  outline: none !important;
+}

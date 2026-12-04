@@ -1,24 +1,33 @@
-# KF-TEST — Knowledge Fabric 2.5 fixtures for TIA
+# KF-TEST — Knowledge Fabric fixtures for TIA
 
-Two copies of **KFabric-Ingestion-V2** (KF 2.5 ingestion) for testing TIA:
+Fixtures sourced from **KF-V2-3** (ingestion + hybrid retriever). `original/` and `changed/` are currently **identical** copies — no planted diff yet.
+
+Also includes the **QiBa** React frontend as a separate upload fixture (one copy; not an original/changed pair).
 
 | Path | What it is |
 |------|------------|
-| `original/KFabric-Ingestion-V2/` | Unchanged KF 2.5 baseline |
-| `changed/KFabric-Ingestion-V2/` | Same tree + multi-area breaks (see [CHANGES.md](CHANGES.md)) |
-| `KFabric-Ingestion-V2-original.zip` | Zip of original |
-| `KFabric-Ingestion-V2-changed.zip` | Zip of changed |
+| `original/ingestion/` | KF-V2-3 ingestion (includes `KFabric-Ingestion-V2/`) |
+| `original/retriever/` | KF-V2-3 hybrid retriever |
+| `changed/ingestion/` | Same as original (identical for now) |
+| `changed/retriever/` | Same as original (identical for now) |
+| `KF-V2-3-original.zip` | Zip of `original/` (`ingestion/` + `retriever/`) |
+| `KF-V2-3-changed.zip` | Zip of `changed/` (identical content today) |
+| `frontend/QiBa-Frontend-React/` | QiBa React frontend (Vite) fixture |
+| `frontend/QiBa-Frontend-React.zip` | Zip of the QiBa frontend for upload demos |
 
-## Test Ask / graph (one landscape)
+Sources:
+- `/Users/aurthurj/Downloads/KF-V2-3` → `original/` and `changed/`
+- `/Users/aurthurj/Downloads/QiBa - Frontend - React` → `frontend/QiBa-Frontend-React/` (excludes `node_modules`, `.git`, `.venv`, `__pycache__`, `dist`, `build`, `.DS_Store`, `coverage`, `.next`, `.vite`)
 
-1. Open TIA → **Upload zip** → upload `KFabric-Ingestion-V2-original.zip` as name `KFabric-Ingestion-V2`.
-2. Wait for scan → **Code graph** / **Ask TIA** (e.g. who uses `get_job_client`).
+## Test Ask / graph
 
-## Test change impact (section 3 → 4)
+1. Open TIA → **Upload zip** → upload `KF-V2-3-original.zip` (repo name e.g. `KF-V2-3`).
+2. Wait for scan → **Code graph** / **Ask TIA**.
 
-1. Upload **original** zip first (same name).
-2. Upload **changed** zip again under the **same repository name** (new revision).
-3. **Analyse a change**: repo `KFabric-Ingestion-V2`, head = latest upload, base = previous upload.
-4. Open **4. Change Impact Report** → Findings → **Show** on Graph for the path walk.
+## Test change impact
 
-Expected themes (multi-area): removed `DELETE /jobs/{job_id}` and `GET /domains`; dropped schema fields `ray_dashboard_url` / `warning_count` / `weaviate_chunks`; HITL `auto_write` removed; `force_rewrite` default True; progress phase renames; `JobStatus.PAUSED` / no `CANCELLED`; matching test updates.
+1. Upload **original** zip first.
+2. Upload **changed** zip under the **same repository name** (new revision).
+3. **Analyse a change**: head = latest upload, base = previous upload.
+
+Until a break set is re-applied to `changed/`, expect **no meaningful diff** between revisions. See [CHANGES.md](CHANGES.md).

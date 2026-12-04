@@ -1,0 +1,72 @@
+<svg width="1200" height="240" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="blueGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#0066CC;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#004499;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="magentaGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#CC00CC;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#990099;stop-opacity:1" />
+    </linearGradient>
+    <filter id="softShadow">
+      <feDropShadow dx="1" dy="1" stdDeviation="1.5" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+      <path d="M 0 0 L 6 3 L 0 6 Z" fill="#bbb"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="240" fill="#ffffff"/>
+
+  <!-- Horizontal Flow -->
+  
+  <!-- Step 1: Load Sources -->
+  <rect x="20" y="90" width="130" height="60" rx="6" fill="url(#blueGrad)" filter="url(#softShadow)"/>
+  <text x="85" y="125" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="white" text-anchor="middle">Load Sources</text>
+  
+  <path d="M 150 120 L 175 120" stroke="#eee" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- Step 2: Structural Parsing -->
+  <rect x="175" y="90" width="140" height="60" rx="6" fill="url(#blueGrad)" filter="url(#softShadow)"/>
+  <text x="245" y="115" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="white" text-anchor="middle">Structural</text>
+  <text x="245" y="135" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="white" text-anchor="middle">Parsing</text>
+
+  <path d="M 315 120 L 340 120" stroke="#eee" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- Step 3: Semantic Enrichment -->
+  <rect x="340" y="90" width="140" height="60" rx="6" fill="url(#magentaGrad)" filter="url(#softShadow)"/>
+  <text x="410" y="115" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="white" text-anchor="middle">Semantic</text>
+  <text x="410" y="135" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="white" text-anchor="middle">Enrichment</text>
+
+  <path d="M 480 120 L 505 120" stroke="#eee" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- Step 4: Security Gating (PII) -->
+  <rect x="505" y="90" width="140" height="60" rx="6" fill="url(#magentaGrad)" filter="url(#softShadow)"/>
+  <text x="575" y="115" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="white" text-anchor="middle">Security</text>
+  <text x="575" y="135" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="white" text-anchor="middle">Gating (PII)</text>
+
+  <path d="M 645 120 L 685 120" stroke="#eee" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- Split to Parallel Stores -->
+  <path d="M 685 120 L 715 100" stroke="#eee" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 685 120 L 715 140" stroke="#eee" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- Step 5: Semantic Store -->
+  <rect x="715" y="75" width="180" height="40" rx="6" fill="#e8f4f8" stroke="#0066CC" stroke-width="1" filter="url(#softShadow)"/>
+  <text x="805" y="100" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#0066CC" text-anchor="middle">Semantic Store (parallel)</text>
+  
+  <!-- Step 6: Graph Store -->
+  <rect x="715" y="125" width="180" height="40" rx="6" fill="#f8e8f8" stroke="#CC00CC" stroke-width="1" filter="url(#softShadow)"/>
+  <text x="805" y="150" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#CC00CC" text-anchor="middle">Graph Store (parallel)</text>
+
+  <!-- Join to Report -->
+  <path d="M 895 95 L 935 110" stroke="#eee" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 895 145 L 935 130" stroke="#eee" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- Step 7: Knowledge Fabric Report -->
+  <rect x="935" y="90" width="240" height="60" rx="6" fill="url(#magentaGrad)" filter="url(#softShadow)"/>
+  <text x="1055" y="115" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="white" text-anchor="middle">Knowledge Fabric</text>
+  <text x="1055" y="135" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="white" text-anchor="middle">Report</text>
+
+</svg>

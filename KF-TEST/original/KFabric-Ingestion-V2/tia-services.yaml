@@ -1,4 +1,0 @@
-# TIA service identity for Knowledge Fabric ingestion (demo / local Ask)
-service: KFabric-Ingestion-V2
-owner: team-ingestion
-criticality: high

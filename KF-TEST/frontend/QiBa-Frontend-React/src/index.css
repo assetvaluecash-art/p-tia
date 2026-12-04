@@ -1,0 +1,48 @@
+@font-face {
+  font-family: 'AvenirLTStd';
+  src: url('./assets/fonts/AvenirLTStd-Roman.otf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Calibre";
+  src: url("https://cloud.typography.com/xxxxxxx/xxxxxxx/fonts/calibre-regular.woff2") format("woff2"),
+       url("https://cloud.typography.com/xxxxxxx/xxxxxxx/fonts/calibre-regular.woff") format("woff");
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("https://fonts.gstatic.com/s/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMa.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+
+body {
+  font-family: 'Inter', sans-serif !important;
+}
+
+button {
+  border-radius: 8px !important;
+}
+
+input {
+  border-radius: 8px !important;
+}
+
+html {
+  font-size: 100%
+}

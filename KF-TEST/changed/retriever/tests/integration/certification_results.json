@@ -1,0 +1,762 @@
+[
+  {
+    "domain": "corporate_commercial",
+    "intent": "knowledge_discovery",
+    "avg_latency_ms": 2469.0,
+    "max_latency_ms": 2527.2,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      8,
+      8,
+      8
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "corporate_commercial",
+    "intent": "change_impact",
+    "avg_latency_ms": 2196.7,
+    "max_latency_ms": 2219.8,
+    "chunk_counts": [
+      6,
+      6,
+      6
+    ],
+    "path_counts": [
+      7,
+      7,
+      7
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "corporate_commercial",
+    "intent": "test_coverage",
+    "avg_latency_ms": 2116.3,
+    "max_latency_ms": 2154.7,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      1,
+      1,
+      1
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "corporate_commercial",
+    "intent": "regression_scope",
+    "avg_latency_ms": 2287.0,
+    "max_latency_ms": 2302.3,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      6,
+      6,
+      6
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "corporate_commercial",
+    "intent": "defect_triage",
+    "avg_latency_ms": 2278.1,
+    "max_latency_ms": 2308.1,
+    "chunk_counts": [
+      3,
+      3,
+      3
+    ],
+    "path_counts": [
+      6,
+      6,
+      6
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "corporate_commercial",
+    "intent": "root_cause",
+    "avg_latency_ms": 3291.3,
+    "max_latency_ms": 3437.9,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      6,
+      6,
+      6
+    ],
+    "consistent": true,
+    "under_3s_target": false,
+    "errors": []
+  },
+  {
+    "domain": "corporate_commercial",
+    "intent": "compliance_control",
+    "avg_latency_ms": 2020.5,
+    "max_latency_ms": 2048.3,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      0,
+      0,
+      0
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "corporate_commercial",
+    "intent": "cross_domain_impact",
+    "avg_latency_ms": 2313.9,
+    "max_latency_ms": 2329.2,
+    "chunk_counts": [
+      3,
+      3,
+      3
+    ],
+    "path_counts": [
+      6,
+      6,
+      6
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "corporate_commercial",
+    "intent": "business_function_scoping",
+    "avg_latency_ms": 2545.3,
+    "max_latency_ms": 2566.5,
+    "chunk_counts": [
+      3,
+      3,
+      3
+    ],
+    "path_counts": [
+      10,
+      10,
+      10
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "corporate_commercial",
+    "intent": "story_test_basket",
+    "avg_latency_ms": 2128.6,
+    "max_latency_ms": 2147.5,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      1,
+      1,
+      1
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "corporate_commercial",
+    "intent": "ac_completeness_check",
+    "avg_latency_ms": 2104.1,
+    "max_latency_ms": 2109.8,
+    "chunk_counts": [
+      4,
+      4,
+      4
+    ],
+    "path_counts": [
+      1,
+      1,
+      1
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "corporate_commercial",
+    "intent": "sprint_defect_intelligence",
+    "avg_latency_ms": 2082.8,
+    "max_latency_ms": 2095.1,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      0,
+      0,
+      0
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "corporate_commercial",
+    "intent": "closed_loop_intelligence",
+    "avg_latency_ms": 2843.0,
+    "max_latency_ms": 2989.9,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      0,
+      0,
+      0
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "corporate_commercial",
+    "intent": "rule_control_coverage_gap",
+    "avg_latency_ms": 2159.2,
+    "max_latency_ms": 2260.4,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      1,
+      1,
+      1
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "corporate_commercial",
+    "intent": "story_governance_ancestry",
+    "avg_latency_ms": 4192.6,
+    "max_latency_ms": 6102.2,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      1,
+      1,
+      1
+    ],
+    "consistent": true,
+    "under_3s_target": false,
+    "errors": []
+  },
+  {
+    "domain": "corporate_commercial",
+    "intent": "test_case_staleness",
+    "avg_latency_ms": 2249.7,
+    "max_latency_ms": 2270.9,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      1,
+      1,
+      1
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "corporate_commercial",
+    "intent": "compliance_traceability",
+    "avg_latency_ms": 2278.9,
+    "max_latency_ms": 2295.7,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      1,
+      1,
+      1
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "corporate_commercial",
+    "intent": "system_change_impact",
+    "avg_latency_ms": 2385.8,
+    "max_latency_ms": 2408.3,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      6,
+      6,
+      6
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "corporate_commercial",
+    "intent": "actor_process_scope",
+    "avg_latency_ms": 2280.7,
+    "max_latency_ms": 2305.8,
+    "chunk_counts": [
+      1,
+      1,
+      1
+    ],
+    "path_counts": [
+      5,
+      5,
+      5
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "corporate_commercial",
+    "intent": "any",
+    "avg_latency_ms": 2747.5,
+    "max_latency_ms": 2797.8,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      10,
+      10,
+      10
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "knowledge_discovery",
+    "avg_latency_ms": 2928.2,
+    "max_latency_ms": 2973.0,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      9,
+      9,
+      9
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "change_impact",
+    "avg_latency_ms": 2447.8,
+    "max_latency_ms": 2489.0,
+    "chunk_counts": [
+      6,
+      6,
+      6
+    ],
+    "path_counts": [
+      7,
+      7,
+      7
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "test_coverage",
+    "avg_latency_ms": 2447.7,
+    "max_latency_ms": 2480.4,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      1,
+      1,
+      1
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "regression_scope",
+    "avg_latency_ms": 2763.4,
+    "max_latency_ms": 2803.4,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      6,
+      6,
+      6
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "defect_triage",
+    "avg_latency_ms": 2590.6,
+    "max_latency_ms": 2613.5,
+    "chunk_counts": [
+      3,
+      3,
+      3
+    ],
+    "path_counts": [
+      7,
+      7,
+      7
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "root_cause",
+    "avg_latency_ms": 2735.0,
+    "max_latency_ms": 2738.5,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      6,
+      6,
+      6
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "compliance_control",
+    "avg_latency_ms": 2275.8,
+    "max_latency_ms": 2304.6,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      0,
+      0,
+      0
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "cross_domain_impact",
+    "avg_latency_ms": 2719.4,
+    "max_latency_ms": 2737.7,
+    "chunk_counts": [
+      3,
+      3,
+      3
+    ],
+    "path_counts": [
+      6,
+      6,
+      6
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "business_function_scoping",
+    "avg_latency_ms": 3012.9,
+    "max_latency_ms": 3049.1,
+    "chunk_counts": [
+      3,
+      3,
+      3
+    ],
+    "path_counts": [
+      10,
+      10,
+      10
+    ],
+    "consistent": true,
+    "under_3s_target": false,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "story_test_basket",
+    "avg_latency_ms": 2431.7,
+    "max_latency_ms": 2453.9,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      1,
+      1,
+      1
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "ac_completeness_check",
+    "avg_latency_ms": 2371.0,
+    "max_latency_ms": 2391.0,
+    "chunk_counts": [
+      4,
+      4,
+      4
+    ],
+    "path_counts": [
+      1,
+      1,
+      1
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "sprint_defect_intelligence",
+    "avg_latency_ms": 2328.0,
+    "max_latency_ms": 2352.4,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      0,
+      0,
+      0
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "closed_loop_intelligence",
+    "avg_latency_ms": 11965.8,
+    "max_latency_ms": 12670.3,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      0,
+      0,
+      0
+    ],
+    "consistent": true,
+    "under_3s_target": false,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "rule_control_coverage_gap",
+    "avg_latency_ms": 2369.1,
+    "max_latency_ms": 2395.3,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      1,
+      1,
+      1
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "story_governance_ancestry",
+    "avg_latency_ms": 3004.4,
+    "max_latency_ms": 3409.0,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      3,
+      3,
+      3
+    ],
+    "consistent": true,
+    "under_3s_target": false,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "test_case_staleness",
+    "avg_latency_ms": 2427.5,
+    "max_latency_ms": 2444.6,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      1,
+      1,
+      1
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "compliance_traceability",
+    "avg_latency_ms": 2661.8,
+    "max_latency_ms": 3052.9,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      1,
+      1,
+      1
+    ],
+    "consistent": true,
+    "under_3s_target": false,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "system_change_impact",
+    "avg_latency_ms": 2738.9,
+    "max_latency_ms": 2767.5,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      6,
+      6,
+      6
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "actor_process_scope",
+    "avg_latency_ms": 2689.8,
+    "max_latency_ms": 2730.9,
+    "chunk_counts": [
+      1,
+      1,
+      1
+    ],
+    "path_counts": [
+      5,
+      5,
+      5
+    ],
+    "consistent": true,
+    "under_3s_target": true,
+    "errors": []
+  },
+  {
+    "domain": "ANY(None)",
+    "intent": "any",
+    "avg_latency_ms": 3144.8,
+    "max_latency_ms": 3158.7,
+    "chunk_counts": [
+      10,
+      10,
+      10
+    ],
+    "path_counts": [
+      10,
+      10,
+      10
+    ],
+    "consistent": true,
+    "under_3s_target": false,
+    "errors": []
+  }
+]

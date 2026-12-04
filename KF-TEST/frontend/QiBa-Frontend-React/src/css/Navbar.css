@@ -1,0 +1,12 @@
+.navBar {
+    height: 52.5px;
+    background: #fff;
+    border-bottom: 1px solid #ccc;
+    padding: 1%;
+    width: 100%;
+    flex-shrink: 0;
+
+    position: sticky;
+    top: 0;
+    z-index: 0;
+}

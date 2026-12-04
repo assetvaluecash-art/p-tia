@@ -1,0 +1,174 @@
+.main-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+.content-area {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.wrapper {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: #fff;
+  color: #444;
+  padding: 0px 4px 4px 4px;
+  overflow: auto;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.separator {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  color: '#6876D5';
+}
+
+.separator::before,
+.separator::after {
+  content: '';
+  flex: 1;
+  border-bottom: 1px solid #6876D5;
+}
+
+.separator:not(:empty)::before {
+  margin-right: .25em;
+}
+
+.separator:not(:empty)::after {
+  margin-left: .25em;
+}
+
+/* sidebar */
+.list-item-wrapper {
+  position: relative;
+  align-items: start;
+  padding: 1px 2px;
+}
+
+.icon-on-hover {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.list-item-wrapper:hover .icon-on-hover {
+  visibility: visible;
+  opacity: 1;
+  margin-right: 8px;
+}
+
+.chat-wrapper:hover {
+  background-color: #E8EBF9;
+  border-radius: 6px;
+}
+
+.activeSession {
+  background-color: #E8EBF9;
+  border-radius: 6px;
+}
+
+.contextMenu {
+  font-size: 14px;
+}
+
+.contextMenu svg {
+  width: 14px;
+  height: 14px;
+}
+
+.button svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* scrollbar css */
+
+/* Target the scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  /* Adjust width */
+  height: 8px;
+  /* For horizontal scrollbar */
+}
+
+/* Remove arrow heads (they are part of buttons) */
+::-webkit-scrollbar-button {
+  display: none;
+}
+
+/* Scrollbar track */
+::-webkit-scrollbar-track {
+  background: transparent;
+  /* Light background */
+  border-radius: 10px;
+  /* Rounded track */
+}
+
+/* Scrollbar thumb */
+::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  /* Thumb color */
+  border-radius: 10px;
+  /* Rounded thumb */
+}
+
+/* On hover */
+::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+.react-flow__handle {
+  background: transparent !important;
+
+  border: none !important;
+
+  width: 6px !important;
+
+  height: 6px !important;
+  opacity: 0 !important;
+
+}
+
+.truncate-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.see-more {
+  color: #214e8f;
+  font-weight: 500;
+  cursor: pointer;
+  margin-left: 4px;
+}
+
+.table-td-text {
+  font-size: 1rem;
+  color: #212529;
+  font-weight: 400;
+}
+
+.app-layout {
+  display: flex;
+  height: 100vh;
+}
+
+.right-section {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+}

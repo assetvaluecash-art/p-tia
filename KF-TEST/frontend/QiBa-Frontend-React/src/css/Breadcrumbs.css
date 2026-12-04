@@ -1,0 +1,59 @@
+:root {
+  --bc-text: #0f172a;
+  --bc-dim: #6b7280;
+  --bc-link: #2563eb;
+  --bc-sep: #9ca3af;
+  --bc-bg: transparent;
+}
+
+.bc-root {
+  background: var(--bc-bg);
+  padding: 8px 0 12px 0;         /* compact spacing */
+}
+
+.bc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-family: Inter, Segoe UI, system-ui, -apple-system, Arial, sans-serif;
+  font-size: 14px;
+}
+
+.bc-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bc-link {
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 0;
+  margin: 0;
+  color: var(--bc-link);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bc-link:hover {
+  text-decoration: underline;
+}
+
+.bc-current {
+  color: var(--bc-dim);
+  font-weight: 600;
+}
+
+.bc-current.is-last {
+  color: var(--bc-text);
+}
+
+.bc-sep {
+  color: var(--bc-sep);
+  user-select: none;
+}

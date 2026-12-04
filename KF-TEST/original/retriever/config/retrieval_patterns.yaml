@@ -1,0 +1,178 @@
+# Retrieval Patterns — Intent-to-Category and Relationship Mapping
+# Used by the retriever and test harness. NOT included in LLM prompts.
+# v1.2
+
+traversal_patterns:
+  knowledge_discovery:
+    description: "What do we know about X?"
+    primary_categories: [Requirement, Process, Rule, Control, Regulation, TechnicalSpec, TechnicalOps]
+    secondary_categories: [UserStory, TestCase, Defect, Incident, AcceptanceCriteria]
+    relationship_types: [IMPLEMENTS, GOVERNED_BY, USES, PART_OF, IMPACTS]
+    max_depth: 2
+
+
+  change_impact:
+    description: "Given a change, what is the blast radius?"
+    primary_categories: [UserStory, Requirement, Process]
+    secondary_categories: [TestCase, AcceptanceCriteria, System, Rule, Control]
+    relationship_types: [IMPLEMENTS, IMPACTS, COVERS, GOVERNED_BY, USES, MITIGATES]
+    # Deep directed upstream + downstream journey from chunk seeds.
+    max_depth: 6
+
+
+  test_coverage:
+    description: "Is requirement X fully covered?"
+    primary_categories: [TestCase, AcceptanceCriteria, Requirement]
+    secondary_categories: [UserStory, Defect]
+    relationship_types: [COVERS, IMPLEMENTS, LINKED_TO]
+    max_depth: 2
+
+
+  regression_scope:
+    description: "If system/process X changes, which test cases?"
+    primary_categories: [TestCase, Process, System]
+    secondary_categories: [Requirement, UserStory, AcceptanceCriteria]
+    relationship_types: [USES, IMPACTS, COVERS, IMPLEMENTS]
+    max_depth: 5
+
+
+  defect_triage:
+    description: "Triage defect X — what is its context?"
+    primary_categories: [Defect, TestCase, Requirement, Incident]
+    secondary_categories: [Process, System, UserStory, Rule]
+    relationship_types: [LINKED_TO, IMPACTS, COVERS, IMPLEMENTS, GOVERNED_BY, USES]
+    max_depth: 3
+
+
+  root_cause:
+    description: "Causal chain for incident X"
+    primary_categories: [Incident, Defect, Process, System]
+    secondary_categories: [TestCase, Rule, Control, Requirement]
+    relationship_types: [LINKED_TO, IMPACTS, USES, GOVERNED_BY, MITIGATES]
+    max_depth: 3
+
+
+  compliance_control:
+    description: "What controls/regulations govern X?"
+    primary_categories: [Control, Regulation, Rule, Process]
+    secondary_categories: [System, Defect, Incident]
+    relationship_types: [MITIGATES, ENFORCED_BY, COMPLIANT_WITH, GOVERNED_BY]
+    max_depth: 3
+
+
+  cross_domain_impact:
+    description: "Cross-domain blast radius of X"
+    primary_categories: [Process, System, Regulation, Control]
+    secondary_categories: [Requirement, Defect, Incident, Rule]
+    relationship_types: [IMPACTS, COMPLIANT_WITH, USES, INTEGRATES_WITH, MITIGATES]
+    max_depth: 3
+
+
+  # ---------------------------------------------------------------------------
+  # NEW PATTERNS — v1.1 — PO and Testing Team intents
+  # ---------------------------------------------------------------------------
+
+  business_function_scoping:
+    description: "Before writing a user story, which Function, sub-functions, processes and system does this business change touch?"
+    primary_categories: [Function, SubFunction, Process, System]
+    secondary_categories: [Rule]
+    relationship_types: [PART_OF, IMPACTS, USES, INTEGRATES_WITH, GOVERNED_BY]
+    max_depth: 2
+
+
+  story_test_basket:
+    description: "Given one or more user story IDs, return the exact test cases to run for sprint regression."
+    primary_categories: [UserStory, Requirement, TestCase]
+    secondary_categories: []
+    relationship_types: [IMPLEMENTS, COVERS]
+    max_depth: 2
+
+
+  ac_completeness_check:
+    description: "For a given requirement, are all acceptance criteria defined and mapped to test cases?"
+    primary_categories: [AcceptanceCriteria, Requirement, TestCase]
+    secondary_categories: []
+    relationship_types: [VALIDATES, COVERS]
+    max_depth: 2
+
+
+  sprint_defect_intelligence:
+    description: "Before writing test cases for an area, what historically broke, what missed it, and did it reach production?"
+    primary_categories: [Defect, Requirement, TestCase]
+    secondary_categories: [Incident, Process]
+    relationship_types: [VIOLATES, MISSED_BY, LINKED_TO]
+    max_depth: 2
+
+
+  closed_loop_intelligence:
+    description: "Match written test scenarios against historical defect and incident nodes to surface repeat failure patterns, defect leakage paths, and production escapes for risk-scored test design."
+    match_mode: semantic_first
+    primary_categories: [Defect, Incident]
+    secondary_categories: [Requirement, TestCase]
+    relationship_types: [VIOLATES, MISSED_BY, LINKED_TO]
+    max_depth: 2
+
+
+  rule_control_coverage_gap:
+    description: "Which governing rules and controls in this process area have no test case coverage?"
+    primary_categories: [Rule, Control, TestCase]
+    secondary_categories: [Regulation]
+    relationship_types: [GOVERNED_BY, MITIGATES, COVERS]
+    max_depth: 3
+
+
+  story_governance_ancestry:
+    description: "What rules and regulations constrain this user story — full governance context before writing acceptance criteria?"
+    primary_categories: [UserStory, Rule, Regulation]
+    secondary_categories: [Control]
+    relationship_types: [IMPLEMENTS, GOVERNED_BY, ENFORCED_BY]
+    max_depth: 3
+
+
+  test_case_staleness:
+    description: "Which test cases are linked to requirements modified by recent user stories and may need update?"
+    primary_categories: [UserStory, Requirement, TestCase]
+    secondary_categories: []
+    relationship_types: [IMPLEMENTS, COVERS]
+    max_depth: 2
+
+
+  compliance_traceability:
+    description: "For a given regulation, are all enforcing controls implemented in tested processes end-to-end?"
+    primary_categories: [Regulation, Control, TestCase]
+    secondary_categories: [Defect]
+    relationship_types: [ENFORCED_BY, MITIGATES, COVERS]
+    max_depth: 3
+
+
+  system_change_impact:
+    description: "System X is changing — which processes depend on it, what test cases cover them, and what incidents has it had?"
+    primary_categories: [System, Process, TestCase]
+    secondary_categories: [Requirement, Incident]
+    relationship_types: [USES, IMPACTS, COVERS]
+    max_depth: 5
+
+
+  actor_process_scope:
+    description: "What processes does role X perform, what requirements govern them, and what rules apply?"
+    primary_categories: [Actor, Process, Requirement]
+    secondary_categories: [Rule]
+    relationship_types: [PERFORMS, IMPACTS, GOVERNED_BY]
+    max_depth: 2
+
+
+  functional_coverage_agent:
+    description: "What is the functional coverage of X?"
+    primary_categories: [TestCase, AcceptanceCriteria, UserStory]
+    secondary_categories: [Process, Defect, Rule]
+    relationship_types: [COVERS, IMPLEMENTS, LINKED_TO]
+    max_depth: 2
+
+
+  any:
+    description: "General query — no pattern-specific filtering"
+    primary_categories: []
+    secondary_categories: []
+    relationship_types: []
+    max_depth: 2
+

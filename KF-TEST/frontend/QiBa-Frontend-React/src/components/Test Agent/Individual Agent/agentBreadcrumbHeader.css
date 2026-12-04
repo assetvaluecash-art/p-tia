@@ -1,0 +1,19 @@
+.individual-agent-info-btn.MuiIconButton-root {
+  width: 2.025rem;
+  height: 2.025rem;
+  border: 1px solid #dbe4e9;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #005188;
+}
+
+.individual-agent-info-btn.MuiIconButton-root:hover {
+  background: #eaf6fc;
+  border-color: #659ad2;
+  color: #005188;
+}
+
+.agent-header-right {
+  display: flex;
+  align-items: center;
+}

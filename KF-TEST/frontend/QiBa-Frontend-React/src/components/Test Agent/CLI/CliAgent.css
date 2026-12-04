@@ -1,0 +1,555 @@
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap");
+
+:root {
+    --cliagent-primary: #005188;
+    --cliagent-primary-hover: #003f69;
+    --cliagent-border: #e5e5e3;
+    --cliagent-text: #333333;
+    --cliagent-text-muted: #000000;
+    --cliagent-text-faint: #000000;
+    --cliagent-breadcrumb: #666666;
+    --cliagent-desc-neutral: #888888;
+}
+
+
+.cliagent-root {
+    width: 100%;
+    font-family: "Montserrat", sans-serif;
+    color: var(--cliagent-text);
+    background: #ffffff;
+}
+
+.cliagent-container {
+    /* max-width: 1400px; */
+    margin: 0 auto;
+    padding: 1rem 1.25rem;
+}
+
+@media (min-width: 992px) {
+    .cliagent-container {
+        padding: 1.25rem 2rem;
+    }
+}
+
+.cliagent-container>*+* {
+    margin-top: 1.5rem;
+}
+
+@media (min-width: 992px) {
+    .cliagent-container>*+* {
+        margin-top: 1.5rem;
+    }
+}
+
+
+.cliagent-min-w-0 {
+    min-width: 0;
+}
+
+
+.cliagent-header {
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--cliagent-border);
+}
+
+@media (min-width: 992px) {
+    .cliagent-header {
+        padding-bottom: 1.5rem;
+    }
+}
+
+.cliagent-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 0.4375rem;
+    font-size: 0.75625rem;
+    color: var(--cliagent-breadcrumb);
+    margin-bottom: 0.75rem;
+}
+
+.cliagent-breadcrumb .current {
+    color: #000000;
+}
+
+.cliagent-header-icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 9px;
+    background: #eaf4fa;
+    color: var(--cliagent-primary);
+}
+
+@media (min-width: 992px) {
+    .cliagent-header-icon {
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+}
+
+.cliagent-eyebrow {
+    font-size: 0.75625rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.13em;
+    color: var(--cliagent-primary);
+}
+
+@media (min-width: 992px) {
+    .cliagent-eyebrow {
+        font-size: 0.825rem;
+    }
+}
+
+.cliagent-title {
+    margin: 0.125rem 0 0;
+    font-size: 1.58125rem;
+    font-weight: 600;
+    letter-spacing: -0.4px;
+    color: var(--cliagent-text);
+}
+
+@media (min-width: 992px) {
+    .cliagent-title {
+        font-size: 1.925rem;
+    }
+}
+
+.cliagent-description {
+    max-width: 760px;
+    margin: 0.75rem 0 0;
+    font-size: 0.825rem;
+    line-height: 1.4;
+    color: var(--cliagent-text-muted);
+}
+
+@media (min-width: 992px) {
+    .cliagent-description {
+        font-size: 0.89375rem;
+        line-height: 1.5;
+    }
+}
+
+.cliagent-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+    padding: 0.625rem 1rem;
+    border: 0;
+    border-radius: 10px;
+    background: var(--cliagent-primary);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.89375rem;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    transition: background-color 0.15s ease;
+}
+
+.cliagent-btn-primary:hover,
+.cliagent-btn-primary:focus {
+    background: var(--cliagent-primary-hover);
+    color: #ffffff;
+}
+
+
+.cliagent-matrix {
+    display: grid;
+    background: transparent;
+}
+
+.cliagent-matrix--error {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 6.5rem;
+    border: 1px solid var(--cliagent-border);
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.cliagent-matrix-error-text {
+    font-size: 0.7875rem;
+    font-weight: 500;
+    text-align: center;
+}
+
+.cliagent-matrix-card {
+    background: #ffffff;
+    padding: 1rem;
+    transition: background-color 0.15s ease;
+}
+
+@media (min-width: 992px) {
+    .cliagent-matrix-card {
+        padding: 1.25rem;
+    }
+}
+
+.cliagent-matrix-card:hover {
+    background: #fafafa;
+}
+
+
+.cliagent-matrix-card.bordered {
+    border: 1px solid var(--cliagent-border);
+    border-radius: 12px;
+    box-shadow: 0 3px 14px rgba(0, 0, 0, 0.025);
+}
+
+.cliagent-metric-label {
+    font-size: 0.92125rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--cliagent-text-faint);
+}
+
+@media (min-width: 992px) {
+    .cliagent-metric-label {
+        font-size: 0.75625rem;
+    }
+}
+
+.cliagent-metric-icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 8px;
+}
+
+@media (min-width: 992px) {
+    .cliagent-metric-icon {
+        width: 2rem;
+        height: 2rem;
+    }
+}
+
+.cliagent-metric-value {
+    margin-top: 0.75rem;
+    font-size: 1.5125rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--cliagent-text);
+}
+
+@media (min-width: 992px) {
+    .cliagent-metric-value {
+        font-size: 1.71875rem;
+    }
+}
+
+.cliagent-metric-desc {
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+@media (min-width: 992px) {
+    .cliagent-metric-desc {
+        font-size: 0.75rem;
+    }
+}
+
+/* ── Data table (Test Coverage runs) ─────────────────────────────────────── */
+.cliagent-table {
+    border: 1px solid #e3e6e8;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #ffffff;
+}
+
+.cliagent-table-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid #e8eaeb;
+    background: #ffffff;
+}
+
+.cliagent-table-title {
+    font-size: 0.95625rem;
+    font-weight: 500;
+    color: #000000;
+    line-height: 1.3;
+}
+
+.cliagent-table-subtitle {
+    margin-top: 0.1875rem;
+    font-size: 0.73125rem;
+    font-weight: 500;
+    line-height: 1.05rem;
+    color: #666666;
+}
+
+.cliagent-table-badge {
+    flex-shrink: 0;
+    font-size: 0.73125rem;
+    font-weight: 500;
+    color: #005188;
+    background: #eaf4fa;
+    border: 1px solid #d3e7f1;
+    padding: 0.3125rem 0.5rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.cliagent-table-scroll {
+    overflow-x: auto;
+    width: 100%;
+}
+
+.cliagent-table-grid {
+    table-layout: fixed;
+    width: 100%;
+    border-collapse: collapse;
+    font-family: "Montserrat", sans-serif !important;
+}
+
+.cliagent-table-grid .MuiTableCell-root {
+    font-family: "Montserrat", sans-serif !important;
+    border-bottom: 1px solid #edf0f1;
+    padding: 0.75rem 1rem;
+    vertical-align: middle;
+}
+
+.cliagent-table-header-row .MuiTableCell-root {
+    background: #f7f8f9;
+    color: #666666;
+    font-size: 0.73125rem;
+    font-weight: 500;
+    text-transform: none;
+    line-height: 1.3;
+    white-space: nowrap;
+    border-bottom: 1px solid #edf0f1;
+}
+
+.cliagent-table-row:hover {
+    background: #fafaf8;
+}
+
+.cliagent-table-row:last-child .MuiTableCell-root {
+    border-bottom: 0;
+}
+
+.cliagent-table-primary {
+    display: block;
+    font-size: 0.7875rem;
+    font-weight: 500;
+    color: #000000;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cliagent-table-meta {
+    display: block;
+    font-size: 0.73125rem;
+    font-weight: 500;
+    color: #555555;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cliagent-run-id-link {
+    display: inline;
+    max-width: 100%;
+    border: none;
+    background: none;
+    padding: 0;
+    margin: 0;
+    color: #005188;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    text-align: left;
+}
+
+.cliagent-run-id-link:hover {
+    color: #003d66;
+}
+
+.cliagent-table-empty {
+    text-align: center !important;
+    font-size: 0.7875rem !important;
+    font-weight: 500 !important;
+    color: #888888 !important;
+    padding: 1.5rem 1rem !important;
+}
+
+.cliagent-table-error {
+    padding: 1.5rem 1rem;
+    font-size: 0.7875rem;
+    font-weight: 500;
+    text-align: center;
+}
+
+.cliagent-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.73125rem;
+    border: 1px solid #dededb;
+    border-radius: 4px;
+    padding: 3px 6px;
+    font-weight: 500;
+    background: #fff;
+    color: #000;
+    width: max-content;
+    white-space: nowrap;
+}
+
+.cliagent-status-dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: #9b9b9b;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.cliagent-status--success {
+    color: #238f84;
+}
+
+.cliagent-status--success .cliagent-status-dot {
+    background: #32beaf;
+}
+
+.cliagent-status--danger {
+    color: #c72f67;
+}
+
+.cliagent-status--danger .cliagent-status-dot {
+    background: #f8207a;
+}
+
+.cliagent-status--info {
+    color: #005188;
+}
+
+.cliagent-status--info .cliagent-status-dot {
+    background: #005188;
+}
+
+.cliagent-status--warning {
+    color: #c47a2c;
+}
+
+.cliagent-status--warning .cliagent-status-dot {
+    background: #f79646;
+}
+
+.cliagent-table-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.cliagent-action-btn.MuiIconButton-root {
+    width: 2.025rem;
+    height: 2.025rem;
+    border: 1px solid #dbe4e9;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #005188;
+    padding: 0;
+}
+
+.cliagent-action-btn.MuiIconButton-root:hover {
+    background: #eaf6fc;
+    border-color: #659ad2;
+    color: #005188;
+}
+
+.cliagent-action-btn.MuiIconButton-root.Mui-disabled {
+    border-color: #e8eaeb;
+    color: #b0b7bd;
+    background: #f7f8f9;
+}
+
+@keyframes cliagent-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.cliagent-action-spin {
+    animation: cliagent-spin 0.8s linear infinite;
+}
+
+.cliagent-table-pagination.MuiTablePagination-root {
+    border-top: 1px solid #e8eaeb;
+    background: #ffffff;
+    color: #555555;
+    font-family: "Montserrat", sans-serif !important;
+    min-height: 3rem;
+    overflow: hidden;
+}
+
+.cliagent-table-pagination .MuiToolbar-root {
+    min-height: 3rem !important;
+    height: 3rem;
+    padding-left: 1rem;
+    padding-right: 0.5rem;
+    font-family: "Montserrat", sans-serif !important;
+}
+
+.cliagent-table-pagination .MuiTablePagination-selectLabel,
+.cliagent-table-pagination .MuiTablePagination-displayedRows {
+    font-family: "Montserrat", sans-serif !important;
+    font-size: 0.73125rem;
+    font-weight: 500;
+    color: #555555;
+    margin: 0;
+}
+
+.cliagent-table-pagination .MuiTablePagination-select {
+    font-family: "Montserrat", sans-serif !important;
+    font-size: 0.73125rem;
+    font-weight: 500;
+    color: #000000;
+}
+
+.cliagent-table-pagination .MuiTablePagination-actions {
+    margin-left: 0.5rem;
+}
+
+.cliagent-table-pagination .MuiIconButton-root {
+    color: #005188;
+    padding: 0.375rem;
+}
+
+.cliagent-table-pagination .MuiIconButton-root.Mui-disabled {
+    color: #b0b7bd;
+}
+
+.cliagent-table-pagination .MuiTablePagination-input {
+    margin-right: 0.75rem;
+    margin-left: 0.25rem;
+}
+
+
+.cliagent-breadcrumb-link {
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.cliagent-breadcrumb-link:hover {
+    text-decoration: underline;
+}

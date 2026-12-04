@@ -42,6 +42,8 @@ class Endpoint:
     success_status: Optional[int] = None         # the declared success status (201 for a create), when the code states it
     auth: list = field(default_factory=list)     # authentication / authorisation markers on the route (Depends(get_current_user), @PreAuthorize)
     source: str = "code"                         # "code" | "openapi" (declared in a specification file only)
+    operation: Optional[str] = None              # the OpenAPI operation id (@Operation(operationId=...), else the handler's name): what a client
+                                                 # generated from the specification calls, so a test using that client reaches this endpoint
     router: Optional[str] = None                 # Python: "<module>:<router variable>" the route is declared on; its include prefixes are
                                                  # applied at assembly (include_router(..., prefix=), register_blueprint(..., url_prefix=))
 

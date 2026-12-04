@@ -254,10 +254,8 @@ def _describe(r: dict) -> str:
 
 # ---- API inventory -------------------------------------------------------------------------------------------------------------------
 def _handler_statuses(ex, handler_id: str) -> list:
-    by_id = {f.id: f for f in ex.functions}
-    by_name: dict = {}
-    for f in ex.functions:
-        by_name.setdefault(f.qualname.split(".")[-1], []).append(f)
+    from .graphstructure import function_index
+    by_id, by_name = function_index(ex)
     seen, todo, out = {handler_id}, [handler_id], []
     while todo:
         f = by_id.get(todo.pop())

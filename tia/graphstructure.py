@@ -37,12 +37,29 @@ def _options(el: dict) -> list:
     return out
 
 
-def _statuses(ex, handler_id: str) -> list:
-    """Error statuses the handler (and the functions it calls, resolved by unique name) answers with."""
+_INDEX: dict = {}
+
+
+def function_index(ex) -> tuple:
+    """(by id, by short name) of an extract's functions, built once per extract (a per-endpoint rebuild made a repository of 35,000
+    functions and 1,000 endpoints take minutes). Keyed by the extract object; the latest few are kept."""
+    key = id(ex)
+    hit = _INDEX.get(key)
+    if hit is not None and hit[0] is ex and hit[1] == len(ex.functions):
+        return hit[2]
     by_id = {f.id: f for f in ex.functions}
     by_name: dict = {}
     for f in ex.functions:
         by_name.setdefault(f.qualname.split(".")[-1], []).append(f)
+    if len(_INDEX) > 16:
+        _INDEX.clear()
+    _INDEX[key] = (ex, len(ex.functions), (by_id, by_name))
+    return by_id, by_name
+
+
+def _statuses(ex, handler_id: str) -> list:
+    """Error statuses the handler (and the functions it calls, resolved by unique name) answers with."""
+    by_id, by_name = function_index(ex)
     seen, todo, out = {handler_id}, [handler_id], set()
     while todo:
         f = by_id.get(todo.pop())

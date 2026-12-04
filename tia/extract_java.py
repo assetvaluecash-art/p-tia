@@ -984,7 +984,7 @@ class _JavaVisitor:
                                            signature=sig, body_hash=h, filters=_stream_filters(body) if body is not None else [],
                                            statuses=_java_statuses(body) if body is not None else [], end_line=m.end_point[0] + 1,
                                            reads=sorted(reads)[:200], receivers=self._receivers(m, body, scope)))
-        if mapped:
+        if mapped and not self.is_test_file:            # a resource declared inside a test is a test fixture, not the product's API
             self._add_endpoints(m, fid, qual, line, mapped, class_paths)
         if body is not None:
             self._scan_body(body, fid)
@@ -1086,7 +1086,9 @@ class _JavaVisitor:
                     id=f"{self.service}:{verb} {np_}", service=self.service, repo=self.repo, method=verb, path=full,
                     norm_path=np_, handler=qual, handler_id=fid, file=self.path, line=line,
                     response_schema=resp, request_schemas=sorted(set(reqs)), params=params, response_shape=shape,
-                    success_status=status, auth=auth, router=f"jaxrs:{self.service}" if jaxrs else None))
+                    success_status=status, auth=auth, router=f"jaxrs:{self.service}" if jaxrs else None,
+                    operation=(self._const_str(self._arg(mods["Operation"], "operationId")) if "Operation" in mods else None)
+                              or qual.rsplit(".", 1)[-1]))
 
     # ---- outbound calls ---------------------------------------------------------------------------------------------------------
     def _scan_body(self, body: Node, fid: str):

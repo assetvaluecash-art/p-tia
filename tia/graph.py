@@ -22,6 +22,11 @@ _IMPACT_SRC = TRAVERSED_SRC_TO_DST
 AMBIGUOUS_MAX = 8
 
 
+def _op_norm(name: str) -> str:
+    """An operation id as a generated client names it: retrieveAll_1 -> retrieveall1 (case and separators are not significant)."""
+    return re.sub(r"[^a-z0-9]", "", (name or "").lower())
+
+
 def _structural(path: str) -> bool:
     from .lang.generic import EXTENSIONS
     return path.lower().endswith(EXTENSIONS)
@@ -152,6 +157,14 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
         for t in ex.tests:
             g.add_node(t.id, type="test", repo=repo, service=ex.service_of(t.file), file=t.file, line=t.line, name=t.name)
 
+    # OpenAPI operation ids: per repository, and landscape-wide (None) for a test using another service's generated client
+    op_index: dict = {None: defaultdict(list)}
+    for repo, ex in extracts.items():
+        per = op_index.setdefault(repo, defaultdict(list))
+        for e in ex.endpoints:
+            if e.operation and len(_op_norm(e.operation)) >= 6:      # short names (get, list) are not distinctive
+                per[_op_norm(e.operation)].append(e)
+                op_index[None][_op_norm(e.operation)].append(e)
     for repo, ex in extracts.items():
         ev = lambda file, line: {"repo": repo, "file": file, "line": line, "commit": ex.commit}
         by_name = fn_by_repo_name[repo]
@@ -210,6 +223,8 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
                         cands = [c for cls in family(typ) for c in by_class.get((cls, callee), ()) if c.id != f.id]
                         if len(cands) == 1:
                             g.add_edge(Edge(f.id, "CALLS", cands[0].id, SOURCE_CONFIRMED, "extract", None, ev(f.file, f.line)))
+                        elif len(cands) > AMBIGUOUS_MAX:  # an interface with very many implementations (a command-handler bus)
+                            g.ambiguous_dropped += 1
                         elif cands:                       # one call, several implementations: which one runs is decided at run time
                             g.ambiguous_calls += len(cands)
                             for cand in cands:
@@ -272,6 +287,14 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
             eps_by_method[ep.method].append(ep)
         for t in ex.tests:
             linked = False
+            # a test that calls a client generated from the OpenAPI specification (fineractClient().loans().retrieveLoan(id)) calls the
+            # operation of that id: unique ids link the test to the endpoint (by name, so inferred)
+            for name in sorted(set(t.called)):
+                cands = op_index.get(repo, {}).get(_op_norm(name)) or op_index.get(None, {}).get(_op_norm(name)) or []
+                if len(cands) == 1:
+                    g.add_edge(Edge(t.id, "TESTS", cands[0].id, INFERRED, "test-client-operation", "INF-TEST-CLIENT-OPERATION",
+                                    ev(t.file, t.line)))
+                    linked = True
             for key in t.http_calls:
                 for ep in eps_by_method.get(key[0], ()):
                     if _path_matches(ep.norm_path, key[1]):

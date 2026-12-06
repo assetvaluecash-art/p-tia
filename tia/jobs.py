@@ -11,11 +11,13 @@ Properties
   queued job first (round-robin across tenants); a per-tenant concurrency cap is enforced exactly (advisory lock).
 - Reliable: at-least-once with leases; failed attempts retry with exponential backoff up to max_attempts;
   expired leases are re-queued by reap_expired().
+- Resumable: a long job (a scan) records its saved progress (progress(checkpoint=n)); an attempt that failed or whose worker died after
+  making progress is re-queued without using up an attempt (at most MAX_RESUMES times), and its next attempt continues from what was saved.
 Only sessions of the tia_worker role can see other tenants' jobs (RLS policy), so an API process cannot claim work.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional
 
 from psycopg.types.json import Jsonb
@@ -24,7 +26,8 @@ from .saas import this_region
 from .db import Database
 from .scrub import scrub_text
 
-COLS = "tenant_id, id, kind, key, group_key, group_seq, payload, attempts, max_attempts, cancel_requested"
+COLS = "tenant_id, id, kind, key, group_key, group_seq, payload, attempts, max_attempts, cancel_requested, resumes"
+MAX_RESUMES = 50                 # retries that do not use an attempt because the attempt made progress (a scan saved cards)
 
 
 @dataclass
@@ -41,6 +44,10 @@ class Job:
     cancel_requested: bool = False
     worker_id: Optional[str] = None
     lease_lost: Optional[object] = None          # a threading.Event the worker sets when the lease could not be renewed
+    resumes: int = 0                             # earlier attempts that made progress before failing (they did not use an attempt)
+    scan_active: bool = False                    # a scan inside this job is running (the worker's stall watchdog follows it)
+    last_progress: float = 0.0                   # time.monotonic() of the scan's last progress
+    quiet: dict = field(default_factory=dict)    # steps with their own time limit running now (a git download): token -> deadline
 
     def stopped(self) -> bool:
         """True when the worker lost this job's lease (another worker may run it) or cancellation was requested: a long handler checks
@@ -49,7 +56,8 @@ class Job:
 
     @staticmethod
     def from_row(r, worker_id=None) -> "Job":
-        return Job(str(r[0]), str(r[1]), r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], worker_id)
+        return Job(str(r[0]), str(r[1]), r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], worker_id,
+                   resumes=r[10] if len(r) > 10 else 0)
 
 
 class JobQueue:
@@ -159,7 +167,7 @@ class JobQueue:
                 row = conn.execute(
                     "with c as (select tenant_id, id from jobs where tenant_id=%s and id=%s and status='queued' "
                     "           for update skip locked) "
-                    f"update jobs j set status='running', attempts=j.attempts+1, locked_by=%s, "
+                    f"update jobs j set status='running', attempts=j.attempts+1, locked_by=%s, claim_checkpoint=j.checkpoint, "
                     "  locked_until=now()+make_interval(secs => %s), updated_at=now() "
                     "from c where j.tenant_id=c.tenant_id and j.id=c.id "
                     f"returning j.{COLS.replace(', ', ', j.')}", (tid, jid, worker_id, lease_s)).fetchone()
@@ -175,13 +183,15 @@ class JobQueue:
                              (lease_s, job.tenant_id, job.id, job.worker_id)).fetchone()
         return bool(r) and not r[0]
 
-    def progress(self, job: Job, data: dict) -> bool:
-        """The stage a running job is in, for the progress bar (CARDS-AND-PR-TESTING-PLAN 3.2). Returns False when the job is no longer ours
-        or cancellation was requested (like heartbeat, which it also is: the lease is extended)."""
+    def progress(self, job: Job, data: dict, checkpoint: Optional[int] = None) -> bool:
+        """The stage a running job is in, for the progress bar (CARDS-AND-PR-TESTING-PLAN 3.2). checkpoint: what this attempt has saved so
+        far (a scan's file cards): the job then counts as having made progress if the attempt fails. Returns False when the job is no longer
+        ours or cancellation was requested (like heartbeat, which it also is: the lease is extended)."""
         with self.db.pool.connection() as conn, conn.transaction():
-            r = conn.execute("update jobs set progress=%s, locked_until = greatest(locked_until, now()+interval '300 seconds'), updated_at=now() "
+            r = conn.execute("update jobs set progress=%s, locked_until = greatest(locked_until, now()+interval '300 seconds'), updated_at=now(), "
+                             "checkpoint = greatest(checkpoint, claim_checkpoint + %s) "
                              "where tenant_id=%s and id=%s and status='running' and locked_by=%s returning cancel_requested",
-                             (Jsonb(data), job.tenant_id, job.id, job.worker_id)).fetchone()
+                             (Jsonb(data), int(checkpoint or 0), job.tenant_id, job.id, job.worker_id)).fetchone()
         return bool(r) and not r[0]
 
     def succeed(self, job: Job, result: dict):
@@ -190,21 +200,36 @@ class JobQueue:
                          "updated_at=now() where tenant_id=%s and id=%s and locked_by=%s",
                          (Jsonb(result), job.tenant_id, job.id, job.worker_id))
 
-    def fail(self, job: Job, error: str, permanent: bool = False, base_delay_s: float = 5):
-        error = scrub_text(error, generic=True)[0]       # a failure message must not carry a secret into the queue
-        with self.db.pool.connection() as conn, conn.transaction():
-            conn.execute(
-                "update jobs set status = case when %s or attempts >= max_attempts then 'failed' else 'queued' end, "
-                "  error=%s, locked_by=null, locked_until=null, "
-                "  run_after = now() + make_interval(secs => %s * power(2, greatest(attempts - 1, 0))), updated_at=now() "
-                "where tenant_id=%s and id=%s and locked_by=%s",
-                (permanent, error[:2000], base_delay_s, job.tenant_id, job.id, job.worker_id))
+    # an attempt that saved progress (its checkpoint moved) is re-queued without using an attempt, at most MAX_RESUMES times
+    _PROGRESSED = f"(checkpoint > claim_checkpoint and resumes < {MAX_RESUMES})"
 
-    def reap_expired(self) -> int:
-        """Re-queue (or fail, when out of attempts) running jobs whose lease expired - a worker died."""
+    def fail(self, job: Job, error: str, permanent: bool = False, base_delay_s: float = 5) -> str:
+        """The attempt failed. Returns the job's new status: queued (it will be retried) | failed | cancelled | lost (not ours any more)."""
+        error = scrub_text(error, generic=True)[0]       # a failure message must not carry a secret into the queue
+        p = self._PROGRESSED
         with self.db.pool.connection() as conn, conn.transaction():
             r = conn.execute(
-                "update jobs set status = case when attempts >= max_attempts then 'failed' else 'queued' end, "
+                "update jobs set status = case when cancel_requested then 'cancelled' when %s then 'failed' "
+                f"  when {p} then 'queued' when attempts >= max_attempts then 'failed' else 'queued' end, "
+                f"  attempts = attempts - case when not %s and {p} then 1 else 0 end, "
+                f"  resumes = resumes + case when not %s and {p} then 1 else 0 end, "
+                "  error=%s, locked_by=null, locked_until=null, "
+                f"  run_after = now() + case when {p} then make_interval(secs => %s) "
+                "     else make_interval(secs => %s * power(2, greatest(attempts - 1, 0))) end, updated_at=now() "
+                "where tenant_id=%s and id=%s and locked_by=%s returning status",
+                (permanent, permanent, permanent, error[:2000], base_delay_s, base_delay_s, job.tenant_id, job.id,
+                 job.worker_id)).fetchone()
+        return r[0] if r else "lost"
+
+    def reap_expired(self) -> int:
+        """Re-queue (or fail, when out of attempts) running jobs whose lease expired - a worker died. An attempt that saved progress before
+        its worker died does not use up an attempt (see fail)."""
+        p = self._PROGRESSED
+        with self.db.pool.connection() as conn, conn.transaction():
+            r = conn.execute(
+                f"update jobs set status = case when cancel_requested then 'cancelled' when {p} then 'queued' "
+                "    when attempts >= max_attempts then 'failed' else 'queued' end, "
+                f"  attempts = attempts - case when {p} then 1 else 0 end, resumes = resumes + case when {p} then 1 else 0 end, "
                 "  error='lease expired (worker lost)', locked_by=null, locked_until=null, run_after=now(), updated_at=now() "
                 "where status='running' and locked_until < now() returning 1").fetchall()
         return len(r)

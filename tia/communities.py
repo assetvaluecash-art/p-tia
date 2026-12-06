@@ -31,8 +31,25 @@ def _weighted_edges(g, repo: Optional[str] = None) -> list[tuple[str, str, float
     return edges
 
 
-def cluster(g, seed: int = 42, rounds: int = 20, top_god: int = 8, repo: Optional[str] = None) -> dict:
-    """Label-propagation communities over files. Deterministic given seed and graph order. repo: one repository's files only."""
+_CACHE: dict = {}
+
+
+def cluster(g, seed: int = 42, rounds: int = 20, top_god: int = 8, repo: Optional[str] = None, cache_key=None) -> dict:
+    """Label-propagation communities over files. Deterministic given seed and graph order. repo: one repository's files only.
+    cache_key: identifies the graph (its version): the result depends on the graph alone and is computed once per process."""
+    import copy
+    k = (cache_key, seed, rounds, top_god, repo)
+    if cache_key is not None and k in _CACHE:
+        return copy.deepcopy(_CACHE[k])
+    out = _cluster(g, seed, rounds, top_god, repo)
+    if cache_key is not None:
+        if len(_CACHE) > 8:
+            _CACHE.pop(next(iter(_CACHE)))
+        _CACHE[k] = copy.deepcopy(out)
+    return out
+
+
+def _cluster(g, seed: int, rounds: int, top_god: int, repo: Optional[str]) -> dict:
     wedges = _weighted_edges(g, repo)
     if not wedges:
         return {"repository": repo, "communities": [], "god_nodes": [], "file_community": {},

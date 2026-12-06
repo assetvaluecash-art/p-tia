@@ -1235,7 +1235,11 @@ Request body:
 
 ### `POST /api/v1/repositories`
 
-**Needs:** `repo_write` (`engineer`, `release_manager`, `administrator`).  
+**Needs:** `repo_write` (`engineer`, `release_manager`, `administrator`).  Register a repository. async=true (what the web UI uses; recommended for large repositories): the repository is registered at once (its branches are read with git ls-remote) and its first scan runs as a background job that is retried, and continues from what it had saved, if it fails or its worker stops (202; follow the job with GET /api/v1/jobs/{id}). Without it the first scan runs inside this request. A token given here is kept, encrypted, for the background job; without a secret store on the server a repository registered with a token is scanned inside the request.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `async` | query | boolean | no |
 
 Request body:
 
@@ -1252,7 +1256,11 @@ Request body:
 
 ### `POST /api/v1/repositories/discover`
 
-**Needs:** `repo_write` (`engineer`, `release_manager`, `administrator`).  
+**Needs:** `repo_write` (`engineer`, `release_manager`, `administrator`).  List an organisation's repositories and (ingest) register them. async=true (what the web UI uses): each is registered at once and scanned in the background, so an organisation of hundreds of repositories is not one request.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `async` | query | boolean | no |
 
 Request body:
 
@@ -1276,7 +1284,11 @@ Request body:
 
 ### `POST /api/v1/repositories/discovered/decision`
 
-**Needs:** `repo_write` (`engineer`, `release_manager`, `administrator`).  register: registers the repository from its clone URL (as POST /api/v1/repositories) and closes the entry; ignore: hides it (a new event does not bring it back; `status=ignored` lists it).
+**Needs:** `repo_write` (`engineer`, `release_manager`, `administrator`).  register: registers the repository from its clone URL (as POST /api/v1/repositories, async=true: its first scan runs in the background) and closes the entry; ignore: hides it (a new event does not bring it back; `status=ignored` lists it).
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `async` | query | boolean | no |
 
 Request body:
 

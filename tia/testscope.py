@@ -19,6 +19,53 @@ from typing import Optional
 
 from .models import INFERRED, normalize_path
 
+# A long list of tests on one item (a finding, an entry point, a test pyramid check) lists the first TESTS_LISTED (strongest evidence first) and
+# counts all of them per repository in <key>_by_repo. The complete set of tests a change reaches is in the report once, in
+# test_recommendations (and change.tests_in_changed_repository): a central change in a very large repository reaches thousands of tests,
+# and listing every one under each of a thousand findings made one report 77 MB (Apache Fineract pull request 7156).
+TESTS_LISTED = 50
+TESTS_BUDGET = 20_000          # tests listed across all the items of one section: a section of thousands of items lists fewer per item...
+TESTS_MIN = 5                  # ...but never fewer than this (a 50,000-file monorepo's central change: 2,604 items, 7 tests each)
+_EVIDENCE_RANK = {"confirmed": 0, "source_confirmed": 0, "contract_confirmed": 0, "corroborated": 1, "runtime_observed": 1, "inferred": 2}
+
+
+def cap_section(items: list, key: str = "tests") -> list:
+    """cap_tests on every item of a section, listing TESTS_LISTED tests per item, or fewer when the section would list more than
+    TESTS_BUDGET (never fewer than TESTS_MIN)."""
+    total = sum(len(i.get(key) or []) for i in items)
+    limit = TESTS_LISTED
+    if total > TESTS_BUDGET:
+        many = sum(1 for i in items if len(i.get(key) or []) > TESTS_MIN) or 1
+        limit = max(TESTS_MIN, min(TESTS_LISTED, TESTS_BUDGET // many))
+    for i in items:
+        cap_tests(i, key, limit)
+    return items
+
+
+def cap_tests(item: dict, key: str = "tests", limit: Optional[int] = None) -> dict:
+    """See TESTS_LISTED. The tests kept keep their order; an item with `limit` (default TESTS_LISTED) tests or fewer is not changed."""
+    limit = TESTS_LISTED if limit is None else limit
+    tests = item.get(key) or []
+    if len(tests) <= limit:
+        return item
+    by_repo: dict = {}
+    for t in tests:
+        by_repo[t.get("repo")] = by_repo.get(t.get("repo"), 0) + 1
+    rank = sorted(range(len(tests)), key=lambda i: (_EVIDENCE_RANK.get(tests[i].get("evidence_status"), 3),
+                                                   not tests[i].get("added_by_change"), i))
+    keep = sorted(rank[:limit])
+    item[key] = [tests[i] for i in keep]
+    item[key + "_by_repo"] = {str(r): n for r, n in sorted(by_repo.items(), key=lambda kv: str(kv[0]))}
+    return item
+
+
+def visible_tests(item: dict, readable: set, key: str = "tests") -> dict:
+    """An item's tests and their counts, for a reader who may read only these repositories."""
+    item[key] = [t for t in item.get(key) or [] if t.get("repo") in readable]
+    if key + "_by_repo" in item:
+        item[key + "_by_repo"] = {r: n for r, n in item[key + "_by_repo"].items() if r in readable}
+    return item
+
 EFFECTS = ("breaking", "behaviour_change", "compatible_change", "no_functional_change", "unknown")
 EFFECT_RANK = {"breaking": 4, "behaviour_change": 3, "unknown": 2, "compatible_change": 1, "no_functional_change": 0}
 WALK = ("function", "endpoint", "callsite", "contract_ref", "runtime_ref", "listener", "topic")      # node types a business path runs through (not tests, schemas or data)
@@ -282,6 +329,11 @@ def _short(g, n: str) -> dict:
             "service": a.get("service"), "repo": a["repo"]}
 
 
+def _in_tests(path) -> bool:
+    from .impact import is_test_path
+    return bool(path) and is_test_path(path)
+
+
 def test_scope(g, extracts: dict, reached: dict, seeds: list, tests_for, path_status, target: str,
                head_ex=None, is_stale=lambda e: False) -> dict:
     """reached: node -> {"path", "edges", "seeds"} from the impact traversal; seeds carry "effect" and "label"."""
@@ -294,7 +346,7 @@ def test_scope(g, extracts: dict, reached: dict, seeds: list, tests_for, path_st
         if a["type"] == "endpoint":
             r = reached.get(n) or {"path": [n], "edges": [], "seeds": []}
         elif a["type"] in ("function", "contract_ref", "runtime_ref") and n in reached and not any(
-                g.nodes[x]["type"] in ("function", "endpoint", "callsite") for x, _ in g.impacted_by(n)):
+                g.nodes[x]["type"] in ("function", "endpoint", "callsite") for x, _ in g.impacted_by(n))                 and not (a["type"] == "function" and _in_tests(a.get("file"))):     # a helper in test code is not product code to test
             r = reached[n]                                    # the top of a reached chain with no analysed entry point above it
         else:
             continue
@@ -384,7 +436,7 @@ def redact_scope(ts: dict, readable: set) -> dict:
                         for v in e["via"]]
             e["path"] = [p if p["repo"] in readable else {"node": "[redacted]", "type": "redacted", "repo": None, "file": None, "line": None}
                          for p in e["path"]]
-            e["tests"] = [t for t in e["tests"] if t["repo"] in readable]
+            visible_tests(e, readable)
             if masked:
                 e["why"] = (f"{e['entry_point']} ({e['service']}) depends on the change through code in repositories you cannot access. "
                             f"Change: {'; '.join(e['changes'][:2])}.")

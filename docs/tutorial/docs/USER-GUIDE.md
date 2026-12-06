@@ -18,8 +18,8 @@ Evidence classes, from strongest to weakest:
 | `stale` | seen earlier, but the repository could not be re-read; the relationship may no longer hold |
 | `unknown` | TIA could not tell; listed under *Unknowns* |
 
-The report's status says whether to trust its completeness: `complete`, `complete_with_gaps` (finished, but there are unknowns), `partial` (incomplete: a limit was reached, a file did not parse,
-or a source was unreachable) or `failed`. **Read the unknowns.** A clean-looking report with unknowns about unparseable files or unreachable repositories is not a clean bill of health.
+The report's status says whether to trust its completeness: `complete`, `complete_with_gaps` (finished, but there are unknowns), `partial` (incomplete: a limit your organisation set was reached, a file did not parse,
+or a source was unreachable) or `failed`. By default there is no depth or result limit: the whole impact of a change is followed, however large the repository. **Read the unknowns.** A clean-looking report with unknowns about unparseable files or unreachable repositories is not a clean bill of health.
 
 ## Signing in
 
@@ -78,6 +78,12 @@ changed database migrations and the tables and columns they touch, and then who 
 * **Tests** lists the tests that exercise the affected code, found by static association; it does not say they pass. A test the change itself
   adds is listed too, marked **added by this change**; a caller or test the change deletes is not listed (it no longer exists at the proposed
   revision).
+* A test that calls a client generated from the OpenAPI specification (`fineractClient().loans().retrieveLoan(id)`) is linked to the
+  endpoint of that operation id, as an *inferred* association (association `test-client-operation`). Helpers in test code are followed to
+  find tests, but never reported as affected components.
+* Calls are linked through the receiver's declared type where the code states it (Java fields, parameters, locals; Python `self`). A call
+  whose receiver type is unknown and whose name is shared by more than 8 functions is not linked; the report counts these under *calls too
+  ambiguous to link*.
 * **What changed** is read symbol by symbol. An edit that touches no function is classified: comments, docstrings, formatting and imports
   are *no functional change* (nothing to retest); a changed module constant or class field reaches only the functions that read it; a
   changed class declaration reaches its methods and subclasses. Code the framework runs without being called (Spring `@ModelAttribute`,
@@ -133,7 +139,7 @@ The change may only change a setting, or start reading a new one. TIA reports bo
 
 Keys match regardless of case and separators (`payments.base-url` = `PAYMENTS_BASEURL`). Values are never shown, only *added*,
 *removed* or *changed*. Reads are found for Python, Java/Kotlin (`System.getenv`, `@Value`, `getProperty`), JavaScript/TypeScript
-(`process.env`), Go and .NET.
+(`process.env`, Vite `import.meta.env`), Go and .NET.
 
 ### Entry points
 
@@ -369,6 +375,29 @@ When your pipelines push evidence to TIA (see the [administrator guide](ADMIN-GU
   * A removed or retyped field, a new enum value or a topic no longer produced reaches every known consumer, with the evidence (`E1` code, `E2` declaration).
   * A topic that no analysed repository consumes is reported as an unknown.
 
+### A front end and its back end
+
+Register the front end and the back end (as separate repositories or one). TIA links each call the front end makes to the back-end route
+it reaches: `fetch`, axios and request wrappers (`request({ url, method })`), with the address built from `import.meta.env.VITE_X` or
+`process.env.X`, directly, through a constant (also one imported from another module, such as `API_BASE_URL` in `constants/index.js`) or
+through a local variable. A default address keeps its path (`process.env.API || 'http://localhost:8080/api'` puts `/api` in front of every
+call). When the front end and the back end live in one repository (a `client/` and a `server/` folder), the front end's calls are linked to
+the back end next to it. Then a change on either side shows on the other:
+
+* **The back end changes a route or a field** a page uses: the front-end call is a finding (contract impact), and the pages and handlers that
+  use it are on the test pyramid.
+* **The back end moves a route its own front end still calls** (one repository): the call is a breaking finding (*castVote still calls
+  `/api/polls/{}/votes`, which no analysed service provides any more*).
+* **The front end changes a call**: the report says what that call reaches now. A call that **reaches nothing any more**
+  (*getJobs no longer reaches the service's jobs list: it now calls `/jobs/history`, which no analysed service provides*) is a breaking finding, because
+  it will fail when the page runs. A call that **now reaches another endpoint** names it, so that endpoint is retested with this front end,
+  and the endpoint it **no longer calls** is listed too. The front-end code that uses the changed call is reached as usual.
+
+If the front end reaches the back end through a gateway that adds a prefix (`/knowledge/jobs` in the browser, `/jobs` in the service), the
+administrator lists the prefix in the configuration (`paths.strip_prefixes`). A call is linked by its path alone (*inferred*) unless the
+front end's `tia-services.yaml` says which service its base address points to (`config_keys: {VITE_PULSE: knowledge-service}`), which makes
+the link *confirmed*. A call whose address is computed at run time (`fetch(buildUrl())`) is listed as unresolved, with the reason.
+
 ## 4f. Release policy
 
 If your organisation configured a release policy, the report, the PR comment and the check run show each rule's outcome:
@@ -533,6 +562,9 @@ Two settings matter most for accuracy:
 ## 7. Limits to keep in mind
 
 * TIA analyses what is **in the repositories you connected**. Consumers outside them are reported as an unknown, not as absent.
+* A large repository's first scan runs in the background after you register it (**first scan running** in **Repositories**); analyses that
+  need it before then read the rest themselves, reusing what the first scan already saved. A scan that fails or is interrupted is
+  retried and continues from what it had already read.
 * HTTP clients it does not understand are listed, not guessed.
 * Languages: Python, Java, Go, C#/.NET, Kotlin and TypeScript/JavaScript (Express, NestJS) back ends; Angular, React and Vue front ends.
 * A repository holding several services is split by its service folders (each with its own `spring.application.name` or

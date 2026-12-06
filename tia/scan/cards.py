@@ -14,7 +14,7 @@ import hashlib
 from typing import Callable, Optional
 
 from .. import EXTRACTOR_VERSION, configkeys, gitutil
-from ..extraction import _file_key, extract_commit
+from ..extraction import _file_key, batch_files, extract_commit, stop_if_asked
 
 MAX_CHANGE_COMMITS = 500
 
@@ -33,9 +33,10 @@ def _key_id(key: bytes) -> str:
 
 
 def snapshot_from_cards(store, repo: str, git_path: str, commit: str, tree: dict, service: str, strip: tuple, functions,
-                        key: bytes, prefetch: Optional[Callable] = None) -> tuple:
+                        key: bytes, prefetch: Optional[Callable] = None, run=None) -> tuple:
     """configkeys.snapshot() of a commit, reading only the files whose card is missing (a file's reads and a configuration file's
-    fingerprints are cached by blob id). -> (snapshot, files read)."""
+    fingerprints are cached by blob id). The files are read in batches whose cards are saved as they are made (a retried scan continues
+    after them); a file that cannot be read is reported as not understood and not kept (the next scan tries it again). -> (snapshot, files read)."""
     by_file: dict = {}
     for f in functions:
         by_file.setdefault(f.file, []).append(f)
@@ -45,20 +46,35 @@ def snapshot_from_cards(store, repo: str, git_path: str, commit: str, tree: dict
     rkeys = {p: _file_key(repo, service, strip, tree[p], p) + "#reads" for p in code}
     fkeys = {p: f"{repo}|cfgfp|{kid}|{tree[p]}|{p}" for p in conf}
     have = store.get_file_cards(list(rkeys.values()) + list(fkeys.values())) if store else {}
-    need = [p for p in code if rkeys[p] not in have] + [p for p in conf if fkeys[p] not in have]
-    blobs_needed = sorted({tree[p] for p in need})
-    if prefetch and blobs_needed:
-        prefetch(blobs_needed)
-    raw = gitutil.read_blobs(git_path, blobs_needed)
-    fresh = {}
-    for p in code:
-        if rkeys[p] not in have:
-            fresh[rkeys[p]] = configkeys.reads_in_file(p, raw[tree[p]], by_file.get(p, []))
-    for p in conf:
-        if fkeys[p] not in have:
-            fresh[fkeys[p]] = {"fp": configkeys.file_fingerprints(p, raw[tree[p]], key)}
-    if store:
-        store.put_file_cards(fresh)
+    need = [("reads", p) for p in code if rkeys[p] not in have] + [("fp", p) for p in conf if fkeys[p] not in have]
+    fresh: dict = {}
+    size = batch_files()
+    for start in range(0, len(need), size):
+        stop_if_asked()
+        chunk = need[start:start + size]
+        blob_ids = sorted({tree[p] for _, p in chunk})
+        if prefetch and blob_ids:
+            prefetch(blob_ids)
+        raw = gitutil.read_blobs(git_path, blob_ids)
+        made, keep = {}, {}
+        for kind, p in chunk:
+            k = rkeys[p] if kind == "reads" else fkeys[p]
+            try:
+                made[k] = (configkeys.reads_in_file(p, raw[tree[p]], by_file.get(p, [])) if kind == "reads"
+                           else {"fp": configkeys.file_fingerprints(p, raw[tree[p]], key)})
+                keep[k] = made[k]
+            except Exception as e:                   # noqa: BLE001 - one file never stops a scan
+                made[k] = {"direct": [], "module": []} if kind == "reads" else {"fp": None}
+                if run is not None:
+                    run.files["not_understood"].append({"path": p, "reason": f"configuration {'reads' if kind == 'reads' else 'keys'} "
+                                                                            f"could not be read: {type(e).__name__}"})
+        del raw
+        if store:
+            store.put_file_cards(keep)
+        fresh.update(made)
+        if run is not None:
+            run.stage("creating_cards", done=min(start + size, len(need)), total=len(need))
+            run.saved(len(keep))
     cards = {**have, **fresh}
     snap = {"version": configkeys.SNAPSHOT_VERSION, "files": {p: cards[fkeys[p]]["fp"] for p in conf},
             "reads": configkeys.merge_reads({p: cards[rkeys[p]] for p in code})}
@@ -82,11 +98,10 @@ def card_commit(store, repo: str, git_path: str, commit: str, strip: tuple = (),
         run.stage("reading", done=0, total=len(tree))
     first, stats_all, parsed, reused = None, None, 0, 0
     for excl in excludes or ((),):
-        cached = store.get_extract(repo, commit, EXTRACTOR_VERSION, tuple(strip), tuple(excl)) if (store and not force) else None
-        if cached is not None and first is not None:
-            continue
+        if first is not None and store and not force and store.has_extract(repo, commit, EXTRACTOR_VERSION, tuple(strip), tuple(excl)):
+            continue                                     # this exclude set's extract is there already
         ex, stats = extract_commit(repo, git_path, commit, store, tuple(strip), force=force, exclude=tuple(excl), prefetch=prefetch,
-                                   on_file=run.on_file if run else None)
+                                   on_file=run.on_file if run else None, on_saved=run.saved if run else None)
         if store:
             store.put_extract(ex)
         parsed += stats["parsed"]
@@ -102,7 +117,7 @@ def card_commit(store, repo: str, git_path: str, commit: str, strip: tuple = (),
         run.files["not_understood"] += [{"path": f.get("file"), "reason": f.get("error")} for f in first.files_failed][:200]
         run.stage("creating_cards")
     snap, read_cfg = snapshot_from_cards(store, repo, git_path, commit, tree, first.service, tuple(strip), first.functions, key,
-                                         prefetch)
+                                         prefetch, run)
     card = {"repo": repo, "commit": commit, **meta, "tree": tree, "config": snap, "source": source}
     if store:
         store.put_commit_card(card)

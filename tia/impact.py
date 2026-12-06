@@ -33,9 +33,10 @@ from .scrub import scrub_json
 from .tenantconfig import DEFAULT, TenantConfig, diff as config_diff
 from .store import Store
 from .sources import as_source
-from .testscope import classify_function, test_scope
+from .testscope import cap_section, classify_function, test_scope
 from . import configkeys
 from . import regression
+from .reach import SeedSet, bits_of, reach_all
 from .testcases import is_testcase_file
 from .enrich import (TestEvidence, apply_runtime, build_view, deployment_limitations, deployment_view, enrich_tests, failure_signatures,
                      runtime_of)
@@ -58,9 +59,9 @@ class AnalysisRequest:
     change_record: Optional[str] = None
     pr_title: Optional[str] = None                            # the pull request's title and source branch, when the host sent them: issue
     pr_branch: Optional[str] = None                           # keys in them (PAY-4521) are recorded with those of the commit messages
-    max_depth: int = 8
-    max_results: int = 200
-    time_budget_s: float = 60.0
+    max_depth: int = 0                                        # 0: no limit (the default: the whole impact, whatever the repository's
+    max_results: int = 0                                      # size); a tenant may set limits, and then a reached limit makes the
+    time_budget_s: float = 0.0                                # analysis partial (AC-012)
     test_naming: bool = True
     strip_prefixes: tuple = ()
     exclude_patterns: tuple = ()                              # path globs skipped during extraction (default: the tenant's)
@@ -91,6 +92,69 @@ def _extract(repo: str, path: str, rev: str, store: Optional[Store], strip: tupl
     if store:
         store.put_extract(ex)
     return ex
+
+
+def consumer_call_changes(g, target: str, base_ex: RepoExtract, head_ex: RepoExtract, extracts: dict, strip: tuple) -> list:
+    """What the change does to the changed repository's OWN outbound HTTP calls (a front end calling a back end, a service calling another).
+    A consumer's change alters no provider, but a call that no longer reaches anything fails at run time, and a call that now reaches another
+    endpoint makes that endpoint worth retesting with this consumer. Per function: the endpoints its calls reached at the base (the base
+    graph) and at the proposed revision (the same resolution rules over the head's calls).
+    -> [{"kind": broken | unresolved | reaches | no_longer_reaches, "function", "endpoint"?, "lost"?, "callsite", "edge"?}]"""
+    from .resolve import resolve_consumers
+    head_edges = resolve_consumers({**extracts, target: head_ex}, strip)[0]
+    base_links = {e.src: e for e in g.edges if e.rel == "CONSUMES_API"}
+    head_links = {e.src: e for e in head_edges if e.rel == "CONSUMES_API"}
+
+    def calls(ex, links) -> dict:
+        out: dict = {}
+        for cs in ex.callsites:
+            if cs.function_id and cs.norm_path is not None:
+                out.setdefault(cs.function_id, []).append((cs, links.get(cs.id)))
+        return out
+    before, after = calls(base_ex, base_links), calls(head_ex, head_links)
+    key = lambda cs: (cs.method or "GET", cs.norm_path)                                  # noqa: E731
+    out = []
+    for fid in sorted(set(before) | set(after)):
+        b, h = before.get(fid, []), after.get(fid, [])
+        b_eps = {e.dst: e for _, e in b if e is not None}
+        h_eps = {e.dst: e for _, e in h if e is not None}
+        b_by_key = {key(cs): e for cs, e in b}
+        h_keys = {key(cs) for cs, _ in h}
+        lost = sorted(set(b_eps) - set(h_eps))
+        broken_lost: set = set()
+        for cs, e in h:
+            if e is not None:
+                continue
+            was = b_by_key.get(key(cs), "absent")
+            if was is not None and was != "absent":
+                # the same call as before, but what it reached is gone: the change moved or removed the endpoint (a full-stack repository
+                # changing its back end and its front end together)
+                out.append({"kind": "broken", "function": fid, "callsite": cs, "lost": [was], "same_call": True})
+                broken_lost.add(was.dst)
+            elif was == "absent":
+                gone = [b_eps[x] for x in lost if x not in broken_lost]
+                out.append({"kind": "broken" if gone else "unresolved", "function": fid, "callsite": cs, "lost": gone})
+                broken_lost |= {x.dst for x in gone}
+        for ep in sorted(set(h_eps) - set(b_eps)):
+            out.append({"kind": "reaches", "function": fid, "endpoint": ep, "edge": h_eps[ep],
+                        "callsite": next(cs for cs, e in h if e is not None and e.dst == ep)})
+        for ep in lost:
+            if ep in broken_lost:
+                continue
+            cs = next(cs for cs, e in b if e is not None and e.dst == ep)
+            if key(cs) not in h_keys:                       # the call itself is gone (a call still made but unresolved is "broken" above)
+                out.append({"kind": "no_longer_reaches", "function": fid, "endpoint": ep, "edge": b_eps[ep], "callsite": cs})
+    return out
+
+
+LABELS_SHOWN = 8              # a finding's reason names at most this many changes, then counts the rest
+TESTS_NAMED = 10              # its "Run:" step names at most this many tests, then counts the rest (all are in test_recommendations)
+
+
+def run_text(tests: list) -> str:
+    names = sorted({f"{t['name']} ({t['file']})" for t in tests})
+    return "Run: " + ", ".join(names[:TESTS_NAMED]) + (f" and {len(names) - TESTS_NAMED} more (every test is in the test recommendations)"
+                                                        if len(names) > TESTS_NAMED else "")
 
 
 def _path_status(edges, is_stale=lambda e: False) -> str:
@@ -136,7 +200,7 @@ def _without_files(ex: RepoExtract, files: set) -> RepoExtract:
                                types=keep(ex.types))
 
 
-_TEST_NAME = re.compile(r"(^test_.*\.py$|_test\.(py|go)$|\.(test|spec)\.[jt]sx?$|Tests?\.(java|kt|cs)$|IT\.java$)")
+_TEST_NAME = re.compile(r"(^test.*\.py$|_test\.(py|go)$|\.(test|spec)\.[jt]sx?$|Tests?\.(java|kt|cs)$|IT\.java$)")
 
 
 def is_test_path(path: str, test_files: set = frozenset()) -> bool:
@@ -202,9 +266,14 @@ def _outside_functions(path: str, bf: Optional[dict], hf: Optional[dict], base_e
                 seed(f, f"class {c} declaration changed; {f.qualname} belongs to it", False)
             seeds.append({"node": type_node, "kind": "nonbreaking", "breaking": False, "label": f"class {c} declaration changed",
                           "effect": "behaviour_change"})
+        added_fields = sorted(n for n in h["fields"] if n not in b["fields"])
+        if added_fields:                                  # new fields: nothing at the base revision reads them; one line per class
+            comps.append({"type": "class", "name": f"{path}::{c}", "change": "fields_added", "effect": "compatible_change",
+                          "detail": f"{c}: {len(added_fields)} field(s) added ({', '.join(added_fields[:6])}{', ...' if len(added_fields) > 6 else ''})",
+                          "file": path})
         for n in sorted(set(b["fields"]) | set(h["fields"])):
             bv, hv = b["fields"].get(n), h["fields"].get(n)
-            if bv == hv:
+            if bv == hv or bv is None:
                 continue
             hw = how(bv, hv)
             readers = [f for f in methods if f"self.{n}" in f.reads]
@@ -513,6 +582,34 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
     # ---- 3. graph + evidence snapshot ---------------------------------------------------------------------
     g, graph_version, _ = get_or_build(store, extracts, req.strip_prefixes, req.test_naming)
     telemetry.record_graph(g)
+    # the changed repository as a consumer: calls that now reach another endpoint, or nothing (a front end calling a back end)
+    call_changes = consumer_call_changes(g, req.target, base_ex, head_ex, extracts, tuple(req.strip_prefixes))
+
+    def ep_text(nid):
+        n = g.nodes.get(nid) or {}
+        return f"{n.get('method', '')} {n.get('route') or n.get('path') or nid} ({n.get('repo')})".strip()
+    for c in call_changes:
+        fn, cs = c["function"].split("::")[-1], c["callsite"]
+        call = f"{cs.method or 'GET'} {cs.norm_path}"
+        if c["kind"] == "broken" and c.get("same_call"):
+            detail = (f"{fn} still calls {call}, which no analysed service provides any more (it reached "
+                      f"{', '.join(ep_text(e.dst) for e in c['lost'])} before this change)")
+            change, effect = "call_broken", "breaking"
+        elif c["kind"] == "broken":
+            detail = (f"{fn} no longer reaches {', '.join(ep_text(e.dst) for e in c['lost'])}: it now calls {call}, which no analysed "
+                      "service provides")
+            change, effect = "call_broken", "breaking"
+        elif c["kind"] == "unresolved":
+            detail, change, effect = f"{fn} now calls {call}, which no analysed service provides", "call_unresolved", "unknown"
+        elif c["kind"] == "reaches":
+            detail, change, effect = f"{fn} now calls {ep_text(c['endpoint'])}", "call_added", "behaviour_change"
+        else:
+            detail, change, effect = f"{fn} no longer calls {ep_text(c['endpoint'])}", "call_removed", "compatible_change"
+        c["detail"] = detail
+        changed_components.append({"type": "api_call", "name": cs.id, "change": change, "effect": effect, "detail": detail,
+                                   "file": cs.file, "line": cs.line, "function": c["function"],
+                                   **({"provider_endpoint": c["endpoint"]} if c.get("endpoint") else {}),
+                                   **({"previous_endpoints": [e.dst for e in c["lost"]]} if c.get("lost") else {})})
     ev = req.evidence or {}
     runtime_labels = apply_runtime(g, extracts, ev.get("runtime_edge", []))      # this analysis's copy of the graph only
     smap = merged_service_map(extracts)
@@ -538,6 +635,7 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
     reached: dict[str, dict] = {}
     truncated, trunc_reason = False, None
     tests_seen, tests_capped = [0], [False]
+    t_trav = time.monotonic()        # the time budget limits the traversal itself, not the reading and graph building before it
 
     def bfs(allow_inferred: bool):
         nonlocal truncated, trunc_reason
@@ -546,7 +644,7 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
             dq = deque([(s["node"], [s["node"]], [])])
             while dq:
                 node, path, edges = dq.popleft()
-                if len(edges) >= req.max_depth:
+                if req.max_depth and len(edges) >= req.max_depth:
                     if g.impacted_by(node):
                         truncated, trunc_reason = True, f"traversal depth limit ({req.max_depth}) reached"
                     continue
@@ -558,7 +656,7 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
                         continue
                     if acc and e.rel in ("READS", "WRITES") and e.rel != ("WRITES" if acc == "write" else "READS"):
                         continue
-                    if time.monotonic() - t0 > req.time_budget_s:
+                    if req.time_budget_s and time.monotonic() - t_trav > req.time_budget_s:
                         truncated, trunc_reason = True, "analysis time budget exceeded"
                         return
                     visited.add(nxt)
@@ -568,11 +666,11 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
                         # tests are leaves (never expanded) and associations, not impact: they have their own, larger limit, so a
                         # heavily tested function does not truncate the impact itself
                         if is_test_node:
-                            if tests_seen[0] >= req.max_results * 5:
+                            if req.max_results and tests_seen[0] >= req.max_results * 5:
                                 tests_capped[0] = True
                                 continue
                             tests_seen[0] += 1
-                        elif len(reached) - tests_seen[0] >= req.max_results:
+                        elif req.max_results and len(reached) - tests_seen[0] >= req.max_results:
                             truncated, trunc_reason = True, f"result limit ({req.max_results}) reached"
                             return
                         reached[nxt] = {"path": p, "edges": ed, "seeds": [si]}
@@ -580,9 +678,13 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
                         reached[nxt]["seeds"].append(si)
                     dq.append((nxt, p, ed))
 
-    bfs(False)
-    if not truncated:
-        bfs(True)
+    if req.max_depth or req.max_results:
+        bfs(False)                                   # a tenant's configured limits: the bounded search, which can stop at them
+        if not truncated:
+            bfs(True)
+    else:
+        trunc_reason = reach_all(g, seeds, reached, t_trav, req.time_budget_s)       # the whole impact, in linear time
+        truncated = trunc_reason is not None
     _at_proposed_revision(g, reached, seeds, req.target, base_fn, head_fn, cmp_base, head_ex, changed_files)
 
     # ---- 5. findings -----------------------------------------------------------------------------------------
@@ -591,19 +693,27 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
     findings = []
     head_entities = {e.id: e for e in head_ex.entities}
 
+    through, last_hop = {}, {}                   # node -> tests reached through it / tests whose last step is from it
+    for tn, tr in tests_reached.items():
+        if tr["edges"][-1].rel != "TESTS":
+            continue
+        also = tr.get("also", ())
+        for x in set(tr["path"][:-1]) | set(also):
+            through.setdefault(x, []).append(tn)
+        for x in {tr["path"][-2]} | set(also):
+            last_hop.setdefault(x, []).append(tn)
+
     def tests_for(node, direct=False):
         """Tests reached through `node`; direct=True: only the tests associated with `node` itself (an entry point's own tests, a function's
         own tests), not every test reached through it on the way to other entry points."""
         out = []
         own = {s: e for s, e in g.impacted_by(node) if e.rel == "TESTS"} if direct else {}
-        for tn, tr in tests_reached.items():
-            if tr["edges"][-1].rel != "TESTS":
-                continue
-            if direct:
-                if not (tn in own or tr["path"][-2] == node or node in tr.get("also", ())):
-                    continue
-            elif not (node in tr["path"][:-1] or node in tr.get("also", ())):
-                continue
+        if direct:
+            cands = set(last_hop.get(node, ())) | {tn for tn in own if tn in tests_reached and tests_reached[tn]["edges"][-1].rel == "TESTS"}
+        else:
+            cands = through.get(node, ())
+        for tn in cands:
+            tr = tests_reached[tn]
             te = own.get(tn) or tr["edges"][-1]
             out.append({"test": tn, "name": g.nodes[tn]["name"], "file": g.nodes[tn]["file"],
                         "repo": g.nodes[tn]["repo"], "association": te.strategy,
@@ -611,6 +721,26 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
                         **({"inference_rule": te.rule} if te.rule else {}),
                         **({"added_by_change": True} if g.nodes[tn].get("added") else {})})
         return sorted(out, key=lambda t: t["test"])
+
+    kind_mask, type_mask, label_order = {}, {}, sorted(range(len(seeds)), key=lambda i: seeds[i]["label"])
+    for i, s in enumerate(seeds):
+        kind_mask[s["kind"]] = kind_mask.get(s["kind"], 0) | (1 << i)
+        t = g.nodes[s["node"]]["type"] if s["node"] in g.nodes else None
+        type_mask[t] = type_mask.get(t, 0) | (1 << i)
+
+    def change_label(b: int) -> str:
+        """The labels of the changed components in bitset b, sorted; a long list is cut at LABELS_SHOWN with a count of the rest."""
+        labels, seen_bits = [], 0
+        for i in label_order:
+            if b >> i & 1:
+                lb = seeds[i]["label"]
+                if not labels or labels[-1] != lb:
+                    if len(labels) == LABELS_SHOWN:
+                        break
+                    labels.append(lb)
+                seen_bits |= 1 << i
+        rest = bin(b & ~seen_bits).count("1")
+        return "; ".join(labels) + (f"; and {rest} more changed component(s)" if rest else "")
 
     def mapped_columns(ent, table):
         cols = set(ent.columns) if ent.table == table else set()
@@ -667,7 +797,7 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
             acc_text = f"{n_read} analysed function(s) read it and {n_write} write it ({names})"
         else:
             acc_text = "no analysed function reads or writes it"
-        label = "; ".join(sorted({s["label"] for s in sds}))
+        label = change_label(bits_of(r["seeds"]))
         where = f"{nd['repo']}:{nd.get('file')}:{nd.get('line')}"
         reason = (f"{nd['service']} maps {nd['name']} ({where}) to {', '.join(what)} in database {db}; {acc_text}. "
                   f"Change: {label}." + (" The entity mapping is updated in the same change." if fixed else ""))
@@ -686,7 +816,7 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
             limitations.append("Service criticality not configured")
         verification = [f"Review the mapping of {nd['name']} ({where}) against the migration"]
         if tests:
-            verification.append("Run: " + ", ".join(sorted({f"{t['name']} ({t['file']})" for t in tests})))
+            verification.append(run_text(tests))
         elif not same_repo:
             verification.append(f"Identify and run data-access tests for {nd['service']} (none found in analysed sources)")
         if not same_repo:
@@ -708,6 +838,8 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
         nd = g.nodes[node]
         typ = nd["type"]
         cross = nd["repo"] != req.target
+        if typ == "function" and nd.get("file") and is_test_path(nd["file"]):
+            continue                         # a helper in test code is traversed (its tests count) but is not an affected component
         if typ == "entity":
             ef = entity_finding(node, r)
             if ef:
@@ -716,7 +848,8 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
         if typ == "listener":
             impact = "event"
         elif typ in ("callsite", "contract_ref", "runtime_ref"):
-            seed_types = {g.nodes[seeds[i]["node"]]["type"] for i in r["seeds"] if seeds[i]["node"] in g.nodes}
+            sb = bits_of(r["seeds"])
+            seed_types = {t for t, m in type_mask.items() if t is not None and sb & m}
             impact = ("contract" if seed_types & {"schema", "endpoint"} else
                       "transitive" if seed_types & {"table", "column"} else "direct")
         elif typ == "endpoint" and cross:
@@ -727,8 +860,8 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
             impact = "data"                                           # FR-041: reached through SQL (a procedure, embedded SQL)
         else:
             continue
-        sds = [seeds[i] for i in r["seeds"]]
-        kinds = {s["kind"] for s in sds}
+        sb = bits_of(r["seeds"])
+        kinds = {k for k, m in kind_mask.items() if sb & m}
         kind = "breaking" if "breaking" in kinds else "nonbreaking" if "nonbreaking" in kinds else "unclassified"
         status = _path_status(r["edges"], is_stale)
         comp_service = nd["service"]
@@ -750,7 +883,7 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
             limitations.append("No relevant test evidence found in the analysed sources")
         if not smap["criticality"]:
             limitations.append("Service criticality not configured")
-        label = "; ".join(sorted({s["label"] for s in sds}))
+        label = change_label(sb)
         ev0 = cons.evidence if cons else {"repo": nd["repo"], "file": nd.get("file"), "line": nd.get("line")}
         where = f"{nd['repo']}:{nd.get('file')}:{nd.get('line')}" if typ != "runtime_ref" else "runtime telemetry"
         if typ in ("callsite", "contract_ref", "runtime_ref"):
@@ -789,7 +922,7 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
             reason = f"{nd.get('name')} in {where} calls or depends on the changed component. Change: {label}."
         verification = []
         if tests:
-            verification.append("Run: " + ", ".join(sorted({f"{t['name']} ({t['file']})" for t in tests})))
+            verification.append(run_text(tests))
         elif cross:
             verification.append(f"Identify and run consumer tests for {comp_service} (none found in analysed sources)")
         if cross:
@@ -825,7 +958,7 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
         kinds = {s["kind"] for s in sds}
         kind = "breaking" if "breaking" in kinds else "nonbreaking" if "nonbreaking" in kinds else "unclassified"
         sev, rule = compute(kind, STALE, True, smap["criticality"].get(srec["consumer_service"]), cfg)
-        label = "; ".join(sorted({s["label"] for s in sds}))
+        label = change_label(bits_of(reached[ep]["seeds"]) if ep in reached else bits_of(i for i, s in enumerate(seeds) if s["node"] == ep))
         where = f"{srec['consumer_repo']}:{srec['consumer_file']}:{srec['consumer_line']}"
         findings.append({
             "component": srec["consumer_service"], "repository": srec["consumer_repo"], "node": srec["key"],
@@ -847,6 +980,33 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
             "required_verification": [f"Re-scan {srec['consumer_repo']} and confirm whether it still calls "
                                       f"{srec['method']} {srec['path']}",
                                       "Verify compatibility with the deployed consumer version"]})
+    # a call of the changed repository that no longer reaches any service: it fails at run time (a consumer-side contract break)
+    for c in call_changes:
+        if c["kind"] != "broken":
+            continue
+        cs, prev = c["callsite"], c["lost"][0]
+        status = SOURCE_CONFIRMED if all(e.status != INFERRED for e in c["lost"]) else INFERRED
+        sev, rule = compute("breaking", status, True, smap["criticality"].get(head_ex.service_of(cs.file)), cfg)
+        pn = g.nodes.get(prev.dst) or {}
+        same = next((f for f in findings if f["node"] == cs.id), None)
+        if same is not None:                         # the change reaches this call through its provider too: one finding, the stronger one
+            if SEVERITY_ORDER.index(sev) > SEVERITY_ORDER.index(same["severity"]):
+                same["severity"], same["severity_rule"] = sev, rule
+            same["material"], same["change_nature"] = True, "breaking"
+            same["reason"] = same["reason"].rstrip() + " " + c["detail"][0].upper() + c["detail"][1:] + "."
+            continue
+        findings.append({
+            "component": head_ex.service_of(cs.file), "repository": req.target, "node": cs.id, "node_type": "callsite",
+            "impact_type": "contract", "severity": sev, "severity_rule": rule, "material": is_material(sev, True), "evidence_status": status,
+            "resolution_strategy": prev.strategy, "reason": c["detail"] + ".", "change_nature": "breaking", "depth": 1,
+            "path": [{"node": prev.dst, "type": "endpoint", "repo": pn.get("repo"), "file": pn.get("file"), "line": pn.get("line")},
+                     {"node": cs.id, "type": "callsite", "repo": req.target, "file": cs.file, "line": cs.line}],
+            "path_edges": [{"rel": "CONSUMES_API", "status": status, "strategy": prev.strategy}],
+            "evidence": {"repo": req.target, "file": cs.file, "line": cs.line, "commit": head_sha},
+            "tests": [], "limitations": ([f"The call was linked to {', '.join(e.dst for e in c['lost'])} by a unique path match (inferred): "
+                                          "confirm which service the base URL points to"] if status == INFERRED else []),
+            "required_verification": [f"Confirm the new call {cs.method or 'GET'} {cs.norm_path} exists in the service it is sent to "
+                                      "(or add it there)", f"Run the {head_ex.service_of(cs.file)} flows that use it end to end"]})
     # the tenant's policy, applied once to the finished findings: severity overrides (each records the default it replaced) and the
     # materiality thresholds. Under the default policy this changes nothing.
     for f in findings:
@@ -1025,15 +1185,21 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
     involved = {req.target} | {g.nodes[n]["repo"] for n in reached} | {f["repository"] for f in findings}
     crosses = bool(contract_changes or event_changes or data_changes or topics_hit) or contract_or_endpoint_involved or any(
         g.nodes[n]["type"] in ("endpoint", "callsite", "contract_ref", "listener", "table", "column", "entity", "procedure") for n in reached)
-    parse_failures = [x for x in all_failures if crosses or x["repo"] in involved]
+    # a file in a structure-only language (tia.lang.generic: Bash, Ruby, ...) is never read for routes, calls or data, so failing to read
+    # it hides none of those: it matters only when the change edits it
+    from .graph import _structural
+    edited = {p for _, p in (changed_files or ())}
+    could_hide = lambda x: not _structural(x["file"]) or x["file"] in edited                   # noqa: E731
+    parse_failures = [x for x in all_failures if (crosses or x["repo"] in involved) and could_hide(x)]
     elsewhere = [x for x in all_failures if x not in parse_failures]
     if parse_failures:
         unknowns.append({"area": "parse_failures", "affects_confidence": True,
                          "reason": f"{len(parse_failures)} file(s) failed to parse.", "items": parse_failures})
     if elsewhere:
         unknowns.append({"area": "parse_failures_elsewhere", "affects_confidence": False, "count": len(elsewhere),
-                         "reason": f"{len(elsewhere)} file(s) in repositories this change does not reach failed to parse; the change reaches "
-                                   "nothing another repository could use, so they cannot hide an affected consumer.", "items": elsewhere})
+                         "reason": f"{len(elsewhere)} file(s) failed to parse that cannot hide an affected component: they are in repositories "
+                                   "this change does not reach (and it reaches nothing another repository could use), or in a language TIA reads "
+                                   "for structure only (never for routes, calls or data) and not edited by this change.", "items": elsewhere})
     # context paths that a configuration repository sets for services (Spring Cloud Config shared/<service>.yml) are not applied automatically:
     # an analysis must not depend on which other repositories happened to be scanned. Say so, with the setting that would apply them.
     ext = {}
@@ -1055,7 +1221,7 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
                          "items": [{"repo": req.target, "file": f} for f in sorted(unparsed)]})
     if truncated:
         unknowns.append({"area": "truncated_traversal", "affects_confidence": True, "reason": trunc_reason})
-    if tests_capped[0]:
+    if tests_capped[0] and req.max_results:
         unknowns.append({"area": "tests_truncated", "affects_confidence": False,
                          "reason": f"More than {req.max_results * 5} associated tests were reached; the first {req.max_results * 5} are listed."})
     stale_scans = [{"repo": r, **req.freshness[r]} for r in sorted(extracts)
@@ -1132,7 +1298,8 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
             "repositories_inaccessible": repo_failures,
             **g.resolution_stats,
             **({"data": ds} if (ds := data_summary(extracts)) else {}),
-            "traversal": {"max_depth": req.max_depth, "max_results": req.max_results, "truncated": truncated, "reached": len(reached)},
+            "traversal": {"max_depth": req.max_depth or None, "max_results": req.max_results or None, "truncated": truncated,
+                          "reached": len(reached), "limits": "configured" if (req.max_depth or req.max_results or req.time_budget_s) else "none"},
             **({"configuration": {"id": cfg.id, "version": cfg.version,
                                   "settings_changed": [d["path"] for d in config_diff(DEFAULT.to_dict(), cfg.to_dict())][:50]}}
                if not cfg.is_default else {}),
@@ -1143,9 +1310,14 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
     # Pulse ports: structural overlay, communities, architecture diagram, finding catalog packaging (derived context, not evidence)
     # changed_files holds (status, path) pairs from git: the overlay matches on the paths
     # both overlays cover the changed repository only: its paths are what changed, and a reader may not see the others
-    structural = structure_mod.analyse(g, {p for _, p in changed_files or ()}, repo=req.target)
+    gkey = (graph_version, len(g.edges))            # the graph this analysis used (runtime evidence adds edges to its own copy)
+    structural = structure_mod.analyse(g, {p for _, p in changed_files or ()}, repo=req.target, cache_key=gkey)
     report["structural_risk"] = structural
-    report["communities"] = communities_mod.cluster(g, repo=req.target)
+    cm = communities_mod.cluster(g, repo=req.target, cache_key=gkey)
+    if cm.get("file_community"):                     # the files this change touches or reaches (a large repository's whole map is megabytes)
+        relevant = {p for _, p in changed_files} | {g.nodes[n].get("file") for n in reached if n in g.nodes}
+        cm = {**cm, "file_community": {f: c for f, c in cm["file_community"].items() if f in relevant}}
+    report["communities"] = cm
     for f in findings:
         if f.get("repository") != req.target:
             continue                                     # the overlay's paths belong to the changed repository
@@ -1243,6 +1415,9 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
     report["policy"] = {k: pol[k] for k in ("mode", "outcome", "blocking")}
     report["policy_results"] = pol["results"]
     # PL-011: nothing that looks like a credential may leave in a report, whatever the source code contained
+    cap_section(report["findings"])                  # long per-item test lists: see testscope.TESTS_LISTED (all tests stay in the report)
+    for k in ("entry_points", "code_without_entry_point"):
+        cap_section((report.get("test_scope") or {}).get(k) or [])
     report, in_report = scrub_json(report)
     in_source = {r: e.secrets_withheld for r, e in sorted(extracts.items()) if e.secrets_withheld}
     if head_ex.secrets_withheld and head_ex.secrets_withheld > in_source.get(req.target, 0):
@@ -1261,7 +1436,7 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
             "tenant_config": {"version": cfg.version, "digest": cfg.digest, "settings": cfg.to_dict()},
             "strip_prefixes": list(req.strip_prefixes), "exclude_patterns": list(excl),
             "test_naming": req.test_naming,
-            "max_depth": req.max_depth, "max_results": req.max_results,
+            "max_depth": req.max_depth, "max_results": req.max_results, "time_budget_s": req.time_budget_s,
             "freshness": {r: f for r, f in sorted(req.freshness.items()) if r in extracts},
             "stale_relationships": req.stale_relationships,
             "evidence_ids": {k: sorted(x["id"] for x in v) for k, v in ev.items() if v}})

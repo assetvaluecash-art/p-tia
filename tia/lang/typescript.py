@@ -10,6 +10,7 @@ calls. Front-end pages in the same files are read by tia.extract_ui and merged b
 """
 from __future__ import annotations
 
+import posixpath
 import re
 
 import tree_sitter_javascript
@@ -45,8 +46,31 @@ def _first_str(s: str):
     return m.group(1) if m else None
 
 
+def _url_base(s: str):
+    """A literal address -> (kind, value, path prefix): 'http://localhost:8080/api' -> ("host", "localhost", "/api"); '/api' -> ("path", None,
+    "/api") (relative to the page's own origin); anything else -> None."""
+    u = re.match(r"https?://([^/:?#$]+)(:\d+)?(/[^?#$]*)?", s or "")
+    if u:
+        return ("host", u.group(1), (u.group(3) or "").rstrip("/"))
+    if s and s.startswith("/") and "$" not in s:
+        return ("path", None, s.split("?", 1)[0].rstrip("/"))
+    return None
+
+
+def _with_base(path: str, base) -> tuple:
+    """(path, base_kind, base_value, reason) of a path after a base (kind, value, prefix)."""
+    if base is None:
+        return (path, None, None, "base URL not present in call")
+    kind, value, prefix = base
+    path = (prefix or "") + path
+    if kind == "path":
+        return (path, None, None, "base URL not present in call")
+    return (path, kind, value, None)
+
+
 def _template(n, env: dict) -> tuple:
-    """A URL expression -> (path, base_kind, base_value, reason)."""
+    """A URL expression -> (path, base_kind, base_value, reason). base_kind "import": the base is a constant of another module, named
+    in base_value as "<module>#<name>" and resolved when the repository is assembled (resolve_js_bases)."""
     s = string_value(n)
     if s is not None:
         if s.startswith(("http://", "https://")):
@@ -65,27 +89,84 @@ def _template(n, env: dict) -> tuple:
             body = body[m.end():]
         elif body.startswith(("http://", "https://")):
             u = re.match(r"https?://([^/:$]+)(:\d+)?", body)
-            base = ("host", u.group(1)) if u else None
+            base = ("host", u.group(1), "") if u else None
             body = body[u.end():] if u else body
         path = re.sub(r"\$\{[^}]*\}", "{}", body).split("?", 1)[0]
         if not path.startswith("/"):
             return (None, None, None, "path does not start with a literal segment")
-        return (path, base[0] if base else None, base[1] if base else None, None if base else "base URL not present in call")
+        return _with_base(path, base)
     if n.type == "binary_expression":
         parts = re.split(r"\s*\+\s*", t)
         b = _base(parts[0], env)
-        rest = "".join(re.sub(r"""^['"](.*)['"]$""", r"\1", p) if re.fullmatch(r"""['"].*['"]""", p) else "{}" for p in parts[1:])
+        rest = "".join(re.sub(r"""^['"`](.*)['"`]$""", r"\1", p) if re.fullmatch(r"""['"`].*['"`]""", p) else "{}" for p in parts[1:])
         if b is not None and rest.startswith("/"):
-            return (rest.split("?")[0], b[0], b[1], None)
+            return _with_base(rest.split("?")[0], b)
     return (None, None, None, f"URL expression not statically resolvable: {t[:60]}")
 
 
+_ENV = re.compile(r"(?:process\.env|import\.meta\.env)(?:\.(\w+)|\[['\"](\w+)['\"]\])")
+
+
 def _base(expr: str, env: dict):
-    expr = expr.strip()
-    m = re.fullmatch(r"process\.env\.(\w+)|process\.env\[['\"](\w+)['\"]\]", expr)
-    if m:
-        return ("config_key", m.group(1) or m.group(2))
-    return env.get(expr)
+    """The base of a URL -> (kind, value, path prefix) or None: a configuration key (Node `process.env.X`, Vite `import.meta.env.X`) - with
+    a default after `||` or `??`, the key is what the deployment sets and the default's path (`http://localhost:8080/api` -> /api) is the
+    path every address under it starts with -, a literal address, or a constant holding one (of this module, or imported: kind "import")."""
+    expr = expr.strip().rstrip(";").strip()
+    if expr.startswith("(") and expr.endswith(")"):
+        expr = expr[1:-1].strip()
+    found = None
+    for part in re.split(r"\s*(?:\|\||\?\?)\s*", expr):
+        part = part.strip()
+        m = _ENV.fullmatch(part)
+        if m:
+            cand = ("config_key", m.group(1) or m.group(2), "")
+        elif part in env:
+            cand = env[part]
+        else:
+            cand = _url_base(string_value_text(part))
+        if cand is None:
+            continue
+        if found is None:
+            found = cand
+        elif found[0] == "config_key" and not found[2] and cand[0] in ("host", "path") and cand[2]:
+            found = (found[0], found[1], cand[2])                 # the default tells the path the configured address has
+    return found if found is not None else env.get(expr)
+
+
+_MODULE_FILES = ("", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", "/index.js", "/index.jsx", "/index.ts", "/index.tsx")
+
+
+def resolve_js_bases(ex, strip: tuple = ()) -> None:
+    """Calls whose base is a constant imported from another module (base_kind "import"): that module's exported address (js_bases, followed
+    through re-exports) is put in front of the path. A base that is not an address constant TIA can read leaves the call with its path and
+    says why. Runs when the repository is assembled, so a change to the constants module reaches every call that uses it."""
+    from dataclasses import replace
+    out = []
+    for cs in ex.callsites:
+        if cs.base_kind != "import":
+            out.append(cs)
+            continue
+        base, ref = None, cs.base_value or ""
+        for _ in range(4):                                   # an exported constant may itself be imported from a third module
+            mod, _, name = ref.partition("#")
+            base = next((ex.js_bases[mod + e][name] for e in _MODULE_FILES if name in ex.js_bases.get(mod + e, {})), None)
+            if base is None or base[0] != "import":
+                break
+            ref = base[1]
+        if base is not None and base[0] == "import":
+            base = None
+        p, kind, value, reason = _with_base(cs.norm_path or "", tuple(base) if base else None)
+        if base is None:
+            mod, _, name = (cs.base_value or "").partition("#")
+            reason = f"base {name} imported from {mod} is not an address TIA can read"
+        out.append(replace(cs, norm_path=normalize_path(p, strip) if p else None, base_kind=kind, base_value=value, reason=reason))
+    ex.callsites = out
+
+
+def string_value_text(s: str):
+    """The value of a JavaScript string literal written as text ('x', "x", `x` without ${}), else None."""
+    m = re.fullmatch(r"""'([^'\\]*)'|"([^"\\]*)"|`([^`$\\]*)`""", s.strip())
+    return next((g for g in m.groups() if g is not None), None) if m else None
 
 
 def _dto_field(decs: list, typ: str, optional: bool) -> dict:
@@ -138,18 +219,47 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
         q = qual if qual not in used_ids else f"{qual}@{line}"
         used_ids[q] = used_ids.get(q, 0) + 1
         captured.append(node)
-        add_function(out, repo, path, q, node, calls, sig, line)
+        add_function(out, repo, path, q, node, calls, sig, line, js=True)
     env = {}
+    # names imported from another module of the repository (import { API_BASE_URL } from '../constants'): an address constant there is
+    # resolved when the repository is assembled (resolve_js_bases)
+    for n in root.children:
+        src = n.child_by_field_name("source") if n.type == "import_statement" else None
+        spec = string_value(src) if src is not None else None
+        if spec and spec.startswith("."):
+            mod = posixpath.normpath(posixpath.join(posixpath.dirname(path), spec))
+            for sp in walk(n):
+                if sp.type == "import_specifier":
+                    name = text_of(sp.child_by_field_name("name"))
+                    alias = sp.child_by_field_name("alias")
+                    env[text_of(alias) if alias is not None else name] = ("import", f"{mod}#{name}", "")
     for n in walk(root):
         if n.type == "variable_declarator" and n.child_by_field_name("value") is not None:
-            b = _base(text_of(n.child_by_field_name("value")), {})
+            b = _base(text_of(n.child_by_field_name("value")), env)
             if b:
                 env[text_of(n.child_by_field_name("name"))] = b
-            else:
-                s = string_value(n.child_by_field_name("value"))
-                if s and s.startswith(("http://", "https://")):
-                    u = re.match(r"https?://([^/:]+)", s)
-                    env[text_of(n.child_by_field_name("name"))] = ("host", u.group(1))
+    # the address constants this module exports, for the modules that import them
+    for n in root.children:
+        if n.type == "export_statement":
+            for d in walk(n):
+                if d.type == "variable_declarator" and text_of(d.child_by_field_name("name")) in env:
+                    out.js_bases.setdefault(path, {})[text_of(d.child_by_field_name("name"))] = list(env[text_of(d.child_by_field_name("name"))])
+
+    def add_call(line, fid, method, parts):
+        # a base imported from another module: the path is kept as written and normalised once the base is known (resolve_js_bases)
+        add_callsite(out, repo, service, path, line, fid, method, parts, () if parts[1] == "import" else strip)
+
+    def url_of(arg, scope, call):
+        """A URL argument that is a local variable (const url = `${BASE}/jobs`; fetch(url)): the value of its nearest declaration before
+        the call in the same function, when that value is a string or a template; anything else is left as it is (and stays unresolved)."""
+        if arg.type != "identifier":
+            return arg
+        name, best = text_of(arg), None
+        for d in walk(scope):
+            if (d.type == "variable_declarator" and d.start_byte < call.start_byte and text_of(d.child_by_field_name("name")) == name
+                    and d.child_by_field_name("value") is not None):
+                best = d.child_by_field_name("value")
+        return best if best is not None and best.type in ("template_string", "string", "binary_expression") else arg
 
     def scan_calls(node, fid, http_out=None):
         calls = []
@@ -170,15 +280,20 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
                 continue
             if fname == "fetch" and args:
                 m = re.search(r"""method\s*:\s*['"](\w+)['"]""", text_of(args[1]) if len(args) > 1 else "")
-                add_callsite(out, repo, service, path, line, fid, (m.group(1).upper() if m else "GET"), _template(args[0], env), strip)
+                add_call(line, fid, (m.group(1).upper() if m else "GET"), _template(url_of(args[0], node, x), env))
             elif last in VERBS and args and re.match(r"^(axios|http|got|client|\w*[Cc]lient|this\.http|this\.\w*[Cc]lient|superagent)\.\w+$", fname):
-                add_callsite(out, repo, service, path, line, fid, VERBS[last], _template(args[0], env), strip)
-            elif fname == "axios" and args and args[0].type == "object":
-                o = text_of(args[0])
-                m = re.search(r"""method\s*:\s*['"](\w+)['"]""", o)
-                u = next((p.child_by_field_name("value") for p in args[0].named_children if p.type == "pair" and text_of(p.child_by_field_name("key")) == "url"), None)
-                if u is not None:
-                    add_callsite(out, repo, service, path, line, fid, m.group(1).upper() if m else "GET", _template(u, env), strip)
+                add_call(line, fid, VERBS[last], _template(url_of(args[0], node, x), env))
+            elif args and args[0].type == "object":
+                # axios({url, method}) and the request wrappers apps write around fetch: request({ url: API_BASE_URL + "/polls", method: 'POST' })
+                pairs = {text_of(p.child_by_field_name("key")).strip("'\""): p.child_by_field_name("value")
+                         for p in args[0].named_children if p.type == "pair"}
+                if "url" in pairs and (fname == "axios" or "method" in pairs or re.search(r"(?i)request|fetch|http|api|ajax", last)):
+                    mk = "method" if "method" in pairs else "type" if "type" in pairs else None          # jQuery: type: 'post'
+                    mv = string_value(pairs[mk]) if mk else None
+                    parts = _template(url_of(pairs["url"], node, x), env)
+                    # an object that only looks like a request is a call when its address reads as a path (axios is always one)
+                    if parts[0] is not None or fname == "axios":
+                        add_call(line, fid, (mv or "GET").upper(), parts)
         return calls
 
     # ---- classes: NestJS controllers, DTOs ---------------------------------------------------------------------------------------
@@ -324,12 +439,19 @@ def _file_facts(root, captured: list) -> dict:
         else:
             merged.append([a, b])
     starts = [m[0] for m in merged]
-    toks = []
+    from .common import js_normal
+    toks, imps = [], []
+    # imports apart: import ... from '...' and const x = require('...') at the top level
+    imp_spans = [(n.start_byte, n.end_byte) for n in root.children if n.type == "import_statement" or (
+        n.type in ("lexical_declaration", "variable_declaration") and "require(" in text_of(n))]
     for x in walk(root):
         if x.child_count or x.type in COMMENTS:
             continue
         i = bisect.bisect_right(starts, x.start_byte) - 1
         if i >= 0 and x.end_byte <= merged[i][1]:
             continue
-        toks.append(text_of(x))
-    return {"module": {}, "other": hashlib.sha1(" ".join(toks).encode()).hexdigest()[:16] if toks else "", "imports": "", "classes": {}}
+        (imps if any(a <= x.start_byte and x.end_byte <= b for a, b in imp_spans) else toks).append(text_of(x))
+
+    def h(xs):
+        return hashlib.sha1(" ".join(js_normal(xs)).encode()).hexdigest()[:16] if xs else ""
+    return {"module": {}, "other": h(toks), "imports": h(imps), "classes": {}}

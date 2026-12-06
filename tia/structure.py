@@ -119,14 +119,29 @@ def detect_layer_violations(g, limit: int = 50, repo: Optional[str] = None) -> l
     return viol
 
 
-def analyse(g, changed_files: Optional[set] = None, repo: Optional[str] = None) -> dict:
+_CACHE: "OrderedDict" = None
+
+
+def analyse(g, changed_files: Optional[set] = None, repo: Optional[str] = None, cache_key=None) -> dict:
     """Full structural overlay. Marks items that touch changed_files when provided. repo: the repository the changed files
-    belong to (an impact report passes the changed repository); None = every repository (files are then repository-relative)."""
+    belong to (an impact report passes the changed repository); None = every repository (files are then repository-relative).
+    cache_key: identifies the graph (its version): the cycles, coupling and layer findings depend on the graph alone, so analyses on the
+    same graph compute them once per process (a repository of 35,000 functions took 9 s each time)."""
+    global _CACHE
+    import copy
+    from collections import OrderedDict
     changed_files = {f.replace("\\", "/") for f in (changed_files or set())}
-    search: dict = {}
-    cycles = find_cycles(g, repo=repo, state=search)
-    coupling = high_coupling(g, repo=repo)
-    layers = detect_layer_violations(g, repo=repo)
+    if _CACHE is None:
+        _CACHE = OrderedDict()
+    hit = _CACHE.get((cache_key, repo)) if cache_key is not None else None
+    if hit is None:
+        search: dict = {}
+        hit = (find_cycles(g, repo=repo, state=search), high_coupling(g, repo=repo), detect_layer_violations(g, repo=repo), search)
+        if cache_key is not None:
+            _CACHE[(cache_key, repo)] = hit
+            while len(_CACHE) > 8:
+                _CACHE.popitem(last=False)
+    cycles, coupling, layers, search = copy.deepcopy(hit)
 
     def touches(files):
         return bool(changed_files and changed_files.intersection(files))

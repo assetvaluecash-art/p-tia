@@ -26,6 +26,8 @@ All tables are isolated per organisation by PostgreSQL row-level security.
 | endpoints: method, path, handler, file, line | `GET /payments/{id}/status`, `app.py:41` | which entry points a change reaches |
 | schemas: name, fields (name, type, required) | `PaymentStatus {state: str, required}` | whether a change breaks a consumer |
 | functions: id, name, file, first and last line, **hash of the body**, signature, calls | `payments:app.py:get_status`, `4f1c...` | what changed (a different hash) without keeping the body |
+| functions: the receiver type of each call (`LoanService#read`), not its arguments | `LoanService#read`, `?#build` | a call reaches the declared type's methods, not every method of that name |
+| endpoints: the OpenAPI operation id (`retrieveLoan`, `retrieveAll_1`) | `addLoanCharge_1` | a test calling a client generated from the specification is linked to the endpoint |
 | functions: names they read (module constants, own fields) and code the framework runs for them | `app.core.config.LIMIT`, `self.rate`; `PetController.findOwner` (Spring `@ModelAttribute`) | a changed constant or field reaches exactly its readers; a framework-run method reaches every handler it runs for |
 | file shape: names of module-level values, classes and fields, each with a **hash** of its value | `LIMIT: 9a2e...`, `PriceService.rate: 51c0...` | an edit outside functions is classified (no change / a constant / a field) without keeping the code |
 | router includes and dependency aliases: router name, prefix, alias name, dependency function names | `users.router`, `/users`; `CurrentUser -> get_current_user` | FastAPI / Flask prefixes and dependencies declared in other files |

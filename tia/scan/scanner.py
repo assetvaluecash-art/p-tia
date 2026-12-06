@@ -29,10 +29,15 @@ from .cards import card_commit, record_changes
 
 BATCH_CARDS = 500
 BATCH_BYTES = 4_500_000
+RETRY_DELAYS = (2, 5, 15, 30, 60)          # a call that fails for a reason that passes (the network, 429, 5xx) is tried again
 
 
 class ScannerError(Exception):
     pass
+
+
+class _Passing(Exception):
+    """A failure worth trying again."""
 
 
 class CollectStore:
@@ -61,6 +66,9 @@ class CollectStore:
     def get_extract(self, repo, commit, version, strip=(), exclude=()):
         return self.extracts.get((commit, tuple(exclude)))
 
+    def has_extract(self, repo, commit, version, strip=(), exclude=()):
+        return (commit, tuple(exclude)) in self.extracts
+
     def put_extract(self, ex: RepoExtract):
         self.extracts[(ex.commit, tuple(ex.exclude_patterns or ()))] = ex
 
@@ -81,7 +89,19 @@ class Client:
     def __init__(self, url: str, token: Optional[str]):
         self.url, self.token = url.rstrip("/"), token
 
-    def call(self, method: str, path: str, body=None, raw: bool = False, timeout: int = 120):
+    def call(self, method: str, path: str, body=None, raw: bool = False, timeout: int = 120, sleep=time.sleep):
+        """One API call, tried again after RETRY_DELAYS when it fails for a reason that passes (no connection, a timeout, HTTP 429 or 5xx):
+        a long upload from a pipeline survives a network blip. Every call the scanner makes is safe to repeat (cards are keyed)."""
+        for attempt in range(len(RETRY_DELAYS) + 1):
+            try:
+                return self._call(method, path, body, raw, timeout)
+            except _Passing as e:
+                if attempt == len(RETRY_DELAYS):
+                    raise ScannerError(str(e))
+                print(f"TIA Code Scanner: {e}; trying again in {RETRY_DELAYS[attempt]}s", file=sys.stderr)
+                sleep(RETRY_DELAYS[attempt])
+
+    def _call(self, method: str, path: str, body=None, raw: bool = False, timeout: int = 120):
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(self.url + path, data=data, method=method,
                                      headers={"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "tia-code-scanner",
@@ -91,9 +111,11 @@ class Client:
                 b = r.read()
         except urllib.error.HTTPError as e:
             detail = e.read().decode("utf-8", "replace")[:500]
+            if e.code == 429 or e.code >= 500:
+                raise _Passing(f"{method} {path}: HTTP {e.code} {detail}")
             raise ScannerError(f"{method} {path}: HTTP {e.code} {detail}")
-        except (urllib.error.URLError, TimeoutError) as e:
-            raise ScannerError(f"cannot reach TIA at {self.url}: {e}")
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            raise _Passing(f"cannot reach TIA at {self.url}: {e}")
         return b.decode("utf-8", "replace") if raw else (json.loads(b) if b else None)
 
 
@@ -111,6 +133,13 @@ def make_cards(path: str, repo: str, commits: list, strip: tuple, exclude_sets: 
     return st
 
 
+class _Empty:
+    """A CollectStore's commit cards, extracts and change records without its file cards (payload_of on it builds no file cards)."""
+
+    def __init__(self, st: CollectStore):
+        self.facts, self.raw, self.commits, self.extracts, self.changes = {}, {}, st.commits, st.extracts, st.changes
+
+
 def payload_of(st: CollectStore, repo: str) -> dict:
     """Exactly what the scanner sends: file cards, commit cards, repository extracts, change records. --print-cards writes this."""
     return {"repository": repo, "extractor_version": EXTRACTOR_VERSION,
@@ -120,12 +149,20 @@ def payload_of(st: CollectStore, repo: str) -> dict:
             "change_records": st.changes}
 
 
+def _card(st: CollectStore, k: str):
+    return st.facts[k].to_dict() if k in st.facts else st.raw[k]
+
+
 def send(client: Client, st: CollectStore, repo: str, scan_id: str, progress=None) -> dict:
-    payload = payload_of(st, repo)
-    have = set(client.call("POST", f"/api/v1/scans/{scan_id}/have", {"keys": list(payload["file_cards"])})["have"])
-    todo = [(k, v) for k, v in payload["file_cards"].items() if k not in have]
+    """Send the cards TIA does not hold yet, in batches; each card is turned into JSON only when its batch is sent (a repository of 50,000
+    files is never held twice in memory)."""
+    payload = {k: v for k, v in payload_of(_Empty(st), repo).items() if k != "file_cards"}
+    keys = sorted(st.facts) + sorted(st.raw)
+    have = set(client.call("POST", f"/api/v1/scans/{scan_id}/have", {"keys": keys})["have"])
+    todo = [k for k in keys if k not in have]
     sent, batch, size = 0, {}, 0
-    for k, v in todo:
+    for k in todo:
+        v = _card(st, k)
         n = len(json.dumps(v))
         if batch and (len(batch) >= BATCH_CARDS or size + n > BATCH_BYTES):
             client.call("PUT", f"/api/v1/scans/{scan_id}/cards", {"cards": batch})

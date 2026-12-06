@@ -30,10 +30,68 @@ def walk(n: Node) -> Iterator[Node]:
         stack.extend(reversed(cur.children))
 
 
-def token_hash(n: Node) -> str:
-    """Hash of the node's tokens without comments or whitespace: formatting and comments never count as a change."""
+def tokens(n: Node, js: bool = False) -> list:
+    """The node's tokens without comments or whitespace. js=True: JavaScript / TypeScript formatting also left out (quote style, semicolons,
+    trailing commas: what a formatter changes); not for languages where 'x' and "x" differ (Go runes, C chars)."""
     toks = [text_of(x) for x in walk(n) if x.child_count == 0 and x.type not in COMMENTS]
-    return hashlib.sha1(" ".join(toks).encode()).hexdigest()[:16]
+    return js_normal(toks) if js else toks
+
+
+def js_normal(toks: list) -> list:
+    out = []
+    for i, t in enumerate(toks):
+        if t == ";" or (t == "," and i + 1 < len(toks) and toks[i + 1] in (")", "]", "}")):
+            continue
+        out.append('"' if t in ("'", '"') else t)
+    return out
+
+
+def token_hash(n: Node, js: bool = False) -> str:
+    """Hash of the node's tokens without comments or whitespace: formatting and comments never count as a change."""
+    return hashlib.sha1(" ".join(tokens(n, js)).encode()).hexdigest()[:16]
+
+
+IMPORT_NODES = {"import_declaration", "import_spec", "import_spec_list", "using_directive", "import_header", "import_list", "import_statement",
+                "use_declaration", "include_directive", "preproc_include", "require_clause", "import"}
+_SHAPE_PARSERS: dict = {}
+
+
+def shape_facts(path: str, text: str, functions: list):
+    """The file outside its functions, comments and formatting left out, imports apart (see tia.extract_python.python_file_facts), for a
+    language read with tree-sitter: an edit there is module-level code, and a comment-only edit is no change. functions: the adapter's
+    functions of this file (their line spans are left out). None when the language is unknown here."""
+    import posixpath
+    ext = posixpath.splitext(path.lower())[1]
+    grammar = {".go": "go", ".cs": "csharp", ".kt": "kotlin", ".kts": "kotlin"}.get(ext)
+    if grammar is None:
+        from .generic import language_for
+        lg = language_for(path, text)
+        grammar = lg.grammar if lg is not None else None
+    if grammar is None:
+        return None
+    if grammar not in _SHAPE_PARSERS:
+        import tree_sitter_language_pack as tslp
+        _SHAPE_PARSERS[grammar] = tslp.get_parser(grammar)
+    root = _SHAPE_PARSERS[grammar].parse(text.encode("utf-8")).root_node
+    spans = sorted((f.line, f.end_line or f.line) for f in functions if f.file == path)
+    imports, other = [], []
+    stack = [(root, False)]
+    while stack:
+        n, in_imp = stack.pop()
+        in_imp = in_imp or n.type in IMPORT_NODES
+        if n.child_count == 0:
+            if n.type in COMMENTS or "comment" in n.type:
+                continue
+            ln = n.start_point[0] + 1
+            if any(a <= ln <= b for a, b in spans):
+                continue
+            (imports if in_imp else other).append(text_of(n))
+        else:
+            stack.extend((c, in_imp) for c in reversed(n.children))
+
+    def h(xs):
+        return hashlib.sha1(" ".join(xs).encode()).hexdigest()[:16] if xs else ""
+    return {"module": {}, "other": h(other), "imports": h(imports), "classes": {}}
 
 
 def string_value(n: Optional[Node]) -> Optional[str]:
@@ -104,9 +162,10 @@ def add_callsite(out: RepoExtract, repo: str, service: str, path: str, line: int
                                   norm_path=normalize_path(p, strip) if p else None, base_kind=bk, base_value=bv, reason=reason))
 
 
-def add_function(out: RepoExtract, repo: str, path: str, qual: str, node: Node, calls: list, signature: dict, line: int):
-    out.functions.append(Function(id=f"{repo}:{path}::{qual}", repo=repo, file=path, qualname=qual, line=line, hash=token_hash(node),
-                                  calls=sorted(set(calls)), signature=signature, body_hash=token_hash(node), end_line=node.end_point[0] + 1))
+def add_function(out: RepoExtract, repo: str, path: str, qual: str, node: Node, calls: list, signature: dict, line: int, js: bool = False):
+    h = token_hash(node, js)
+    out.functions.append(Function(id=f"{repo}:{path}::{qual}", repo=repo, file=path, qualname=qual, line=line, hash=h,
+                                  calls=sorted(set(calls)), signature=signature, body_hash=h, end_line=node.end_point[0] + 1))
 
 
 def add_test(out: RepoExtract, repo: str, path: str, qual: str, name: str, line: int, imports: list, called: list, http: list, statuses=None, literals=None):

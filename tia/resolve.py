@@ -34,6 +34,20 @@ def merged_service_map(extracts: dict[str, RepoExtract]) -> dict:
     return m
 
 
+_FRONT = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".svelte")
+
+
+def _other_tier(call_file: str, endpoint_file: str) -> bool:
+    """A front end calling the back end of its own repository (one service: a React client in polling-app-client/ calling the Spring server in
+    polling-app-server/): the call and the route are in different languages or under different top folders. A back end calling its own
+    routes (same language, same folder) is not linked to itself."""
+    a, b = (call_file or "").replace("\\", "/"), (endpoint_file or "").replace("\\", "/")
+    if a.lower().endswith(_FRONT) != b.lower().endswith(_FRONT):
+        return True
+    top = lambda x: x.split("/", 1)[0] if "/" in x else ""      # noqa: E731
+    return top(a) != top(b)
+
+
 def resolve_consumers(extracts: dict[str, RepoExtract], strip_prefixes: tuple = ()):
     """-> (edges, unresolved, stats, synthetic_nodes)
 
@@ -104,10 +118,10 @@ def resolve_consumers(extracts: dict[str, RepoExtract], strip_prefixes: tuple = 
             # ---- R5: unique path match (inferred) -----------------------------------------------
             if edge is None and cs.norm_path is not None and cs.client_pkg is None:
                 cands = [e for e in endpoints_by_key.get((cs.method or "GET", cs.norm_path), [])
-                         if e.service != cs.service]
+                         if e.service != cs.service or _other_tier(cs.file, e.file)]
                 if cs.method is None:
                     cands = [e for k, v in endpoints_by_key.items() if k[1] == cs.norm_path for e in v
-                             if e.service != cs.service]
+                             if e.service != cs.service or _other_tier(cs.file, e.file)]
                 if len(cands) == 1 and not (cs.base_kind and reason and "no endpoint" in reason):
                     edge = Edge(cs.id, "CONSUMES_API", cands[0].id, INFERRED, "R5", "INF-PATH-UNIQUE", ev(cs))
                 elif len(cands) > 1:

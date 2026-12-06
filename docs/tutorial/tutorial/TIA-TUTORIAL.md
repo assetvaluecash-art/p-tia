@@ -202,15 +202,19 @@ TIA also reads **written test cases**, the ones testers keep in spreadsheets or 
 
 Facts from one repository are not enough. The important question is which call in one service reaches which address in another. TIA joins them into one map. (Developers call it a *graph*: points joined by lines.)
 
-TIA found **7 calls** that go out of a program and linked **3** of them to the service they reach.
+TIA found **7 calls** that go out of a program and linked **6** of them to the service they reach.
 
 These are the three links it made:
 
 | The call | is linked to | How sure | How it was found |
 |---|---|---|---|
 | the call on line 9 of client.py (statement-service) | the address GET /accounts/{}/payments (payments-service) | confirmed in the source code | the address setting names the service (strategy R2) |
+| the call on line 8 of web/src/StatementRequest.jsx (statement-service) | the address GET /statements/{}/pdf (statement-service) | inferred | R5 |
+| the call on line 8 of web/src/StatementRequest.jsx (statement-service) | the address GET /statements/{}/pdf (statement-service) | inferred | R5 |
 | the call on line 13 of client.py (customer-portal) | the address POST /accounts/{}/payments (payments-service) | confirmed in the source code | the address setting names the service (strategy R2) |
 | the call on line 9 of client.py (customer-portal) | the address GET /accounts/{}/payments (payments-service) | confirmed in the source code | the address setting names the service (strategy R2) |
+| the call on line 25 of web/src/app/payments/payments.component.ts (customer-portal) | the address GET /portal/accounts/{}/payments (customer-portal) | inferred | R5 |
+| the call on line 29 of web/src/app/payments/payments.component.ts (customer-portal) | the address POST /portal/accounts/{}/payments (customer-portal) | inferred | R5 |
 
 Take the first row. The statement service's call on line 9 of `client.py` uses the setting `PAYMENTS_BASE_URL`. The settings file says that setting means the payments service. The payments service has exactly one address that matches `GET /accounts/{}/payments`. All three facts are in the code, so TIA marks the link **confirmed in the source code**.
 
@@ -220,10 +224,6 @@ Here are the four calls it did **not** link, and why:
 
 | The call | Why it was not linked |
 |---|---|
-| the call on line 25 of web/src/app/payments/payments.component.ts (customer-portal) | base URL not present in call |
-| the call on line 29 of web/src/app/payments/payments.component.ts (customer-portal) | base URL not present in call |
-| the call on line 8 of web/src/StatementRequest.jsx (statement-service) | base URL not present in call |
-| the call on line 8 of web/src/StatementRequest.jsx (statement-service) | base URL not present in call |
 
 All four are web pages asking their own service for data, written without a server address because the browser fills it in. TIA does not guess where they go. It lists them, and the report says the connections may be incomplete. That honesty is deliberate: a missing link is shown as missing, never hidden.
 
@@ -306,6 +306,8 @@ Here are the findings for deleting `disputed`:
 | F2 | high | statement-service (a call) | statement-service depends on the changed provider through a fully resolved HTTP call at statement-service:client.py:9. Change: Payment.disputed removed. | test_statement_pdf |
 | F3 | high | customer-portal (an address) | customer-portal endpoint GET /portal/accounts/{}/payments depends on the changed component transitively (customer-portal:app.py:16). Change: Payment.disputed removed. | test_portal_payments |
 | F4 | high | statement-service (an address) | statement-service endpoint GET /statements/{}/pdf depends on the changed component transitively (statement-service:app.py:18). Change: Payment.disputed removed. | test_statement_pdf |
+| F5 | medium | customer-portal (a call) | customer-portal depends on the changed provider through a fully resolved HTTP call at customer-portal:web/src/app/payments/payments.component.ts:25. Change: Payment.disputed removed. | none found |
+| F6 | medium | statement-service (a call) | statement-service depends on the changed provider through a fully resolved HTTP call at statement-service:web/src/StatementRequest.jsx:8. Change: Payment.disputed removed. | none found |
 
 All four are **high**: removing a field that other services read can break them, and every route is confirmed in the code. Each finding names the rule that produced its grade, so the grade can be checked and, if a team disagrees, the rule changed:
 
@@ -315,14 +317,16 @@ All four are **high**: removing a field that other services read can break them,
 | F2 | SEV-BREAKING-CONFIRMED |
 | F3 | SEV-BREAKING-CONFIRMED |
 | F4 | SEV-BREAKING-CONFIRMED |
-| F5 (newest-first change) | SEV-LOCAL |
+| F5 | SEV-INFERRED-CAP |
+| F6 | SEV-INFERRED-CAP |
+| F7 (newest-first change) | SEV-LOCAL |
 
 Now compare the three changes side by side:
 
 | The change | Findings | High | Medium | Low | TIA's message |
 |---|---|---|---|---|---|
-| Delete the `disputed` field | 4 | 4 | 0 | 0 |  |
-| List payments newest first | 5 | 0 | 4 | 1 |  |
+| Delete the `disputed` field | 6 | 4 | 2 | 0 |  |
+| List payments newest first | 7 | 0 | 6 | 1 |  |
 | Reword a comment | 0 | 0 | 0 | 0 | No functional change (comments, docstrings, formatting or imports only); no behaviour changed, so nothing needs retesting. |
 
 - **Deleting the field:** four high findings, because other services can break.
@@ -380,7 +384,6 @@ A report that only listed what it found would look complete even when it was not
 
 | Area | What TIA says |
 |---|---|
-| unresolved_outbound_calls | 4 outbound call site(s)/contract interaction(s) could not be resolved to a provider. |
 | event_consumers | Event consumers are analysed for Kafka (code and tia-services.yaml declarations) only; consumers over other messaging (AMQP, JMS, cloud queues) are not seen. |
 | external_consumers | Consumers outside the 3 analysed repositories cannot be seen; no external consumer inventory is connected. |
 | compatibility_not_evaluated | Compatibility was not evaluated for: headers, error response bodies. |
@@ -462,7 +465,7 @@ Here is the real comment TIA wrote for our change. (It normally also contains a 
 
 `payments-service` <commit> -> <commit> - change type: **api_change**
 
-**4 finding(s), 4 need attention** - 4 high
+**6 finding(s), 6 need attention** - 4 high / 2 medium
 
 **Regression-test 7 of your 9 test case(s) (1 not affected by this change; 1 could not be mapped - review by hand).**
 
@@ -485,6 +488,9 @@ Could not be mapped (review by hand): `TC-204` Old statements are archived
 | Payments screen (`GET /portal/accounts/{account_id}/payments`) | customer-portal | BREAKING | `test_portal_payments` |
 | Monthly statement PDF (`GET /statements/{account_id}/pdf`) | statement-service | BREAKING | `test_statement_pdf` |
 | `GET /accounts/{account_id}/payments` | payments-service | BREAKING | `test_list_payments`, `test_unknown_account_is_404` |
+| `PaymentsComponent.ngOnInit` - no analysed API endpoint | customer-portal | BREAKING (inferred) | `test_portal_payments` |
+| `PaymentsComponent.submit` - no analysed API endpoint | customer-portal | BREAKING (inferred) | `test_portal_payments` |
+| `StatementRequest` - no analysed API endpoint | statement-service | BREAKING (inferred) | `test_statement_pdf` |
 
 - **Possible rule gap** - 1 consumer(s) of GET /accounts/{account_id}/payments (payments-service) keep only items where `not p['disputed']` (fields: disputed); 1 do not: GET /portal/accounts/{account_id}/payments (customer-portal). If the rule applies to every consumer, these show items the others exclude; if it does not, confirm the difference is intended.
 - **Consistency check** - GET /portal/accounts/{account_id}/payments (customer-portal) and GET /statements/{account_id}/pdf (statement-service) all take data from GET /accounts/{account_id}/payments (payments-service): call them for the same input and check they show the same records, except where a documented rule says otherwise.
@@ -514,6 +520,8 @@ _Diagram summarises evidence edges among services in this analysis; not a full l
 | HIGH | statement-service | source_confirmed (R2) | statement-service depends on the changed provider through a fully resolved HTTP call at statement-service:client.py:9 |
 | HIGH | customer-portal | source_confirmed (R2) | customer-portal endpoint GET /portal/accounts/{}/payments depends on the changed component transitively (customer-portal:app.py:16) |
 | HIGH | statement-service | source_confirmed (R2) | statement-service endpoint GET /statements/{}/pdf depends on the changed component transitively (statement-service:app.py:18) |
+| MEDIUM | customer-portal | inferred (R2) | customer-portal depends on the changed provider through a fully resolved HTTP call at customer-portal:web/src/app/payments/payments.component.ts:25 |
+| MEDIUM | statement-service | inferred (R2) | statement-service depends on the changed provider through a fully resolved HTTP call at statement-service:web/src/StatementRequest.jsx:8 |
 
 <details><summary>Required verification</summary>
 
@@ -523,16 +531,19 @@ _Diagram summarises evidence edges among services in this analysis; not a full l
 - **statement-service**: Run the listed verification and confirm the consumer still compiles and passes contract checks.
 - **statement-service**: Run: test_statement_pdf (tests/test_statement.py)
 - **statement-service**: Verify compatibility with the deployed consumer version
+- **customer-portal**: Confirm the inferred relationship (service map, client, or contract) before treating it as fact.
+- **customer-portal**: Identify and run consumer tests for customer-portal (none found in analysed sources)
+- **statement-service**: Confirm the inferred relationship (service map, client, or contract) before treating it as fact.
+- **statement-service**: Identify and run consumer tests for statement-service (none found in analysed sources)
 
 </details>
 
 **Contract changes**
 - BREAKING: Payment.disputed removed
 
-**Coverage:** 3 repo(s) analysed; 3/7 external calls identified (43%).
+**Coverage:** 3 repo(s) analysed; 6/7 external calls identified (86%).
 
 **What we could not fully check**
-- 4 outbound call site(s)/contract interaction(s) could not be resolved to a provider.
 - Event consumers are analysed for Kafka (code and tia-services.yaml declarations) only; consumers over other messaging (AMQP, JMS, cloud queues) are not seen.
 - Consumers outside the 3 analysed repositories cannot be seen; no external consumer inventory is connected.
 
@@ -561,12 +572,12 @@ TIA's code is in the folder `tia/`, split into ten layers. A layer may use the l
 | 2 | HTTP API, web UI and agent surfaces | Every way in: the REST API and web UI, sign-in, permissions on each request, the shareable report page, MCP for coding assistants, Ask TIA (questions in plain words, answered from the same views; `chat`) and the Knowledge Fabric adapter. | 28 |
 | 3 | Orchestration, ingestion and jobs | Turns a request into work: resolves revisions, registers and syncs repositories, queues jobs and runs an analysis end to end, the same way for the UI, the API and a pull-request webhook. | 15 |
 | 4 | Source-control and change-management connectors | Talks to the outside on the platform's behalf: webhooks in, pull-request comments and check runs out, repository permissions mirrored from the host, ServiceNow change records, and the Neo4j mirror of the graph for Knowledge Fabric. | 12 |
-| 5 | Impact engine and tester views | The deterministic core: diff the change, walk the graph within bounds, attach evidence, score with the rule table, and turn the result into the report and the tester views (test scope, regression test selection, configuration checks, coverage, automation inventory, tester pack, graph questions). | 21 |
+| 5 | Impact engine and tester views | The deterministic core: diff the change, follow its whole impact through the graph (`reach`: one pass, whatever the repository's size; or within limits an organisation sets), attach evidence, score with the rule table, and turn the result into the report and the tester views (test scope, regression test selection, configuration checks, coverage, automation inventory, tester pack, graph questions). | 22 |
 | 6 | Graph and identity resolution | Connects facts from many repositories into one typed graph: who calls which endpoint, which code reads which table, with the resolution strategy and evidence on every edge, plus the use-case structure (screens, elements, locators, requests, fields, rules). | 9 |
-| 7 | Extraction (language adapters) | Reads code as bytes and parses it into facts (endpoints, call sites, functions, schemas, tables, tests, UI elements). | 22 |
+| 7 | Extraction (language adapters) | Reads code as bytes and parses it into facts (endpoints, call sites, functions, schemas, tables, tests, UI elements). | 23 |
 | 8 | Tenancy, identity and persistence | Everything stored, and who it belongs to: tenant-bound database transactions, the analysis and evidence store with its audit chain, tenants and their configuration, users, roles, secrets and customer keys, retention and backup. | 11 |
 | 9 | Rules (deterministic, versioned) | The rule tables and their evaluation: severity, release policy, contract and event compatibility, team coordination. | 6 |
-| 10 | Foundations | Shared building blocks with no business logic: the data model, read-only git access, secret scrubbing, safe outbound connections, air-gap guard, transport security, logging, metrics and tracing. | 13 |
+| 10 | Foundations | Shared building blocks with no business logic: the data model, read-only git access, secret scrubbing, safe outbound connections, air-gap guard, transport security, logging, metrics and tracing. | 14 |
 
 How the chapters of this guide map onto the code:
 

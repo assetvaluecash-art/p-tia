@@ -60,7 +60,8 @@ def module_name(path: str) -> str:
 
 def _is_test_file(path: str) -> bool:
     base = posixpath.basename(path)
-    return base.startswith("test_") or base.endswith("_test.py") or "/tests/" in "/" + path
+    # unittest's own discovery pattern is test*.py (tests.py, test_x.py); pytest also collects *_test.py
+    return (base.startswith("test") and base.endswith(".py")) or base.endswith("_test.py") or "/tests/" in "/" + path
 
 
 def _const_str(n) -> Optional[str]:
@@ -1498,6 +1499,7 @@ def assemble(repo: str, commit: str, tree_paths: list, smap: dict, service: str,
             out.router_includes += part.router_includes
             out.dep_aliases.update(part.dep_aliases)
             out.advice += part.advice
+            out.js_bases.update(part.js_bases)
             for lang, n in (part.structure_only or {}).items():
                 out.structure_only[lang] = out.structure_only.get(lang, 0) + n
         elif path.startswith("contracts/") and path.endswith(".json"):
@@ -1510,6 +1512,9 @@ def assemble(repo: str, commit: str, tree_paths: list, smap: dict, service: str,
         elif not path.endswith(TEXT_EXT + BINARY_EXT):
             out.non_python_files += 1
     resolve_django(out, strip)                 # Django url modules point at views in other files: routes are known only now
+    if out.js_bases or any(c.base_kind == "import" for c in out.callsites):
+        from .lang.typescript import resolve_js_bases
+        resolve_js_bases(out, strip)           # JavaScript calls whose base URL is a constant of another module
     # Spring Boot's spring.jersey.application-path wins over @ApplicationPath for the JAX-RS resources of the service it configures
     for root, files_ in ([(r, {p: t for p, t in small_files.items() if service_for(p, out.service_roots, "") == out.service_roots[r]})
                           for r in sorted(out.service_roots)] or [(None, small_files)]):

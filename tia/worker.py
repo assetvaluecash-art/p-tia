@@ -3,7 +3,11 @@
     python -m tia.worker      (env: TIA_WORKER_DATABASE_URL, TIA_WORKSPACE, TIA_AUDIT_KEY, TIA_ALLOW_LOCAL_PATHS, ...)
 
 A handler receives the Job and returns a JSON-able result. Raising PermanentError fails the job without retry;
-any other exception retries with exponential backoff until max_attempts.
+any other exception retries with exponential backoff until max_attempts. An attempt that saved progress before it failed (a scan's batches
+of file cards) is retried without using an attempt, and continues from what it saved (jobs.py, "Resumable").
+
+Stall watchdog: a scan that reports no progress for TIA_JOB_STALL_S seconds (default 1800) is given back - its lease is no longer renewed,
+so the queue hands it to a worker that is not stuck (reap_expired), and the scan stops at its next batch if it ever gets there.
 """
 from __future__ import annotations
 
@@ -20,6 +24,13 @@ from . import metrics, tracing
 from .jobs import Job, JobQueue
 
 log = logging.getLogger("tia.worker")
+
+
+def stall_s() -> float:
+    try:
+        return max(60.0, float(os.environ.get("TIA_JOB_STALL_S", "") or 1800))
+    except ValueError:
+        return 1800.0
 
 
 class PermanentError(Exception):
@@ -50,7 +61,16 @@ class Worker:
         """Renew the job's lease while its handler runs (OPERATIONS.md: a worker heartbeats while it works). Without it, a job longer than
         the lease is handed to a second worker while the first still runs (hardening plan 2.2)."""
         every = max(1.0, min(60.0, self.lease_s / 3))
+        stall = stall_s()
         while not done.wait(every):
+            now = time.monotonic()
+            waiting = any(d > now for d in list(job.quiet.values()))       # a git download with its own time limit is running
+            if job.scan_active and job.last_progress and not waiting and now - job.last_progress > stall:
+                log.error("scan stalled: giving the job back", extra={"job_id": job.id, "kind": job.kind,
+                                                                     "silent_s": round(time.monotonic() - job.last_progress)})
+                metrics.JOB_RUNS.labels(kind=job.kind, outcome="stalled").inc()
+                lost.set()                                   # the lease is not renewed: another worker takes the job when it expires
+                return
             try:
                 if not self.queue.heartbeat(job, self.lease_s):
                     lost.set()
@@ -79,7 +99,7 @@ class Worker:
         parent = tracing.parse_traceparent((job.payload or {}).get("_traceparent"))       # the request's trace continues in the worker
         t0, outcome = time.perf_counter(), "succeeded"
         with tracing.span("job.run", "consumer", parent=parent, job_kind=job.kind, attempt=job.attempts) as sp:
-            from .scan.run import CURRENT_JOB
+            from .jobctx import CURRENT_JOB
             cj = CURRENT_JOB.set((self.queue, job))             # a scan inside this job reports its progress on the job
             try:
                 result = self.handlers[job.kind](job)
@@ -89,9 +109,10 @@ class Worker:
                 self.queue.fail(job, str(e), permanent=True)
                 log.warning("job failed permanently", extra={"job_id": job.id, "kind": job.kind, "error": str(e)})
             except Exception as e:                               # noqa: BLE001 - any handler failure is retried
-                outcome = "retried" if job.attempts < job.max_attempts else "failed"
-                self.queue.fail(job, f"{type(e).__name__}: {e}", base_delay_s=self.base_delay_s)
-                log.error("job attempt failed", extra={"job_id": job.id, "kind": job.kind, "attempt": job.attempts}, exc_info=True)
+                state = self.queue.fail(job, f"{type(e).__name__}: {e}", base_delay_s=self.base_delay_s)
+                outcome = {"queued": "retried", "cancelled": "cancelled"}.get(state, "failed")
+                log.error("job attempt failed", extra={"job_id": job.id, "kind": job.kind, "attempt": job.attempts, "next": state},
+                          exc_info=True)
             finally:
                 done.set()
                 CURRENT_JOB.reset(cj)

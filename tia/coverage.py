@@ -211,9 +211,10 @@ def _record(hits: dict, a: dict, ref: dict, why):
     hits.setdefault(a["id"], []).append({**ref, "why": why, **({"values": vals} if vals else {})})
 
 
-def coverage_report(extracts: dict, g, only_written: Optional[list] = None) -> dict:
+def coverage_report(extracts: dict, g, only_written: Optional[list] = None, wanted=None) -> dict:
     """The technical aspects of every entry point and page and the tests that address them. `only_written`: assess these written test
-    cases instead of the repositories' own (the "is this test case enough?" query)."""
+    cases instead of the repositories' own (the "is this test case enough?" query). wanted(row) -> bool: only these entry points and pages
+    (a change's tester pack needs the few it reaches, not every entry point of a very large repository)."""
     labels = labels_of(extracts)
     filters = {f.id: f.filters for ex in extracts.values() for f in ex.functions if f.filters}
     items = api_inventory(extracts, labels)
@@ -227,8 +228,18 @@ def coverage_report(extracts: dict, g, only_written: Optional[list] = None) -> d
     # a written test case that names a page (route, page or component name) tests the page; only one naming an HTTP method as well is
     # also matched to an API whose path looks the same (page routes and API paths often do)
     on_page = {n for n, tc in enumerate(written) if any(_page_matches(tc, p) for p in pages)}
+    # the automated tests an entry point may be addressed by: those linked to its code, and those whose HTTP calls use its method (an index:
+    # every entry point against every test was 315 million checks on a 50,000-file monorepo)
+    pos_by_id: dict = {}
+    by_method: dict = {}
+    for i, t in enumerate(autos):
+        pos_by_id.setdefault(t.id, []).append(i)
+        for c in t.http_calls:
+            by_method.setdefault(c[0], []).append((c[1], i))
     entries, matched_written = [], set()
     for item in items:
+        if wanted is not None and not wanted(item):
+            continue
         asp = api_aspects(item, g, filters)
         rules = {f"{item['node']}#{k}:{i['name']}": i for i in item["inputs"] for k in ("invalid", "values")}
         code = dependencies(g, item["node"]) if item["node"] in g.nodes else {item["node"]}
@@ -237,10 +248,15 @@ def coverage_report(extracts: dict, g, only_written: Optional[list] = None) -> d
         linked_tests = {t for n in code if g.nodes.get(n, {}).get("repo") == item["repo"] for t in tested.get(n, ())}
         hits: dict = {}
         key = (item["method"], normalize_path(item["path"]))
-        for t in autos:
+        cand: set = set()
+        for x in linked_tests:
+            cand.update(pos_by_id.get(x, ()))
+        for path, i in by_method.get(key[0], ()):
+            if i not in cand and _path_matches(key[1], path):
+                cand.add(i)
+        for i in sorted(cand):                                 # the order of `autos`, as before
+            t = autos[i]
             linked = t.id in linked_tests
-            if not (linked or any(c[0] == key[0] and _path_matches(key[1], c[1]) for c in t.http_calls)):
-                continue
             ref = {"type": "automated", "name": t.name, "file": t.file, "repo": t.repo}
             for a in asp:
                 why = _auto_covers(t, a, key, linked, linked, rules.get(a["id"]))
@@ -260,6 +276,9 @@ def coverage_report(extracts: dict, g, only_written: Optional[list] = None) -> d
         _apply(asp, hits)
         entries.append(_entry_row(item, "api", asp))
     for page in pages:
+        if wanted is not None and not wanted({"node": f"{page['repo']}:page:{page['page']}", "repo": page["repo"],
+                                              "entry_point": f"page {page['page']}"}):
+            continue
         asp = page_aspects(page)
         hits = {}
         for n, tc in enumerate(written):

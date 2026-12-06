@@ -1445,7 +1445,8 @@ function repoScanCell(r) {
   const sc = latest && (latest.outcome === "running" || latest.outcome === "failed") ? latest : (current || latest);
   if (r.kind === "local") return '<span class="mut">read in place (local)</span>';
   const who = r.kind === "scanner" ? '<span class="pill">scanned by your Code Scanner</span><br>' : "";
-  if (!sc) return who + '<span class="mut">no scan yet</span>';
+  const waiting = r.scan_status === "scanning" ? `<span class="pill">first scan running</span>${r.scan_error ? `<br><span class="mut">${esc(r.scan_error)}</span>` : ""}` : "";
+  if (!sc) return who + (waiting || '<span class="mut">no scan yet</span>');
   const retry = sc.outcome === "failed" && r.kind === "remote" ? ` <button class="sec" type="button" data-rescan="${esc(r.name)}">Retry</button>` : "";
   const which = sc.commit && sc.commit === r.last_commit ? "current commit" : "an older commit";
   return who + `<span class="pill">${esc(OUTCOME_TEXT[sc.outcome] || sc.outcome)}</span>${retry}<br><span class="mut">${esc(TRIGGER_TEXT[sc.trigger] || sc.trigger)} &middot; ${esc(which)} ${esc((sc.commit || "").slice(0, 8))} &middot; ${esc(new Date(sc.started_at).toLocaleString())}</span>` +
@@ -1612,7 +1613,7 @@ async function loadDiscovered() {
 $("disctable").addEventListener("click", async e => {
   const b = e.target.closest("button[data-disc]"); if (!b) return;
   busy(b, true);
-  try { await api("/api/v1/repositories/discovered/decision", {method: "POST", body: {provider: b.dataset.p, full_name: b.dataset.n, action: b.dataset.disc}}); }
+  try { await api("/api/v1/repositories/discovered/decision?async=true", {method: "POST", body: {provider: b.dataset.p, full_name: b.dataset.n, action: b.dataset.disc}}); }
   catch (err) { alert(err.message); }
   busy(b, false); loadRepos();
 });
@@ -1668,10 +1669,14 @@ async function syncRepo(n) { try { await api(`/api/v1/repositories/${encodeURICo
 async function delRepo(n) { if (confirm("Remove "+n+"?")) { await api(`/api/v1/repositories/${encodeURIComponent(n)}`, {method:"DELETE"}); loadRepos(); } }
 
 $("add").onclick = async () => {
-  busy($("add"), true); msg("addmsg", "Cloning...");
+  busy($("add"), true); msg("addmsg", "Reading the repository's branches...");
   const sc = $("kfscopesel").value ? JSON.parse($("kfscopesel").value) : null;
-  try { const r = await api("/api/v1/repositories", {method:"POST", body:{url:$("url").value.trim(), token:$("token").value||null, name:$("name").value||null, branch:$("branch").value||null, ...(sc ? {kf_scope: [sc]} : {})}});
-        msg("addmsg", `Ingested ${r.name} (${r.branches.length} branches)`, "ok"); $("url").value=""; await loadRepos(); }
+  // async: the repository is registered at once and its first scan runs in the background (retried, and resumed from what it saved, if it
+  // fails), so a very large repository never waits on one request
+  try { const r = await api("/api/v1/repositories?async=true", {method:"POST", body:{url:$("url").value.trim(), token:$("token").value||null, name:$("name").value||null, branch:$("branch").value||null, ...(sc ? {kf_scope: [sc]} : {})}});
+        if (r.job_id) { msg("addmsg", `Registered ${r.name} (${r.branches.length} branches). Its first scan runs in the background; you can leave this page. A large repository takes a while.`, "ok"); followJob(r.job_id, r.name); }
+        else msg("addmsg", `Ingested ${r.name} (${r.branches.length} branches)`, "ok");
+        $("url").value=""; await loadRepos(); }
   catch(e) { msg("addmsg", e.message, "err") } busy($("add"), false);
 };
 // ---- upload from the user's drive: a zip (streamed as one body) or a folder (sent in batches) ----------------------------
@@ -1760,9 +1765,10 @@ $("addlocal").onclick = async () => {
         msg("localmsg", `Registered ${r.name}`, "ok"); await loadRepos(); } catch(e) { msg("localmsg", e.message, "err") } busy($("addlocal"), false);
 };
 $("disc").onclick = async () => {
-  busy($("disc"), true); msg("discmsg", "Discovering and cloning (can take a while)...");
-  try { const r = await api("/api/v1/repositories/discover", {method:"POST", body:{provider:$("dprov").value, org:$("dorg").value.trim(), project:$("dproj").value.trim()||null, token:$("dtoken").value, api_base:$("dapi").value.trim()||null}});
-        msg("discmsg", `Discovered ${r.discovered.length}, ingested ${r.ingested.length}, failed ${r.failed.length}` + (r.failed.length ? ": " + r.failed.map(f=>f.name+" ("+f.error+")").join("; ") : ""), r.failed.length ? "err" : "ok"); await loadRepos(); }
+  busy($("disc"), true); msg("discmsg", "Discovering and registering...");
+  try { const r = await api("/api/v1/repositories/discover?async=true", {method:"POST", body:{provider:$("dprov").value, org:$("dorg").value.trim(), project:$("dproj").value.trim()||null, token:$("dtoken").value, api_base:$("dapi").value.trim()||null}});
+        const queued = r.ingested.filter(x => x.job_id).length;
+        msg("discmsg", `Discovered ${r.discovered.length}, registered ${r.ingested.length}${queued ? ` (${queued} first scans running in the background)` : ""}, failed ${r.failed.length}` + (r.failed.length ? ": " + r.failed.map(f=>f.name+" ("+f.error+")").join("; ") : ""), r.failed.length ? "err" : "ok"); await loadRepos(); }
   catch(e) { msg("discmsg", e.message, "err") } busy($("disc"), false);
 };
 
@@ -1845,15 +1851,24 @@ function whyHtml(o) {
 const splitReason = r => { const i = String(r || "").indexOf(". Change: "); return i < 0 ? [String(r || ""), ""] : [r.slice(0, i) + ".", r.slice(i + 10).replace(/\.$/, "")]; };
 const graphBtn = (kind, i, has) => has ? `<button class="sec" type="button" data-pg="${kind}:${i}" aria-expanded="false">Show</button>` : '<span class="mut">-</span>';
 const PG_ROWS = {f: [], s: []};
-function findingRows(list) {
+// a large change has thousands of findings: they are shown ROW_PAGE at a time (every one is in the report and its JSON)
+const ROW_PAGE = 300;
+function findingRows(list, upto) {
   PG_ROWS.f = list;
-  return list.map((f, i) => { const [how, changed] = splitReason(f.reason); return `<tr><td><span class="pill ${esc(f.severity)}">${esc(f.severity)}</span></td><td>${esc(f.component)}<br><span class="mut">${esc(f.repository)}</span>${f.node_type ? "<br>" + typeChip(f.node_type) : ""}</td>
+  upto = upto || ROW_PAGE;
+  const left = list.length - upto;
+  return list.slice(0, upto).map((f, i) => { const [how, changed] = splitReason(f.reason); return `<tr><td><span class="pill ${esc(f.severity)}">${esc(f.severity)}</span></td><td>${esc(f.component)}<br><span class="mut">${esc(f.repository)}</span>${f.node_type ? "<br>" + typeChip(f.node_type) : ""}</td>
     <td>${esc(String(f.evidence_status || "").replace(/_/g, " "))}${f.resolution_strategy ? `<br><span class="mut">${esc(f.resolution_strategy)}</span>`:""}${f.runtime ? `<br><span class="mut">observed in ${esc(f.runtime.environments.join(", ") || "telemetry")}: ${esc(f.runtime.calls_observed)} call(s)</span>` : ""}</td>
     <td>${whyHtml({changed, how, path: f.path, ev: f.evidence, limits: f.limitations})}</td>
     <td>${f.remediation ? esc(f.remediation) + (f.explanation ? `<br><span class="mut">${esc(f.explanation)}${f.rule_id ? ` (<code>${esc(f.rule_id)}</code>)` : ""}</span>` : "") : '<span class="mut">-</span>'}</td>
     <td>${(f.tests||[]).map(t=>esc(t.name)+` <span class="mut">(${esc(t.association)})</span>`).join("<br>") || '<span class="mut">none found</span>'}</td>
-    <td>${graphBtn("f", i, (f.path || []).length > 1)}</td></tr>`; }).join("");
+    <td>${graphBtn("f", i, (f.path || []).length > 1)}</td></tr>`; }).join("")
+    + (left > 0 ? `<tr><td colspan="7"><button class="sec" type="button" data-more-findings="${upto + ROW_PAGE}">Show ${Math.min(ROW_PAGE, left)} more</button> <span class="mut">${left} finding(s) not shown yet, of ${list.length}</span></td></tr>` : "");
 }
+document.addEventListener("click", e => {
+  const b = e.target.closest("button[data-more-findings]"); if (!b) return;
+  $("findings").querySelector("tbody").innerHTML = findingRows(PG_ROWS.f || [], +b.dataset.moreFindings);
+});
 // ---- the Graph column: this row's impact path, drawn under the row (one open at a time) ----
 let pgCy = null;
 function closePathGraph() {

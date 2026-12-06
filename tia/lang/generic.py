@@ -43,7 +43,7 @@ def walk(n):
         yield cur
         stack.extend(reversed(cur.children))
 
-VERSION = "gen-1"
+VERSION = "gen-2"
 MAX_BYTES = 2 * 1024 * 1024                 # larger files are reported, not parsed (generated code, minified bundles)
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*[!?]?")
 LISP_IDENT = re.compile(r"[^\s()\[\]{}\"';`,]+")

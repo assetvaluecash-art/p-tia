@@ -43,7 +43,7 @@ from .analysis_service import (KF_JOB_KINDS, KfBridgeBusy, KfBridgeError, Review
                                kf_enqueue, kf_inbox_receive, kf_last_run, kf_next_poll, kf_node, kf_overlay, kf_review_decide, kf_review_get,
                                kf_item_for, kf_review_history, kf_review_measures, kf_reviews, kf_run_links, kf_settings, kf_settings_patch, kf_status, kf_unlink,
                                coordination_status, execute, notify_owners, group_key, job_key, landscape_extracts, pr_event_group_key, pr_event_job_key,
-                               refresh_landscape, reproduce, rescan_landscape, resolve, sweep_next, sync_enqueue)
+                               refresh_landscape, registration_secret, reproduce, rescan_landscape, resolve, sweep_next, sync_enqueue)
 from .graphstore import LANDSCAPE, get_or_build
 from .testscope import labels_of, rule_gaps, shared_components
 from .automation import api_inventory, summarise_api, ui_inventory
@@ -403,7 +403,7 @@ class AnalysisIn(BaseModel):
     repos: Optional[list[str]] = None   # scope; default: every registered repository
     revisions: dict[str, str] = {}      # other repositories: name -> ref (default: default branch)
     change_record: Optional[str] = None
-    max_depth: Optional[int] = None     # default and ceiling: the tenant's configured limit
+    max_depth: Optional[int] = None     # lowers the tenant's configured limit (default: no limit), never raises it
     max_results: Optional[int] = None
 
 
@@ -889,8 +889,19 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         finally:
             drv.close()
 
+    def background_token_ok(tok: Optional[str], explicit: bool) -> bool:
+        """Whether the worker can fetch with the registration's token: none is needed, the GitHub App gives its own, or the token can be
+        kept for it (encrypted, in the organisation's secret store)."""
+        return tok is None or (not explicit and tokens.uses_app) or ctx_for(tid()).secrets is not None
+
     @app.post("/api/v1/repositories")
-    def add_repo(body: RepoIn, x_tia_actor: Optional[str] = Header(None)):
+    def add_repo(body: RepoIn, response: Response, x_tia_actor: Optional[str] = Header(None),
+                 run_async: bool = Query(False, alias="async")):
+        """Register a repository. async=true (what the web UI uses; recommended for large repositories): the repository is registered at
+        once (its branches are read with git ls-remote) and its first scan runs as a background job that is retried, and continues from
+        what it had saved, if it fails or its worker stops (202; follow the job with GET /api/v1/jobs/{id}). Without it the first scan runs
+        inside this request. A token given here is kept, encrypted, for the background job; without a secret store on the server a
+        repository registered with a token is scanned inside the request."""
         room()
         within_plan("repositories")
         s = kf_settings(store)
@@ -901,14 +912,26 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         tok = body.token
         if tok is None and body.url and tokens.uses_app and github_full_name(body.url):
             tok = github_token(body.url)                      # a GitHub repository: clone with an installation token
-        r = wrap(svc.register, body.url, body.path, body.name, tok, body.branch, **({"scanner": True} if body.scanner else {})).public()
+        background = bool(run_async and body.url and not body.scanner and background_token_ok(tok, body.token is not None))
+        r = wrap(svc.register, body.url, body.path, body.name, tok, body.branch, **({"scanner": True} if body.scanner else {}),
+                 **({"scan": False} if background else {})).public()
+        job = None
+        if background:
+            if body.token:
+                ctx_for(tid()).secrets.put(registration_secret(r["name"]), body.token)
+            job = sync_enqueue(jobs, tid(), r["name"], "baseline", delay_s=0)
+            store.audit("scan_requested", repo=r["name"], job=job.get("job_id"), trigger="baseline")
+            response.status_code = 202
         if scope:
             store.kf_set_repo_scope(r["name"], scope, body.kf_nature, verified, actor_of(x_tia_actor))
         refresh_landscape(svc, store)
         gate.invalidate()
         after_registration(r)
         out = public_if_visible(r)
-        return {**out, **({"kf_scope": scope, "kf_nature": body.kf_nature, "kf_scope_verified": verified} if scope else {})}
+        return {**out, **({"kf_scope": scope, "kf_nature": body.kf_nature, "kf_scope_verified": verified} if scope else {}),
+                **({"job_id": job["job_id"], "scan": "queued"} if job else {}),
+                **({"scan": "done", "note": "scanned inside the request: this server cannot keep the token for a background scan"}
+                   if run_async and body.url and not background and not body.scanner else {})}
 
     def after_registration(r: dict) -> None:
         """A new repository closes its entry in "seen but not registered" (C.3); this may not fail the registration. (The scheduled sweep
@@ -942,9 +965,10 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         return {"repositories": rows, "new": sum(1 for r in rows if r["status"] == "new") if status in ("new", "all") else store.discovered_count()}
 
     @app.post("/api/v1/repositories/discovered/decision")
-    def discovered_decide(body: DiscoveredDecisionIn, x_tia_actor: Optional[str] = Header(None)):
-        """register: registers the repository from its clone URL (as POST /api/v1/repositories) and closes the entry; ignore: hides it (a
-        new event does not bring it back; `status=ignored` lists it)."""
+    def discovered_decide(body: DiscoveredDecisionIn, response: Response, x_tia_actor: Optional[str] = Header(None),
+                          run_async: bool = Query(False, alias="async")):
+        """register: registers the repository from its clone URL (as POST /api/v1/repositories, async=true: its first scan runs in the
+        background) and closes the entry; ignore: hides it (a new event does not bring it back; `status=ignored` lists it)."""
         rows = {(d["provider"], d["full_name"]): d for d in store.discovered(None)}
         d = rows.get((body.provider, body.full_name))
         if d is None:
@@ -955,7 +979,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             return {**d, "status": "ignored"}
         if not d["clone_url"]:
             raise HTTPException(400, "the event carried no clone URL: register the repository by its URL")
-        out = add_repo(RepoIn(url=d["clone_url"], name=body.name), x_tia_actor)
+        out = add_repo(RepoIn(url=d["clone_url"], name=body.name), response, x_tia_actor=x_tia_actor, run_async=run_async)
         store.discovered_decide(body.provider, body.full_name, "registered", actor_of(x_tia_actor))
         return {**d, "status": "registered", "repository": out}
 
@@ -989,12 +1013,25 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         allowed = readable(current_principal.get())
         return [r.public() for r in svc.list() if allowed is None or r.name in allowed]
 
+    def register_queued(url: str, name: str, tok: Optional[str], explicit: bool, run_async: bool) -> dict:
+        """Register one discovered repository: with run_async its first scan is a background job (as POST /repositories?async=true)."""
+        background = run_async and background_token_ok(tok, explicit)
+        out = svc.register(url=url, name=name, token=tok, **({"scan": False} if background else {})).public()
+        if background:
+            if explicit and tok:
+                ctx_for(tid()).secrets.put(registration_secret(out["name"]), tok)
+            job = sync_enqueue(jobs, tid(), out["name"], "baseline", delay_s=0)
+            out = {**out, "job_id": job["job_id"], "scan": "queued"}
+        return out
+
     @app.post("/api/v1/repositories/discover")
-    def discover(body: DiscoverIn):
+    def discover(body: DiscoverIn, run_async: bool = Query(False, alias="async")):
+        """List an organisation's repositories and (ingest) register them. async=true (what the web UI uses): each is registered at once
+        and scanned in the background, so an organisation of hundreds of repositories is not one request."""
         if body.ingest:
             room()
         if body.provider == "github-app":
-            return discover_app(body)
+            return discover_app(body, run_async)
         if not body.org or not body.token:
             raise HTTPException(422, "org and token are required for this provider")
         found = wrap(svc.discover, body.provider, body.org, body.project, body.token, body.api_base)
@@ -1005,12 +1042,14 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             if body.names and r["name"] not in body.names:
                 continue
             try:
-                ok.append(svc.register(url=r["url"], name=r["name"], token=body.token).public())
+                ok.append(register_queued(r["url"], r["name"], body.token, True, run_async))
             except IngestError as e:
                 failed.append({"name": r["name"], "error": str(e)})
+        if run_async and ok:
+            refresh_landscape(svc, store)
         return {"discovered": found, "ingested": ok, "failed": failed}
 
-    def discover_app(body: DiscoverIn):
+    def discover_app(body: DiscoverIn, run_async: bool = False):
         if not tokens.uses_app:
             raise HTTPException(503, "the GitHub App is not configured on this server (TIA_GITHUB_APP_ID, TIA_GITHUB_APP_PRIVATE_KEY)")
         mine = my_installations(db, tid())
@@ -1030,7 +1069,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
                 continue
             try:
                 tok = github_token(r["url"], hint=r["installation"])
-                ok.append(public_if_visible(svc.register(url=r["url"], name=r["name"], token=tok).public()))
+                ok.append(public_if_visible(register_queued(r["url"], r["name"], tok, False, run_async)))
             except IngestError as e:
                 failed.append({"name": r["name"], "error": str(e)})
         refresh_landscape(svc, store)
@@ -1063,6 +1102,12 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
     def delete(name: str):
         require_repo(name)
         wrap(svc.remove, name)
+        sec = ctx_for(tid()).secrets
+        if sec is not None:
+            try:
+                sec.delete(registration_secret(name))         # a token kept for its background scans goes with it
+            except Exception:                                 # noqa: BLE001
+                log.warning("could not delete a repository's stored token", exc_info=True)
         refresh_landscape(svc, store)
         return {"deleted": name}
 
@@ -3202,7 +3247,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         """Which of these file-card keys TIA already holds (they are not sent again)."""
         r = scanner_scan(scan_id)
         keys = [k for k in body.keys if isinstance(k, str) and k.startswith(r["repo"] + "|")]
-        return {"have": sorted(store.get_file_cards(keys))}
+        return {"have": sorted(store.held_file_cards(keys))}
 
     @app.put("/api/v1/scans/{scan_id}/cards")
     async def scanner_cards(scan_id: str, request: Request):

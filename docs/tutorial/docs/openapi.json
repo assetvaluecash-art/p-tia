@@ -8254,8 +8254,19 @@
     "x-tia-permission": "read"
    },
    "post": {
+    "description": "Register a repository. async=true (what the web UI uses; recommended for large repositories): the repository is registered at\nonce (its branches are read with git ls-remote) and its first scan runs as a background job that is retried, and continues from\nwhat it had saved, if it fails or its worker stops (202; follow the job with GET /api/v1/jobs/{id}). Without it the first scan runs\ninside this request. A token given here is kept, encrypted, for the background job; without a secret store on the server a\nrepository registered with a token is scanned inside the request.",
     "operationId": "add_repo_api_v1_repositories_post",
     "parameters": [
+     {
+      "in": "query",
+      "name": "async",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Async",
+       "type": "boolean"
+      }
+     },
      {
       "in": "header",
       "name": "x-tia-actor",
@@ -8309,7 +8320,20 @@
   },
   "/api/v1/repositories/discover": {
    "post": {
+    "description": "List an organisation's repositories and (ingest) register them. async=true (what the web UI uses): each is registered at once\nand scanned in the background, so an organisation of hundreds of repositories is not one request.",
     "operationId": "discover_api_v1_repositories_discover_post",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "async",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Async",
+       "type": "boolean"
+      }
+     }
+    ],
     "requestBody": {
      "content": {
       "application/json": {
@@ -8392,9 +8416,19 @@
   },
   "/api/v1/repositories/discovered/decision": {
    "post": {
-    "description": "register: registers the repository from its clone URL (as POST /api/v1/repositories) and closes the entry; ignore: hides it (a\nnew event does not bring it back; `status=ignored` lists it).",
+    "description": "register: registers the repository from its clone URL (as POST /api/v1/repositories, async=true: its first scan runs in the\nbackground) and closes the entry; ignore: hides it (a new event does not bring it back; `status=ignored` lists it).",
     "operationId": "discovered_decide_api_v1_repositories_discovered_decision_post",
     "parameters": [
+     {
+      "in": "query",
+      "name": "async",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Async",
+       "type": "boolean"
+      }
+     },
      {
       "in": "header",
       "name": "x-tia-actor",

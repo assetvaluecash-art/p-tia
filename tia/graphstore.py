@@ -16,9 +16,15 @@ from .store import Store
 LANDSCAPE = "landscape"
 
 
+# the rules that link facts into a graph: a change to them is a new graph for the same commits (b3: in a repository holding several services,
+# a class, function or test-name match in the caller's own service wins over the same name in another service)
+GRAPH_BUILDER_VERSION = "b3"
+
+
 def graph_inputs(extracts: dict, strip: tuple = (), test_naming: bool = True) -> dict:
     return {"repos": {r: e.commit for r, e in sorted(extracts.items())}, "extractor": EXTRACTOR_VERSION,
-            "config": CONFIG_VERSION, "strip": list(strip), "test_naming": test_naming, "schema": GRAPH_SCHEMA_VERSION}
+            "config": CONFIG_VERSION, "strip": list(strip), "test_naming": test_naming, "schema": GRAPH_SCHEMA_VERSION,
+            "builder": GRAPH_BUILDER_VERSION}
 
 
 def graph_id(inputs: dict) -> str:

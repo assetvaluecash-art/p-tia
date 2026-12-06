@@ -8,7 +8,7 @@ from .diagram import mermaid_markdown, redact_diagram
 from .configkeys import redact_checks
 from .regression import redact as regression_redact
 from .kfbridge import redact as kf_redact
-from .testscope import redact_scope
+from .testscope import redact_scope, visible_tests
 
 MARKER = "<!-- tia-analysis -->"
 SEV_ICON = {"critical": "CRITICAL", "high": "HIGH", "medium": "MEDIUM", "low": "LOW", "unknown": "UNKNOWN"}
@@ -39,7 +39,7 @@ def redact(report: dict, readable_repos) -> dict:
             continue
         f["path"] = [p if p["repo"] in readable else {"node": "[redacted]", "type": "redacted", "repo": None,
                                                       "file": None, "line": None} for p in f["path"]]
-        f["tests"] = [t for t in f["tests"] if t["repo"] in readable]
+        visible_tests(f, readable)
         kept.append(f)
     r["findings"] = kept
     if r.get("business_impact"):                                  # Knowledge Fabric context of services in unreadable repositories is withheld

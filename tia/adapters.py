@@ -77,14 +77,14 @@ def _generic_labels() -> tuple:
 
 
 BUILTIN = (
-    Adapter("go", "go-2", (".go",), _go, _not_generated, ("net/http", "chi", "gin", "echo", "gorilla/mux", "httptest")),
-    Adapter("csharp", "cs-2", (".cs",), _cs, _not_generated, ("ASP.NET Core controllers", "minimal APIs", "HttpClient", "DataAnnotations",
+    Adapter("go", "go-3", (".go",), _go, _not_generated, ("net/http", "chi", "gin", "echo", "gorilla/mux", "httptest")),
+    Adapter("csharp", "cs-3", (".cs",), _cs, _not_generated, ("ASP.NET Core controllers", "minimal APIs", "HttpClient", "DataAnnotations",
                                                               "xUnit", "NUnit", "MSTest")),
-    Adapter("kotlin", "kt-1", (".kt", ".kts"), _kt, _not_generated, ("Spring", "RestTemplate", "WebClient", "Bean Validation", "MockMvc")),
-    Adapter("typescript", "ts-2", (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"), _ts, _not_generated,
+    Adapter("kotlin", "kt-2", (".kt", ".kts"), _kt, _not_generated, ("Spring", "RestTemplate", "WebClient", "Bean Validation", "MockMvc")),
+    Adapter("typescript", "ts-5", (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"), _ts, _not_generated,
             ("Express", "NestJS", "fetch", "axios", "class-validator", "jest", "mocha", "supertest")),
     # structure only (functions, classes, inheritance, calls, imports, tests) for 39 more languages: tia.lang.generic
-    Adapter("structural", "gen-1", _generic_extensions(), _gen, _not_generated, _generic_labels()),
+    Adapter("structural", "gen-2", _generic_extensions(), _gen, _not_generated, _generic_labels()),
 )
 RESERVED = (".py", ".java")
 _registry: Optional[tuple] = None
@@ -144,8 +144,18 @@ def run(adapter: Adapter, repo: str, service: str, path: str, text: str, strip: 
     """The adapter's partial extract; an adapter failure is reported for the file rather than raised."""
     from .models import RepoExtract
     try:
-        return adapter.extract_file(repo, service, path, text, strip)
+        part = adapter.extract_file(repo, service, path, text, strip)
     except Exception as e:                  # noqa: BLE001 - contained per file (see module docstring)
         out = RepoExtract(repo=repo, service=service, commit="", extractor_version="")
         out.files_failed.append({"file": path, "error": f"{adapter.name} adapter: {type(e).__name__}: {str(e)[:160]}"})
         return out
+    # the file's shape outside its functions, for an adapter that does not give it (an edit there is classified instead of file-level)
+    if path not in (part.file_facts or {}) and not part.files_failed and part.files_analysed:
+        try:
+            from .lang.common import shape_facts
+            facts = shape_facts(path, text, part.functions)
+            if facts is not None:
+                part.file_facts[path] = facts
+        except Exception:                   # noqa: BLE001 - the shape is an aid: without it the edit is file-level, as before
+            pass
+    return part

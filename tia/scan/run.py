@@ -9,25 +9,28 @@ record (scan_records: kept as evidence of what was read and when the code was de
 """
 from __future__ import annotations
 
-import contextvars
 import time
 from datetime import datetime, timezone
 from typing import Optional
+
+from ..jobctx import CURRENT_JOB, ScanStopped, quiet_for  # noqa: F401 - re-exported: the job context lives below the queue (jobctx)
 
 STAGES = [("received", "Received"), ("fetching", "Fetching"), ("reading", "Reading"), ("understanding", "Understanding"),
           ("creating_cards", "Creating cards"), ("removing_code", "Removing code"), ("analysing", "Analysing"), ("complete", "Complete")]
 LABELS = dict(STAGES)
 
-# (JobQueue, Job) of the job this thread is running, set by the worker: a scan started inside a job reports its progress there.
-CURRENT_JOB: contextvars.ContextVar = contextvars.ContextVar("tia_current_job", default=None)
 
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+
+
 class ScanCancelled(Exception):
     pass
+
+
 
 
 class ScanRun:
@@ -37,16 +40,24 @@ class ScanRun:
         self.commit, self.pull_request = commit, pull_request
         self.stages = [{"name": n, "label": l, "state": "pending"} for n, l in STAGES if analysis or n != "analysing"]
         self.files = {"listed": 0, "read": 0, "reused": 0, "downloaded": 0, "not_understood": []}
+        self.saved_cards = 0                     # file cards this attempt saved (the checkpoint a retry resumes after)
         self.cards = {"new": 0, "changed": 0, "removed": 0, "commits": 0, "nodes": 0, "edges": 0}
         self.throttle_s, self._last = throttle_s, 0.0
         job = CURRENT_JOB.get()
         self.queue, self.job = job if job else (None, None)
+        if self.job is not None:
+            self.job.scan_active, self.job.last_progress = True, time.monotonic()      # the worker's stall watchdog follows a scan
         self.id = None
         if store is not None:
             try:
                 self.id = store.start_scan_record(repo, trigger, mode, commit, pull_request, self.job.id if self.job else None)
             except Exception:                    # noqa: BLE001 - a store without the scan tables (an old database) still scans
                 self.id = None
+            if self.id and self.job is not None and getattr(store, "close_interrupted_scans", None):
+                try:                             # an earlier attempt of this job whose worker died left its record "running"
+                    store.close_interrupted_scans(job_id=self.job.id, keep=self.id)
+                except Exception:                # noqa: BLE001 - housekeeping never stops a scan
+                    pass
         self.current = None
         self.stage("received")
 
@@ -80,6 +91,12 @@ class ScanRun:
     def on_file(self, i: int, total: int, path: str):
         self.stage("understanding", done=i + 1, total=total)
 
+    def saved(self, n: int):
+        """A batch of n file cards was saved: recorded on the job at once (jobs.checkpoint), so a retry after a crash knows this attempt
+        made progress and does not count it against the job's attempts."""
+        self.saved_cards += n
+        self._write(force=True)
+
     def progress(self) -> dict:
         return {"scan_id": self.id, "repo": self.repo, "commit": self.commit, "trigger": self.trigger, "stage": self.current,
                 "label": LABELS.get(self.current or "", ""), "stages": self.stages, "files": {k: v for k, v in self.files.items() if k != "not_understood"},
@@ -91,9 +108,10 @@ class ScanRun:
             return
         self._last = now
         if self.queue is not None and self.job is not None:
+            self.job.last_progress = max(self.job.last_progress, now)
             try:
-                if not self.queue.progress(self.job, self.progress()) and self.current not in ("removing_code", "complete"):
-                    pass                          # cancellation is checked by the handlers between steps
+                if not self.queue.progress(self.job, self.progress(), checkpoint=self.saved_cards) and self.current not in ("removing_code", "complete"):
+                    pass                          # cancellation is checked between batches (extraction.stop_if_asked)
             except Exception:                    # noqa: BLE001 - progress is best effort
                 pass
         if self.store is not None and self.id and force:
@@ -134,6 +152,8 @@ class ScanRun:
                 self.stage("complete")
                 self._get("complete")["state"] = "done"
         self._write(force=True)
+        if self.job is not None:
+            self.job.scan_active = False
         if self.store is not None and self.id:
             try:
                 self.store.update_scan_record(self.id, outcome=outcome, failed_stage=failed_stage, error=(error or None) and error[:500],

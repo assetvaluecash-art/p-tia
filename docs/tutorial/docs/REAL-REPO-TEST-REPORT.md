@@ -1,4 +1,4 @@
-# TIA on real repositories: test report (2026-12-04)
+# TIA on real repositories: test report (2026-12-04, round 3 on 2026-12-05)
 
 TIA was run on 5 public GitHub repositories it had never seen, and each result was checked against git and the code itself.
 The answers were computed independently: changed functions with tree-sitter, endpoints by reading the annotations, tests and
@@ -18,6 +18,136 @@ What was run:
 - One open GitHub pull request (spring-petclinic #2759).
 - The same 25 commits on a second TIA that read the code directly, for comparison.
 - The web UI.
+
+## Round 3: very large repositories, complete results, restarts (2026-12-05)
+
+The requirement for this round: TIA must work on very large repositories, scan and analyse them **completely** (never partially), and
+**restart a scan that fails** without losing what it had done. Every fix is general. The tests are in
+`development/tests/test_scale_full.py` (25 tests, one of them run on 40 random graphs); the scripts and raw results are in `development/tools/realrepos/`.
+
+Two systems were used:
+
+- **Apache Fineract**: its six open pull requests again.
+- **A very large monorepo**: six copies of Fineract, each in its own folder and declared as its own service, with the Java packages renamed
+  so that no two copies share a class. It has 56,610 files (47,600 Java), 614 MB of source and 212,000 functions; the graph has 421,675 nodes.
+  The change analysed edits one central method, `DateUtils.getBusinessLocalDate`, which 443 files of its service use. The monorepo is
+  served over a partial-clone git remote, as GitHub serves repositories.
+
+### What did not meet the requirement, and how it was fixed
+
+| Area | Problem | Fix |
+|---|---|---|
+| Partial analyses | By default an analysis stopped at depth 8, 200 results or 60 s. Two of Fineract's six PRs were `partial` (183 and 198 findings). | No limit by default. An organisation may still set limits; then an analysis that reaches one is `partial` and says which. |
+| Analysis cost | One breadth-first search per changed component: cost grows as (components × reachable graph). | One search from all changed components at once, then one pass over the graph's strongly connected components to find which changes reach each node. On 40 random graphs it gives exactly the old reach; 2,000 changes over a 200,000-node graph take 8 s. |
+| Registration | The first scan ran inside the HTTP request, and the repository was saved only if it succeeded. | `POST /repositories?async=true` (the web UI and Discover use it) registers at once and scans in a background job. |
+| Lost progress | File cards were saved only when the whole scan ended, so a scan that failed at 90% started again from 0%. | Files are read in batches of 1,000 and each batch is saved before the next. A retried scan reads only what is left. |
+| One file stopped a scan | An unexpected error in one file (outside the language adapters) failed the scan, and every retry failed the same way. | Files are read in reader processes. A file that raises, crashes or hangs its reader (120 s) is named as not understood and the scan goes on. A reader that crashed is replaced. If readers cannot be started at all, the worker reads the files itself. |
+| Retries | Each failure used one of 3 attempts, so a long scan interrupted 3 times failed for good. | An attempt that saved batches does not use an attempt (at most 50 such resumes). Scans get 5 attempts. A worker that died is detected when its lease runs out (5 minutes). |
+| Hung scans | A scan that hung kept its job forever. | A stall watchdog gives the job back after 30 minutes without progress. Git downloads, which have their own time limit, are waited for. |
+| Network | One git failure failed the scan; downloads were one request. | Failures that pass (dropped connection, timeout, 5xx, 429) are retried after 5, 20 and 60 s. Downloads go in requests of 5,000 files, split in half when a request fails. |
+| Stale records | A scan whose worker died stayed "running" forever. | The next attempt closes it as interrupted, and the worker's watchdog closes any left over. |
+| Monorepo links | Calls and test names resolved by simple class name across the whole repository: six services each with a `DateUtils` were linked to all six, and a recursive call reached every service's copy. The graph had 5.7 million edges. | A name resolves in the caller's own service, and in other services only when its own has none. The graph now has 1.6 million edges, and the change's findings stay in its own service. |
+| Memory | The analysis peaked at 18.4 GB: graphs loaded from JSON held a separate copy of every repeated string, and storing one built the whole JSON string. | Repeated strings are shared on load, large documents are written in pieces, and the row cache no longer serialises rows it cannot keep. |
+| Speed | The test pyramid computed coverage for every entry point of the repository (315 million checks); a "do the cards exist?" check decoded the whole extract. | Coverage only for the entry points the change reaches, and an existence query. |
+| Report size | A Fineract report was 77 MB: the same tests were listed under every finding, entry point and pyramid check. | Each item lists at most 50 tests (fewer in a section of thousands of items) and counts all of them per repository. Every test is listed once, in the test recommendations. The web UI shows findings 300 at a time; a report page shows 1,000. |
+
+### Results
+
+**Apache Fineract**, its six open pull requests (each analysis now also builds the test pyramid):
+
+| | Round 2 | Now |
+|---|---|---|
+| Status | 4 `complete_with_gaps`, **2 `partial`** (limits) | **6 `complete_with_gaps`, none partial** |
+| PR 7161 | 183 findings (cut off) | all **339** findings |
+| PR 7156 | 198 findings (cut off) | all **1,259** findings (6,715 nodes reached, 390 entry points) |
+| Time per PR | 74–112 s | **47–62 s** |
+| PR 7156 report | (cut off) | 38.6 MB (77 MB before the test-list changes) |
+
+**The 56,610-file monorepo** (8 CPUs, 32 GB, one embedded PostgreSQL):
+
+| Step | Result |
+|---|---|
+| Registration | `202` at once; the first scan runs as a job |
+| First scan, uninterrupted | **51,564 files read in one attempt in 11.9 minutes** (7 reader processes, about 72 files per second including download), 6 not understood (the same Bash script in each copy) |
+| Registration to graph ready | **13.6 minutes**, peak memory **2.7 GB** (all processes) |
+| Crash test | the server was **killed** at 21,000 of 51,564 files. It was started again; the job came back when its lease ran out (about 5 minutes), **still on attempt 1** (the crash did not use one), and read **31,564 files**: the 20 saved batches were not read again. It finished. |
+| Analysis of the central change | **complete**: 11,041 nodes reached, 4,653 findings and 875 entry points, all in the changed service; 2,567 tests to run |
+| Analysis time | 360 s the first time (fetches the change, builds its graph), **207 s** after that; peak 5.7–6.8 GB |
+| Before this round's fixes | the same analysis took 1,055–1,110 s and peaked at 18.4 GB; with only the first half of the monorepo fix, a recursive call still spread 2,975 findings into the other five services (now none) |
+
+**The five new repositories of round 2**, again with the final code (25 commits):
+
+| Check | Result |
+|---|---|
+| Status | **25 `complete_with_gaps`, none partial**: the jhipster commit that was `partial` at the old 200-result limit (164 findings) now gives all 4,526 |
+| Changed functions, tests named, locations cited, reproducibility | the same as round 2: no production function missed, no test or location wrong, 25/25 reproduce identically |
+| Cards and code give the same report | **25/25** (once the code instance's jhipster clone was brought to GitHub's head: jhipster-sample-app had a new commit upstream) |
+| Code stored | **0 of 660** sampled code lines |
+| Time | median 12.9 s, P95 32.1 s per commit |
+
+### What is still limited
+
+- A change that reaches thousands of components gives a large report (84 MB for the monorepo's central change). The web UI and the report
+  page show it in pages, and the full JSON is kept.
+- An analysis of a very large repository holds its extracts and graph in memory: about 6–7 GB for 212,000 functions. A worker for such
+  repositories needs that much RAM.
+- The structural overlays (cycles, coupling, communities) are computed once per graph version in each worker process, not stored. The
+  first analysis in a new worker pays about a minute for them on the monorepo.
+- `TIA_READER_MEMORY_MB` (each reader's memory cap) works on Linux only.
+
+## Round 2: Apache Fineract and five more repositories (same day)
+
+TIA was then run on **Apache Fineract**, a large banking system: 7,934 Java files, 35,338 functions, 984 JAX-RS endpoints and 8,983
+tests. The test covered registration by GitHub URL, 5 historical commits, and **6 open pull requests**. Then 5 repositories TIA had not
+seen were added:
+
+| Repository | Stack |
+|---|---|
+| jhipster/jhipster-sample-app | Spring Boot, JPA, Liquibase, Angular |
+| miguelgrinberg/microblog | Flask blueprints, SQLAlchemy |
+| HackSoftware/Django-Styleguide-Example | Django, DRF |
+| lujakob/nestjs-realworld-example-app | NestJS (TypeScript) |
+| gothinkster/golang-gin-realworld-example-app | Go, gin |
+
+Every fix is general, not specific to one repository. Each one has a regression test in
+`development/tests/test_real_repo_regressions.py` (33 tests in all).
+
+### What did not meet the requirements, and how it was fixed
+
+| Found on | Problem | Fix |
+|---|---|---|
+| Fineract | **JAX-RS was not read**: 0 of its 949 endpoints were found (AC-023) | `@Path` / `@GET` ..., `@PathParam` / `@QueryParam` / `@HeaderParam` / `@DefaultValue`, the entity parameter, `@ApplicationPath`, `spring.jersey.application-path`, context paths written `${VAR:default}`; resources in test code are not endpoints. **Now 949 / 949, none missed** |
+| Fineract | **Registration never finished** (over 45 min): every call linked by name to every method of that name (1.18 million edges); test linking and handler statuses quadratic | calls linked through the receiver's declared type (interfaces reach their implementations, library types nothing); name-only links capped at 8; indexes. **Graph build 23 s, registration 278 s** |
+| Fineract | Implemented interfaces were never read (`implements X` is nested in a type list) | read, so an interface call reaches its implementations |
+| Fineract | **Analyses took 200–300 s, were cut short by the 60 s time budget, and were therefore not reproducible** (AC-015) | the budget covers the traversal only; graphs and extracts stored as compressed JSON instead of a 100 MB JSONB (`asdict` deep copies replaced); file cards cached per process; graph-only overlays cached per graph version; the merge-base comes from the head's card. **Open PRs 74–112 s; every analysis reproducible** |
+| Fineract | **No endpoint had a test** (0 of 984): its integration tests call a client generated from the OpenAPI specification | each endpoint keeps its operation id; a test calling that operation is linked (inferred, `test-client-operation`) |
+| Fineract | One shell script that does not parse made **every** analysis partial | a structure-only file (never read for routes, calls or data) that does not parse matters only when the change edits it |
+| Fineract | Test helpers were reported as affected components; 34 "field added, read by 0 methods" lines for one class | helpers in test code are traversed but not reported; added fields are one line per class |
+| microblog | Blueprint routes lost their `register_blueprint(url_prefix=)` when the blueprint was imported from its package | the router is identified where it is defined, not where it is used |
+| microblog | `tests.py` was not a test file | `test*.py` (unittest's own pattern) |
+| Django | `include([path(...), ...])` could not be followed; `urlpatterns = [...] + static(...)` lost the `api/` prefix | both read |
+| NestJS | `app.setGlobalPrefix('api')` ignored | applied to every controller |
+| NestJS | An import's quote style counted as a code change | JavaScript / TypeScript formatting (quotes, semicolons, trailing commas) is not a change |
+| gin | Routes on a `*gin.RouterGroup` parameter had no prefix; test routes counted as endpoints; inline handlers named by their whole source | group prefixes followed across packages; `*_test.go` routes are not endpoints; an inline handler belongs to the function registering it. **20 / 20 endpoints** |
+| gin | Comment-only `doc.go` files gave 29 findings | every tree-sitter language now records its shape outside functions (Go, C#, Kotlin and the 39 structure-only languages) |
+
+### Final results
+
+| | Fineract | 5 new repositories |
+|---|---|---|
+| Registration (scan + graph) | 278 s | 7–17 s each |
+| Endpoints vs source | 949 / 949 JAX-RS | jhipster 38, microblog 35, Django 21, NestJS 21, gin 20 (all checked by hand against the source) |
+| Analyses | 6 open PRs: 74–112 s; 5 historical commits: 95–116 s (an old commit with 2,233 files never read before: 196 s) | 25 commits: median 14 s, P95 53 s |
+| Exact revisions (AC-001), reproducible (AC-015) | all | 25 / 25 |
+| Production functions missed | 0 | 0 |
+| Tests or locations named that do not exist | 0 | 0 |
+| Cards equal code | — | 25 / 25 identical |
+| Stored code (sampled lines found) | 0 / 660 | 0 / 660 |
+| Status | partial only where the configured depth or result limit was reached, which is reported (AC-012) | 24 complete with gaps, 1 partial (result limit) |
+
+Still limited:
+- A change to central code in a very large system (Fineract's command bus, its loan schedule) reaches more than the default 200 results, so the analysis is `partial` by design. Raise `max_results` for such repositories if a complete list is wanted. *(Round 3 removed the default limits: these analyses are now complete.)*
+- The first analysis of an old revision pays for reading that revision once (196 s here). Pull requests on a current base do not.
 
 ## 0. After the fixes (same day, same 25 commits and PR)
 

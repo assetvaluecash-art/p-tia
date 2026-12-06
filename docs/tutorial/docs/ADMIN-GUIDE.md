@@ -205,8 +205,12 @@ any version can be restored (as a new version), and reports record which configu
 }
 ```
 
-* `limits` are defaults **and ceilings**: a caller asking for a larger depth gets the tenant's value. `max_concurrent_jobs` can only lower the worker's per-tenant cap.
+* `limits`: by default there are none (`0`): an analysis follows the whole impact of a change, whatever the size of the repository (section 18j).
+  A limit the organisation sets is a **ceiling**: a caller may ask for a smaller one, never a larger one, and an analysis that reaches it is `partial`
+  and names the limit it reached. `max_concurrent_jobs` can only lower the worker's per-tenant cap.
 * `paths.strip_prefixes` lists URL prefixes that are not part of a service's own routes (an API gateway, or **servlet context paths set in external configuration**).
+  A front end that calls `/knowledge/jobs` through a gateway in front of a service routed at `/jobs` needs `/knowledge` here; list the longer
+  prefix first when one extends another (`["/knowledge/foundry", "/knowledge"]`).
   TIA does not read context paths from configuration files: if a Feign or WebClient call says `/accounts/{name}` while the controller maps `/{name}`, list `/accounts` here.
 * `paths.exclude_patterns` (up to 100 globs) are files TIA does not analyse at all: vendored code, generated or minified files. `*` stays within one folder, `**` crosses folders,
   and a pattern without a folder also matches the file name anywhere (`*.min.js`). Other characters are literal. Excluding files only shrinks what is analysed: anything defined in an
@@ -630,6 +634,21 @@ are installed as Python packages that declare a `tia.adapters` entry point; inst
 reading, so such files are analysed, not reported as failed. Syntax that cannot be rewritten that way (some Python 3.12 f-string forms) still
 fails the file, and the report says so: run TIA on the newest Python your repositories use to remove that case.
 
+**Java routes.** Spring MVC (`@GetMapping`, `@RequestMapping`, ...) and JAX-RS (`@Path` with `@GET` / `@POST` / ..., `@PathParam`,
+`@QueryParam`, `@HeaderParam`, `@DefaultValue`; Jersey, RESTEasy, Quarkus) are both read. A JAX-RS application's `@ApplicationPath`, or
+Spring Boot's `spring.jersey.application-path`, and the servlet context path prefix every resource; a property written `${VAR:default}`
+counts with its default. The OpenAPI operation id of each endpoint (`@Operation(operationId = ...)`, else the method name) is kept, so a test
+calling a client generated from the specification (`fineractClient().loans().retrieveLoan(id)`) is linked to the endpoint (inferred).
+
+**Calls.** A Java call is linked through its receiver's declared type (a field, a parameter, a local): `loans.read(id)` on a
+`LoanService` reaches `LoanServiceImpl.read`, and a call on a type the repository does not declare (`String`, `List`, a framework class)
+links nothing. A call whose receiver type is unknown is linked by name only when at most 8 functions carry that name; above that it is not
+linked and the report counts it (*calls too ambiguous to link*). Python `self.x()` calls resolve to the enclosing class the same way.
+
+**Other route prefixes.** Go route groups (`v1 := r.Group("/api")`, `users.Register(v1.Group("/users"))`) are followed into the functions
+they are passed to, across packages; NestJS `app.setGlobalPrefix('api')` applies to every controller; Django `include([path(...), ...])`
+with an inline list, and `urlpatterns = [...] + static(...)`, are read.
+
 **Code the framework runs.** Spring `@ModelAttribute`, `@InitBinder` and `@ExceptionHandler` methods (and those of a `@ControllerAdvice`,
 within its `basePackages`) are linked to every handler they run for, and FastAPI dependencies (`Depends(...)`, `Annotated[..., Depends(...)]`
 aliases such as `CurrentUser`, `APIRouter(dependencies=[...])`) to the endpoints that declare them. A change to one reaches those endpoints
@@ -644,10 +663,66 @@ A repository is one service by default, named by its root `tia-services.yaml`, i
 `<folder>/tia-services.yaml` `service:` or `<folder>/src/main/resources/application.yml` `spring.application.name`), each such folder is its
 own service: its endpoints, outbound calls, functions and tests carry that service's name, calls between the folders resolve like calls
 between repositories, and Spring context paths apply per folder. Files outside every service folder belong to the repository's service.
+A class, function or test name that several services declare resolves in the caller's own service; another service's code of the same
+name is linked only when the caller's service has none (code shared between the services). Without this, services that each have a
+`DateUtils` were linked to every other service's `DateUtils` and tests.
 Nothing to configure for Spring monorepos; for other languages add a `tia-services.yaml` with `service:` to each service folder.
 Limitation: the services of one repository are treated as sharing one database (the root `tia-services.yaml` `database:`, or one private
 database for the repository), so two of them mapping a table of the same name are linked through it; criticality and owners also come from
 the root declaration.
+
+## 18j. Very large repositories: complete scans and analyses, and what happens when something fails
+
+TIA reads every file of a repository and follows the whole impact of every change, whatever the size of the repository. Nothing is sampled
+and nothing is cut short by default; the measured numbers are in [PERFORMANCE.md](PERFORMANCE.md) (a 56,610-file monorepo of 210,000 functions).
+
+**Registering a large repository.** Register it in the background: `POST /api/v1/repositories?async=true` (the web UI always does). The
+repository is registered at once (git ls-remote reads its branches), its first scan runs as a job, and the answer is `202` with the job to
+follow (`GET /api/v1/jobs/{id}`: stage, files read so far). Until the first scan finishes the repository shows *first scan running* and the
+graph and the freshness line say so. Without `async=true` the first scan runs inside the request, which suits small repositories only. A token
+given at registration is kept, encrypted, in the organisation's secret store for the background job; a server without a secret store scans a
+repository registered with a token inside the request instead (the answer says so).
+
+**How a scan reads a large repository.**
+
+* Files are read in **batches** (`TIA_SCAN_BATCH_FILES`, default 1000). Each batch is downloaded (the next one downloads while this one is
+  read), read, and its cards are **saved before the next batch starts**. Memory holds one batch of file contents at a time.
+* Files are read in **reader processes** (`TIA_SCAN_PROCESSES`, default: the cores less one, at most 8), so a large scan uses every core. A
+  scan of fewer than `TIA_SCAN_POOL_MIN_FILES` files (default 200) is read in the worker itself.
+* One file can never stop a scan. A file that makes a reader fail, crash or run longer than `TIA_READ_FILE_TIMEOUT_S` (default 120 s) is
+  listed as *not understood* with the reason, and every other file is read; the reader that crashed or hung is replaced. Files that crashed or
+  timed out are not remembered as failed: the next scan tries them again. On Linux `TIA_READER_MEMORY_MB` caps each reader's memory, so a
+  huge file fails alone instead of exhausting the server.
+
+**When something fails: the fallbacks, in order.**
+
+| What fails | What TIA does |
+|---|---|
+| A file | listed as not understood (with the reason); the scan goes on |
+| A reader process (crash, out of memory, hang) | that file is listed; a new reader takes over the rest |
+| Reader processes cannot be started at all | the files are read in the worker (each still contained) |
+| The network or the git host, briefly (dropped connection, timeout, 5xx, 429) | the git operation is tried again after 5, 20 and 60 s (`TIA_GIT_RETRIES`, default 3); a download that still fails is split in smaller requests |
+| The git host refuses (no access, no such repository) | reported at once, not retried: nothing would change |
+| A long git operation | may run for `TIA_GIT_TIMEOUT_S` (default 3600 s) |
+| The scan job (any error) | retried with growing delays, up to 5 attempts; **an attempt that saved batches before failing does not use an attempt**, and the next one continues after the saved batches |
+| The worker dies (crash, restart, out of memory, a deploy) | the job's lease runs out (5 minutes); another worker (or the same one, restarted) takes it and continues after the saved batches; this does not use an attempt either when batches were saved |
+| A scan stops making progress (a hang) | after `TIA_JOB_STALL_S` (default 1800 s) without progress the worker gives the job back; another worker takes it. A git operation that has its own time limit is waited for |
+| The job is cancelled or superseded by a newer push | the scan stops between batches; what it saved stays |
+
+So a scan of a very large repository that is interrupted again and again still finishes: every attempt adds the batches it saved, and only
+attempts that saved nothing count against the 5 (at most 50 resumptions per job). A failed repository shows *Failed* with a **Retry** button
+in **Repositories**; the retry, too, starts after the batches already saved.
+
+**Analyses are complete.** The impact of a change is followed to its end: there is no depth or result limit unless the organisation sets one
+(`limits`, section 7), and then an analysis that reaches it is `partial` and says which limit. The traversal costs one pass over the part of the
+graph the change reaches, however many components the change touches. So that a report stays readable (and storable) when a central change
+reaches thousands of tests, a finding's reason names at most eight of the changes that reach it and counts the rest, its "Run:" step names ten
+tests, and a finding, an entry point or a test pyramid check lists at most 50 tests (confirmed links first; fewer when a section has
+thousands of items: about 20,000 per section, at least 5 per item) with the number it has in each repository (`tests_by_repo`,
+`existing_tests_by_repo`). Every test the change reaches is listed once, in the report's test recommendations.
+
+**The Code Scanner** (section 18h) reads large repositories the same way (batches, reader processes) in the customer's pipeline, sends only
+the cards TIA does not hold yet, and tries a call again when the network or TIA's gateway fails for a moment (429, 5xx, no connection).
 
 ## 19. Environment reference
 
@@ -680,6 +755,15 @@ the root declaration.
 | `TIA_BACKUP_KEY` (or `TIA_BACKUP_KEY_FILE`) | key for encrypted tenant backups (section 18a) |
 | `TIA_AWS_ACCESS_KEY_ID`, `TIA_AWS_SECRET_ACCESS_KEY`, `TIA_AWS_SESSION_TOKEN`, `TIA_AWS_KMS_ENDPOINT` | AWS KMS for customer-managed keys |
 | `TIA_AZURE_TENANT_ID`, `TIA_AZURE_CLIENT_ID`, `TIA_AZURE_CLIENT_SECRET`, `TIA_AZURE_LOGIN_URL`, `TIA_AZURE_KEYVAULT_TEST_URL` | Azure Key Vault for customer-managed keys |
+| `TIA_SCAN_PROCESSES` | reader processes a scan uses (default: the cores less one, at most 8; `1`: read in the worker) (section 18j) |
+| `TIA_SCAN_BATCH_FILES` | files per scan batch: downloaded, read and saved together (default 1000) |
+| `TIA_SCAN_POOL_MIN_FILES` | smaller scans are read in the worker itself (default 200) |
+| `TIA_READ_FILE_TIMEOUT_S` | a file that takes longer is listed as not understood and its reader replaced (default 120) |
+| `TIA_READER_MEMORY_MB` | Linux: the memory each reader process may use (default: no limit) |
+| `TIA_GIT_TIMEOUT_S` | how long one git operation may run (default 3600) |
+| `TIA_GIT_RETRIES` | how often a git operation that failed for a passing reason is tried again (default 3; at most 5) |
+| `TIA_JOB_STALL_S` | a scan without progress for this long is given back to the queue (default 1800) |
+| `TIA_READER_TEST_HOOKS` | the test suite only: lets a test make a reader process crash or hang on purpose; never set it on a server |
 | `TIA_TENANT_ID` | default tenant (unauthenticated routes, webhook without an App) |
 | `TIA_AUTH_REQUIRED` | require a credential on every protected route |
 | `TIA_INSECURE_NO_AUTH` | allow listening on a network address without authentication |
@@ -689,6 +773,7 @@ the root declaration.
 | `TIA_IDP_CA_FILE` | CA bundle for identity providers behind a private authority |
 | `TIA_ACCESS_MAX_AGE_S` | freshness limit of the repository-access mirror (3600) |
 | `TIA_CACHE_MB` | per-process memory for cached repository extracts and graph versions (256; `0` turns the cache off). Each use is checked against the row's current version, so it is never stale |
+| `TIA_FILE_CACHE_MB` | per-process memory for cached per-file cards (256; `0` turns it off): every commit of a repository is assembled from all its file cards (Apache Fineract: 8,600), so a worker keeps them; each use is checked against the row's current version |
 | `TIA_HOST`, `TIA_PORT` | bind address (127.0.0.1:8080) |
 | `TIA_WORKSPACE` | upload staging (`./.tia-data/repos`); no repository code is kept there |
 | `TIA_SCAN_DIR` | where scan workspaces are made (`<TIA_WORKSPACE>/.scan`); each exists only while one scan runs (section 18h) |

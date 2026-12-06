@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import zlib
 import os
 import pickle
 import threading
@@ -32,6 +33,52 @@ def _chain_hash(prev: str, seq: int, ts: str, event: str, payload: str, key: Opt
     return hmac.new(key, msg, hashlib.sha256).hexdigest() if key else hashlib.sha256(msg).hexdigest()
 
 
+JSON_CHUNK = 20_000
+
+
+def _interner():
+    """A json.loads object_hook that makes equal short strings one object: a large graph repeats the same file path, repository and commit
+    in a million edges, and each repeat was its own string (a 1.6-million-edge graph took 3.3 GB loaded, 1.7 GB with this)."""
+    pool: dict = {}
+
+    def hook(d: dict) -> dict:
+        for k, v in d.items():
+            if type(v) is str and len(v) <= 256:
+                d[k] = pool.setdefault(v, v)
+        return d
+    return hook
+
+
+
+def compressed_json(data: dict) -> bytes:
+    """zlib(level 1) of the compact JSON of `data`, written in pieces: a long list or dict at the top level (a graph's 1.5 million edges, an
+    extract's 200,000 functions) is encoded JSON_CHUNK items at a time straight into the compressor, so the whole document never exists as
+    one string. The bytes decompress to exactly json.dumps(data, separators=(",", ":"), default=str)."""
+    z = zlib.compressobj(1)
+    out = [z.compress(b"{")]
+
+    def enc(v) -> str:
+        return json.dumps(v, separators=(",", ":"), default=str)
+    for n, (k, v) in enumerate(data.items()):
+        out.append(z.compress((b"," if n else b"") + enc(k if isinstance(k, str) else str(k)).encode() + b":"))
+        if isinstance(v, list) and len(v) > JSON_CHUNK:
+            out.append(z.compress(b"["))
+            for i in range(0, len(v), JSON_CHUNK):
+                out.append(z.compress((b"," if i else b"") + enc(v[i:i + JSON_CHUNK])[1:-1].encode()))
+            out.append(z.compress(b"]"))
+        elif isinstance(v, dict) and len(v) > JSON_CHUNK:
+            items = list(v.items())
+            out.append(z.compress(b"{"))
+            for i in range(0, len(items), JSON_CHUNK):
+                out.append(z.compress((b"," if i else b"") + enc(dict(items[i:i + JSON_CHUNK]))[1:-1].encode()))
+            out.append(z.compress(b"}"))
+        else:
+            out.append(z.compress(enc(v).encode()))
+    out.append(z.compress(b"}"))
+    out.append(z.flush())
+    return b"".join(out)
+
+
 class _RowCache:
     """Decoded copies of large rows that are read far more often than written: repository extracts and graph versions (a worker running
     a burst of analyses reads the same 500 extracts for every job). Each use is validated against the row's current version (PostgreSQL
@@ -53,8 +100,10 @@ class _RowCache:
             blob = e[1]
         return pickle.loads(blob)
 
-    def put(self, key, version, obj):
-        if self.max <= 0:
+    def put(self, key, version, obj, size_hint: Optional[int] = None):
+        """size_hint: the row's size as stored (its JSON): a row too large to keep is not even serialized (a very large repository's graph
+        is gigabytes as Python objects; pickling it to find that out once ran a server out of memory)."""
+        if self.max <= 0 or (size_hint is not None and size_hint > self.max // 4):
             return
         blob = pickle.dumps(obj, protocol=pickle.HIGHEST_PROTOCOL)
         if len(blob) > self.max // 4:
@@ -75,14 +124,17 @@ class _RowCache:
             self.used = 0
 
 
-def _cache_bytes() -> int:
+def _cache_bytes(var: str = "TIA_CACHE_MB") -> int:
     try:
-        return max(0, int(os.environ.get("TIA_CACHE_MB", "256"))) * 1024 * 1024
+        return max(0, int(os.environ.get(var, "256"))) * 1024 * 1024
     except ValueError:
         return 256 * 1024 * 1024
 
 
 ROW_CACHE = _RowCache(_cache_bytes())
+# per-file facts, validated per row the same way (TIA_FILE_CACHE_MB, default 256; 0 turns it off)
+FILE_CACHE = _RowCache(_cache_bytes("TIA_FILE_CACHE_MB"))
+KEYS_PER_QUERY = 5000                     # a repository of 100,000 files asks for its file cards in queries of this many keys
 
 
 class Store:
@@ -116,15 +168,25 @@ class Store:
         return r[0]
 
     def get_extract(self, repo: str, commit: str, version: str, strip: tuple = (), exclude: tuple = ()) -> Optional[RepoExtract]:
-        d = self._cached_row("extractions", self._key(repo, commit, version, tuple(strip), tuple(exclude)), "extract")
+        d = self._cached_big("extractions", "key", self._key(repo, commit, version, tuple(strip), tuple(exclude)), "extract")
         return RepoExtract.from_dict(d) if d else None
 
-    def put_extract(self, ex: RepoExtract):
+    def has_extract(self, repo: str, commit: str, version: str, strip: tuple = (), exclude: tuple = ()) -> bool:
+        """Whether the repository extract exists (without reading it: a very large repository's extract is gigabytes as objects)."""
         with self.db.tx(self.tenant_id) as c:
-            c.execute("insert into extractions (tenant_id, key, data) values (%s, %s, %s) "
-                      "on conflict (tenant_id, key) do update set data = excluded.data",
+            return c.execute("select 1 from extractions where key = %s",
+                             (self._key(repo, commit, version, tuple(strip), tuple(exclude)),)).fetchone() is not None
+
+    EXTRACT_COMPRESS_FUNCTIONS = 5_000
+
+    def put_extract(self, ex: RepoExtract):
+        """A repository extract of more than EXTRACT_COMPRESS_FUNCTIONS functions is stored compressed (see put_graph)."""
+        jdata, blob = self._packed(ex.to_dict(), len(ex.functions) > self.EXTRACT_COMPRESS_FUNCTIONS)
+        with self.db.tx(self.tenant_id) as c:
+            c.execute("insert into extractions (tenant_id, key, data, blob) values (%s, %s, %s, %s) "
+                      "on conflict (tenant_id, key) do update set data = excluded.data, blob = excluded.blob",
                       (self.tenant_id, self._key(ex.repo, ex.commit, ex.extractor_version, tuple(ex.strip_prefixes),
-                                                 tuple(ex.exclude_patterns or ())), Jsonb(ex.to_dict())))
+                                                 tuple(ex.exclude_patterns or ())), jdata, blob))
 
     # ---- commit cards and change records (CARDS-AND-PR-TESTING-PLAN 1.1, 1.4): what an analysis needs about a commit, without its code ----
     def put_commit_card(self, card: dict):
@@ -178,16 +240,28 @@ class Store:
         """Raw per-file cards that are not facts (a file's configuration reads, a configuration file's fingerprints), by key."""
         if not keys:
             return {}
+        out: dict = {}
+        keys = list(keys)
         with self.db.tx(self.tenant_id) as c:
-            return dict(c.execute("select key, data from file_extracts where key = any(%s)", (list(keys),)).fetchall())
+            for i in range(0, len(keys), KEYS_PER_QUERY):
+                out.update(c.execute("select key, data from file_extracts where key = any(%s)", (keys[i:i + KEYS_PER_QUERY],)).fetchall())
+        return out
+
+    def held_file_cards(self, keys: list) -> set:
+        """Which of these file-card keys are held (names only: a Code Scanner asking about 50,000 files gets no card data back)."""
+        out: set = set()
+        keys = list(keys)
+        with self.db.tx(self.tenant_id) as c:
+            for i in range(0, len(keys), KEYS_PER_QUERY):
+                out.update(k for (k,) in c.execute("select key from file_extracts where key = any(%s)", (keys[i:i + KEYS_PER_QUERY],)))
+        return out
 
     def put_file_cards(self, items: dict):
         if not items:
             return
         with self.db.tx(self.tenant_id) as c:
-            for k, d in items.items():
-                c.execute("insert into file_extracts (tenant_id, key, data) values (%s, %s, %s) on conflict (tenant_id, key) "
-                          "do update set data = excluded.data", (self.tenant_id, k, Jsonb(d)))
+            c.cursor().executemany("insert into file_extracts (tenant_id, key, data) values (%s, %s, %s) on conflict (tenant_id, key) "
+                                   "do update set data = excluded.data", [(self.tenant_id, k, Jsonb(d)) for k, d in items.items()])
 
     def card_counts(self, repo: Optional[str] = None) -> dict:
         """How many cards are kept (Administration > Scans, the repository card)."""
@@ -216,6 +290,28 @@ class Store:
             return str(c.execute("insert into scan_records (tenant_id, repo, commit, trigger, mode, pull_request, job_id) "
                                  "values (%s, %s, %s, %s, %s, %s, %s) returning id",
                                  (self.tenant_id, repo, commit, trigger, mode, pull_request, job_id)).fetchone()[0])
+
+    INTERRUPTED = ("interrupted: the worker stopped during this scan (a crash, a restart or a deploy); a later attempt of the same job "
+                   "continued from the batches it had saved")
+
+    def close_interrupted_scans(self, job_id: Optional[str] = None, keep: Optional[str] = None, stale_hours: float = 12) -> int:
+        """Scan records left "running" by a worker that died. job_id: those of this job (its new attempt is starting; keep is the new
+        attempt's record). Without job_id: every running record whose job is not running any more, and every running record without a job
+        (a scan inside a request) older than stale_hours. They become failed, naming the stage they were in. -> how many were closed."""
+        with self.db.tx(self.tenant_id) as c:
+            if job_id:
+                rows = c.execute("select id, stages from scan_records where outcome = 'running' and job_id = %s and id <> %s",
+                                 (job_id, keep or "00000000-0000-0000-0000-000000000000")).fetchall()
+            else:
+                rows = c.execute("select s.id, s.stages from scan_records s where s.outcome = 'running' and ("
+                                 " (s.job_id is not null and not exists (select 1 from jobs j where j.id = s.job_id and j.status = 'running'))"
+                                 " or (s.job_id is null and s.started_at < now() - make_interval(hours => %s)))", (stale_hours,)).fetchall()
+            for sid, stages in rows:
+                stage = next((x.get("name") for x in (stages or []) if x.get("state") == "running"), None)
+                st = [dict(x, state="failed", note="interrupted") if x.get("state") == "running" else x for x in (stages or [])]
+                c.execute("update scan_records set outcome = 'failed', finished_at = now(), failed_stage = %s, error = %s, stages = %s "
+                          "where id = %s and outcome = 'running'", (stage, self.INTERRUPTED, Jsonb(st), sid))
+        return len(rows)
 
     def update_scan_record(self, scan_id: str, **f):
         cols = {k: v for k, v in f.items() if k in ("commit", "stages", "files", "cards", "code_deleted_at", "deletion_verified", "outcome",
@@ -353,32 +449,89 @@ class Store:
             return tenantconfig.list_versions(c, self.tenant_id, limit)
 
     def get_file_extracts(self, keys: list) -> dict:
-        """Per-file facts already extracted for these (blob-identified) keys."""
+        """Per-file facts already extracted for these (blob-identified) keys. Every commit of a repository reads all of its file cards (Apache
+        Fineract: 8,600 per commit, eight seconds from the database), so they go through FILE_CACHE: one small query gives each row's
+        version, and only rows this process has not seen in that version are transferred and decoded."""
         if not keys:
             return {}
+        out, missing = {}, []
+        keys = list(keys)
         with self.db.tx(self.tenant_id) as c:
-            rows = c.execute("select key, data from file_extracts where key = any(%s)", (list(keys),)).fetchall()
-        return {k: RepoExtract.from_dict(d) for k, d in rows}
+            if FILE_CACHE.max > 0:
+                for i in range(0, len(keys), KEYS_PER_QUERY):
+                    for k, v in c.execute("select key, xmin::text from file_extracts where key = any(%s)",
+                                          (keys[i:i + KEYS_PER_QUERY],)).fetchall():
+                        hit = FILE_CACHE.get((self.tenant_id, k), v)
+                        if hit is None:
+                            missing.append(k)
+                        else:
+                            out[k] = RepoExtract.from_dict(hit)
+            else:
+                missing = keys
+            for i in range(0, len(missing), KEYS_PER_QUERY):
+                for k, d, v in c.execute("select key, data, xmin::text from file_extracts where key = any(%s)",
+                                         (missing[i:i + KEYS_PER_QUERY],)).fetchall():
+                    FILE_CACHE.put((self.tenant_id, k), v, d)
+                    out[k] = RepoExtract.from_dict(d)
+        return out
 
     def put_file_extracts(self, items: dict, overwrite: bool = False):
+        """Save file facts (one batch of a scan: one transaction, one round trip)."""
         if not items:
             return
         action = "do update set data = excluded.data" if overwrite else "do nothing"
         with self.db.tx(self.tenant_id) as c:
-            for k, ex in items.items():
-                c.execute("insert into file_extracts (tenant_id, key, data) values (%s, %s, %s) "
-                          f"on conflict (tenant_id, key) {action}", (self.tenant_id, k, Jsonb(ex.to_dict())))
+            c.cursor().executemany("insert into file_extracts (tenant_id, key, data) values (%s, %s, %s) "
+                                   f"on conflict (tenant_id, key) {action}",
+                                   [(self.tenant_id, k, Jsonb(ex.to_dict())) for k, ex in items.items()])
 
     # ---- persisted graph versions (immutable) and the current head --------------------------------------------
+    def _cached_big(self, table: str, keycol: str, key: str, kind: str):
+        """Like _cached_row, for a table whose large rows are stored compressed in `blob` (graph_versions, extractions)."""
+        ck = (self.tenant_id, kind, key)
+        with self.db.tx(self.tenant_id) as c:
+            v = c.execute(f"select xmin::text from {table} where {keycol} = %s", (key,)).fetchone()
+            if not v:
+                return None
+            hit = ROW_CACHE.get(ck, v[0])
+            if hit is not None:
+                return hit
+            r = c.execute(f"select data, blob, xmin::text from {table} where {keycol} = %s", (key,)).fetchone()
+        if not r:
+            return None
+        if r[1] is None:
+            data, size = r[0], None
+        else:
+            raw = zlib.decompress(bytes(r[1]))
+            size = len(raw)
+            r = (None, None, r[2])                                      # the compressed bytes can go
+            data = json.loads(raw, object_hook=_interner())
+            del raw
+        ROW_CACHE.put(ck, r[2], data, size_hint=size)
+        return data
+
+    @staticmethod
+    def _packed(data: dict, big: bool):
+        """(the jsonb value, the compressed bytes or None): a big document is stored compressed, with a marker in the jsonb column."""
+        if not big:
+            return Jsonb(data), None
+        return Jsonb({"compressed": True}), compressed_json(data)
+
     def get_graph(self, graph_id: str) -> Optional[dict]:
-        return self._cached_row("graph_versions", graph_id, "graph")
+        """The persisted graph, through ROW_CACHE; a large one is stored compressed (see put_graph)."""
+        return self._cached_big("graph_versions", "id", graph_id, "graph")
+
+    GRAPH_COMPRESS_EDGES = 20_000
 
     def put_graph(self, graph_id: str, inputs: dict, stats: dict, data: dict, overwrite: bool = False):
-        action = "do update set stats = excluded.stats, data = excluded.data" if overwrite else "do nothing"
+        """A graph of more than GRAPH_COMPRESS_EDGES edges is stored as compressed JSON bytes (a 250,000-edge graph as JSONB took over a
+        minute to write); a smaller one as JSONB."""
+        jdata, blob = self._packed(data, len(data.get("edges") or ()) > self.GRAPH_COMPRESS_EDGES)
+        action = "do update set stats = excluded.stats, data = excluded.data, blob = excluded.blob" if overwrite else "do nothing"
         with self.db.tx(self.tenant_id) as c:
-            c.execute("insert into graph_versions (tenant_id, id, inputs, stats, data) values (%s, %s, %s, %s, %s) "
+            c.execute("insert into graph_versions (tenant_id, id, inputs, stats, data, blob) values (%s, %s, %s, %s, %s, %s) "
                       f"on conflict (tenant_id, id) {action}",
-                      (self.tenant_id, graph_id, Jsonb(inputs), Jsonb(stats), Jsonb(data)))
+                      (self.tenant_id, graph_id, Jsonb(inputs), Jsonb(stats), jdata, blob))
 
     def list_graphs(self, limit: int = 50) -> list:
         with self.db.tx(self.tenant_id) as c:

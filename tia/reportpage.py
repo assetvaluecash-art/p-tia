@@ -138,6 +138,9 @@ LEGEND = ('<p class="mut legend">Graph: red ring = what changed; arrows follow t
                                                                                  "topic", "runtime_ref")) + "</p>")
 
 
+PAGE_FINDINGS = 1000          # findings drawn on one report page (a central change in a very large repository has thousands)
+
+
 def _finding_row(f: dict) -> str:
     extra = []
     d = f.get("data")
@@ -440,7 +443,11 @@ def render_page(report: dict, analysis_url: str = "") -> str:
             cards += f'<p class="banner">{_e(str(held))} finding(s) in repositories you cannot access are omitted from this page.</p>'
         if not s["findings"] and not held and s.get("message"):
             cards += f"<p>{_e(s['message'])}</p>"
-    rows = "".join(_finding_row(f) for f in report.get("findings", []))
+    fs = report.get("findings", [])
+    rows = "".join(_finding_row(f) for f in fs[:PAGE_FINDINGS])
+    if len(fs) > PAGE_FINDINGS:                          # a page stays readable: every finding is in the report's JSON
+        rows += (f'<tr><td colspan="5" class="mut">The first {PAGE_FINDINGS:,} of {len(fs):,} findings are shown (most severe first); all of '
+                 f'them are in the report&#39;s JSON (GET /api/v1/impact-analyses/{_e(str(report.get("analysis_id") or ""))}).</td></tr>')
     table = (f'<div class="wrap"><table class="stack report"><tr><th style="width:13%">Severity</th><th style="width:14%">Component</th><th style="width:11%">Evidence</th>'
              f'<th style="width:38%">Why</th><th style="width:24%">Graph</th></tr>{rows}</table></div>{LEGEND}'
              if rows else '<p class="mut">No findings.</p>')

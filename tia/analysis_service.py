@@ -29,6 +29,7 @@ from .report import differences
 from .store import Store
 from .tenantconfig import DEFAULT, TenantConfig
 from .secretstore import SecretStore
+from .sources import CardsMissing
 from .webhooks import ScmConfig, with_stored_token, with_tenant_config
 from .worker import PermanentError
 
@@ -67,11 +68,19 @@ def resolve(svc: RepoService, p: dict, fetch_pr: bool = True, cfg: Optional[Tena
     return {"target": target, "base": base_sha, "head": head_sha, "scope": scope, "revisions": revs,
             "pr": p.get("pr"), "change_record": p.get("change_record"),
             **({"target_branch": p["base"]} if p.get("base") and p.get("pr") is not None else {}),
-            "max_depth": min(int(p.get("max_depth") or cfg.max_depth), cfg.max_depth),
-            "max_results": min(int(p.get("max_results") or cfg.max_results), cfg.max_results),
+            "max_depth": within_limit(p.get("max_depth"), cfg.max_depth),
+            "max_results": within_limit(p.get("max_results"), cfg.max_results),
             "head_ref": p.get("head"), "strip_prefixes": list(cfg.strip_prefixes),
             "exclude_patterns": list(cfg.exclude_patterns), "test_naming": cfg.test_naming,
             "time_budget_s": cfg.time_budget_seconds, "config": cfg.to_dict(), "config_version": cfg.version, "config_digest": cfg.digest}
+
+
+def within_limit(asked, configured) -> int:
+    """A request's limit under the tenant's (0 = no limit): a request may lower the tenant's limit, never raise or remove it."""
+    asked, configured = int(asked or 0), int(configured or 0)
+    if not configured:
+        return max(asked, 0)
+    return min(asked, configured) if asked > 0 else configured
 
 
 def job_key(c: dict) -> str:
@@ -164,7 +173,7 @@ def execute(svc: RepoService, store: Store, c: dict, secrets=None) -> dict:
     rep = analyze(AnalysisRequest(repos=paths, target=c["target"], base=c["base"], head=c["head"],
                                   revisions=c["revisions"], pull_request=c.get("pr"), change_record=c.get("change_record"),
                                   pr_title=c.get("pr_title"), pr_branch=c.get("pr_branch"),
-                                  max_depth=c["max_depth"], max_results=c["max_results"], time_budget_s=c.get("time_budget_s", 60.0),
+                                  max_depth=c["max_depth"], max_results=c["max_results"], time_budget_s=c.get("time_budget_s", 0.0) or 0.0,
                                   strip_prefixes=tuple(c.get("strip_prefixes", ())),
                                   exclude_patterns=tuple(c.get("exclude_patterns", cfg.exclude_patterns or ())),
                                   test_naming=c.get("test_naming", True),
@@ -368,8 +377,16 @@ def landscape_extracts(svc: RepoService, store: Store, names: Optional[list] = N
     for r in svc.list():
         if names and r.name not in names:
             continue
+        if r.scan_status == "scanning" and r.kind == "remote" and not store.has_commit_card(r.name, r.last_commit or ""):
+            continue                     # its first scan runs in the background (never inside this request): it joins when that finishes
         try:
             ex = svc.source(r.name, r).extract(r.name, svc.resolve(r.name, None, r), store, strip)
+        except CardsMissing as e:
+            if r.scan_status == "scanning":
+                continue                 # its first scan is running in the background: it joins the graph when that finishes
+            store.audit("graph_extract_failed", repo=r.name, error=str(e)[:200])
+            svc.record_scan(r.name, error=str(e)[:300])
+            continue
         except Exception as e:           # a broken repository must not blank the whole graph
             store.audit("graph_extract_failed", repo=r.name, error=str(e)[:200])
             svc.record_scan(r.name, error=str(e)[:300])
@@ -449,7 +466,9 @@ def pr_event_group_key(p: dict) -> str:
 
 
 def _transient(msg: str) -> bool:
-    return "Cannot reach" in msg or "timed out" in msg
+    """A failure that may pass (the network, the git host): the job is retried. Anything else (no access, no such repository) is not."""
+    from .scan.fetch import transient
+    return transient(msg)
 
 
 def make_handlers(db, allow_local: bool = False, allowed_hosts: Optional[list] = None, audit_key: Optional[bytes] = None,
@@ -731,14 +750,15 @@ def make_handlers(db, allow_local: bool = False, allowed_hosts: Optional[list] =
                 try:
                     return tokens.token_for(tenant, repo_url=repo.url, hint=payload.get("installation_id"))
                 except AppError:
-                    return None
-            return scm.github_token
+                    return registration_token(secrets, repo.name)
+            return scm.github_token or registration_token(secrets, repo.name)
         if repo.provider == "ado":
-            return ado_cfg.token or (secrets.get_text("ado/token") if secrets else None)
+            return ado_cfg.token or (secrets.get_text("ado/token") if secrets else None) or registration_token(secrets, repo.name)
         if repo.provider in ("gitlab", "bitbucket"):
             from . import scmhosts
-            return scmhosts.HostConfig.from_env(repo.provider).token or (secrets.get_text(f"{repo.provider}/token") if secrets else None)
-        return None
+            tok = scmhosts.HostConfig.from_env(repo.provider).token or (secrets.get_text(f"{repo.provider}/token") if secrets else None)
+            return tok or registration_token(secrets, repo.name)
+        return registration_token(secrets, repo.name)
 
     def repo_sync(job):
         """A push to the tracked branch, a sweep that saw the branch move, or a sync asked for in the web UI: fetch and rescan one
@@ -752,13 +772,21 @@ def make_handlers(db, allow_local: bool = False, allowed_hosts: Optional[list] =
             repo = svc.get(p["repo"])
         except IngestError:
             return {"skipped": f"repository '{p['repo']}' is no longer registered"}
+        if repo.scan_status in ("failed", "never") and p.get("trigger") in ("baseline", "retry"):
+            repo.scan_status = "scanning"                         # the first scan (or its retry) is under way
+            store.put_repo(repo)
         try:
             out = sync_repository(svc, store, repo.name, sync_token(job.tenant_id, repo, p), p.get("trigger") or "job")
         except IngestError as e:
             metrics.REPO_SYNCS.labels(trigger=p.get("trigger") or "job", outcome="failed").inc()
             if _transient(str(e)):
+                retrying(store, repo.name, job, str(e))
                 raise
             raise PermanentError(str(e))
+        except Exception as e:                                     # a crash, a stopped scan: retried, continuing from its saved batches
+            metrics.REPO_SYNCS.labels(trigger=p.get("trigger") or "job", outcome="failed").inc()
+            retrying(store, repo.name, job, f"{type(e).__name__}: {e}")
+            raise
         if out["graph_moved"]:
             s = kf_settings(store)
             if s["enabled"] and s["auto_relink"]:
@@ -1635,6 +1663,34 @@ def kf_watchdog(db, queue, audit_key: Optional[bytes] = None) -> int:
 
 # ---- a graph that stays current (docs/plans/CONSUMER-VALUE-PLAN.md part C) ----------------------------------------------------------
 SYNC_KINDS = ("repo_sync", "repo_sweep")
+SCAN_MAX_ATTEMPTS = 5                # a scan's attempts; an attempt that saved progress does not use one (jobs.py, "Resumable")
+
+
+def registration_secret(name: str) -> str:
+    """The secret a token given at registration is kept under, for the worker that scans the repository in the background."""
+    return "repo/" + hashlib.sha256(name.encode()).hexdigest()[:32] + "/token"
+
+
+def registration_token(secrets, name: str) -> Optional[str]:
+    if secrets is None:
+        return None
+    try:
+        return secrets.get_text(registration_secret(name))
+    except Exception:                                              # noqa: BLE001 - no stored token: a public repository still works
+        return None
+
+
+def retrying(store: Store, name: str, job, error: str) -> None:
+    """A scan job failed and will be tried again: the repository says so instead of "failed" (the last attempt's failure stays)."""
+    if job.attempts >= job.max_attempts:
+        return
+    try:
+        r = store.get_repo(name)
+        if r is not None and r.scan_status in ("failed", "scanning", "never") and r.analysed_commit is None:
+            r.scan_status, r.scan_error = "scanning", f"attempt {job.attempts} failed ({error[:200]}); trying again"
+            store.put_repo(r)
+    except Exception:                                              # noqa: BLE001 - a status line never stops the retry
+        pass
 PUSH_DELAY_S = 60                                   # a burst of pushes to one repository is one sync: the newest queued job wins
 
 
@@ -1644,7 +1700,8 @@ def sync_enqueue(queue, tenant: str, repo: str, trigger: str, commit: Optional[s
     stamp = commit or datetime.now(timezone.utc).isoformat(timespec="microseconds")
     key = hashlib.sha256(f"repo_sync:{tenant}:{repo}:{trigger}:{stamp}".encode()).hexdigest()
     return queue.enqueue(tenant, "repo_sync", {"repo": repo, "trigger": trigger, **({"commit": commit} if commit else {}), **(extra or {})},
-                         key, group_key=f"repo_sync:{tenant}:{repo}", delay_s=PUSH_DELAY_S if delay_s is None and trigger == "push" else (delay_s or 0))
+                         key, group_key=f"repo_sync:{tenant}:{repo}", delay_s=PUSH_DELAY_S if delay_s is None and trigger == "push" else (delay_s or 0),
+                         max_attempts=SCAN_MAX_ATTEMPTS)
 
 
 def sweep_next(queue, store: Store) -> Optional[dict]:
@@ -1671,6 +1728,10 @@ def scan_watchdog(db, queue, audit_key: Optional[bytes] = None) -> int:
             "select distinct tenant_id from jobs where kind = 'repo_sweep' and status in ('queued', 'running')")}
     made = 0
     for tid in tenants:
+        try:                                                       # scan records a dead worker left "running" (docs/ADMIN-GUIDE.md 18j)
+            Store(db, tid, audit_key).close_interrupted_scans()
+        except Exception:                                          # noqa: BLE001
+            pass
         if tid in busy:
             continue
         try:

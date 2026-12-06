@@ -1,7 +1,7 @@
 """Canonical data structures (TECHNICAL-FRAMEWORK.md section 5)."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field, asdict
+from dataclasses import asdict, dataclass, field, fields, is_dataclass
 from typing import Any, Optional
 
 # Evidence statuses (TFD 5.3)
@@ -240,9 +240,20 @@ class RepoExtract:
                                                            # every handler (assembly input)
     service_roots: dict = field(default_factory=dict)      # folder -> service, for a repository holding several services (a monorepo):
                                                            # each file belongs to the service of the deepest folder containing it
+    js_bases: dict = field(default_factory=dict)           # JavaScript/TypeScript: path -> {exported name: [kind, value, path prefix]}, the
+                                                           # address constants a module exports (API_BASE_URL), for the calls of the modules
+                                                           # that import them (assembly input)
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        """The extract as plain data (the same as dataclasses.asdict, without its deep copy, which took tens of seconds on a repository of
+        35,000 functions). Records are flat dataclasses, so one level of conversion is complete."""
+        out = {}
+        for f in fields(self):
+            v = getattr(self, f.name)
+            if isinstance(v, list) and v and is_dataclass(v[0]):
+                v = [dict(x.__dict__) for x in v]
+            out[f.name] = v
+        return out
 
     @staticmethod
     def from_dict(d: dict) -> "RepoExtract":
@@ -274,7 +285,7 @@ class RepoExtract:
             django_facts=d.get("django_facts", []), route_unknowns=d.get("route_unknowns", []),
             structure_only=d.get("structure_only", {}), file_facts=d.get("file_facts", {}),
             router_includes=d.get("router_includes", []), dep_aliases=d.get("dep_aliases", {}), advice=d.get("advice", []),
-            service_roots=d.get("service_roots", {}))
+            service_roots=d.get("service_roots", {}), js_bases=d.get("js_bases", {}))
 
     def service_of(self, path: Optional[str]) -> str:
         """The service a file belongs to: the deepest service folder containing it (a monorepo), else the repository's service."""

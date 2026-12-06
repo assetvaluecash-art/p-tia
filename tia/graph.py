@@ -1,6 +1,7 @@
 """In-memory typed dependency graph built from repository extracts."""
 from __future__ import annotations
 
+import functools
 import re
 from collections import defaultdict
 from dataclasses import asdict
@@ -22,6 +23,7 @@ _IMPACT_SRC = TRAVERSED_SRC_TO_DST
 AMBIGUOUS_MAX = 8
 
 
+@functools.lru_cache(maxsize=65536)
 def _op_norm(name: str) -> str:
     """An operation id as a generated client names it: retrieveAll_1 -> retrieveall1 (case and separators are not significant)."""
     return re.sub(r"[^a-z0-9]", "", (name or "").lower())
@@ -56,6 +58,7 @@ class Graph:
         self.edges: list[Edge] = []
         self._impact: dict[str, list] = defaultdict(list)
         self._deps: dict[str, list] = defaultdict(list)     # the reverse of _impact: what a node depends on
+        self._sorted: dict = {}                             # impacted_by's sorted lists (a traversal asks for each node more than once)
         self.unresolved: list[dict] = []
         self.resolution_stats: dict = {}
         self.ambiguous_calls = 0
@@ -71,20 +74,28 @@ class Graph:
         if e.rel in _IMPACT_SRC:  # handler change -> endpoint; producer change -> the topic it publishes to
             self._impact[e.src].append((e.dst, e))
             self._deps[e.dst].append((e.src, e))
+            self._sorted.pop(e.src, None)
         elif e.rel in _IMPACT_DST:
             self._impact[e.dst].append((e.src, e))     # table/column -> entity -> function: who is affected by a data change
             self._deps[e.src].append((e.dst, e))
+            self._sorted.pop(e.dst, None)
         # EXPOSES / MIGRATES and the use-case structure (screens, fields, rules) are not traversed
 
     def impacted_by(self, nid: str):
-        return sorted(self._impact.get(nid, []), key=lambda t: (t[0], t[1].rel))
+        got = self._sorted.get(nid)
+        if got is None:
+            got = self._sorted[nid] = sorted(self._impact.get(nid, []), key=lambda t: (t[0], t[1].rel))
+        return got
 
     def depends_on(self, nid: str):
         """What a change to these nodes would reach `nid` through (the reverse of impacted_by)."""
         return sorted(self._deps.get(nid, []), key=lambda t: (t[0], t[1].rel))
 
     def to_dict(self) -> dict:
-        return {"nodes": self.nodes, "edges": [asdict(e) for e in self.edges], "unresolved": self.unresolved,
+        # a plain dict per edge (dataclasses.asdict deep-copies every field: minutes for a 250,000-edge graph)
+        edges = [{"src": e.src, "rel": e.rel, "dst": e.dst, "status": e.status, "strategy": e.strategy, "rule": e.rule, "evidence": e.evidence}
+                 for e in self.edges]
+        return {"nodes": self.nodes, "edges": edges, "unresolved": self.unresolved,
                 "resolution_stats": self.resolution_stats, "ambiguous_calls": self.ambiguous_calls, "sql_unresolved": self.sql_unresolved,
                 "ambiguous_dropped": self.ambiguous_dropped}
 
@@ -92,8 +103,18 @@ class Graph:
     def from_dict(d: dict) -> "Graph":
         g = Graph()
         g.nodes = d["nodes"]
-        for e in d["edges"]:
-            g.add_edge(Edge(**e))
+        # add_edge, inlined: a very large repository's graph has millions of edges
+        edges, imp, deps, to_dst, to_src = g.edges, g._impact, g._deps, _IMPACT_SRC, _IMPACT_DST
+        for x in d["edges"]:
+            e = Edge(x["src"], x["rel"], x["dst"], x["status"], x.get("strategy"), x.get("rule"), x.get("evidence", {}))
+            edges.append(e)
+            r = e.rel
+            if r in to_dst:
+                imp[e.src].append((e.dst, e))
+                deps[e.dst].append((e.src, e))
+            elif r in to_src:
+                imp[e.dst].append((e.src, e))
+                deps[e.src].append((e.dst, e))
         g.unresolved, g.resolution_stats, g.ambiguous_calls = d["unresolved"], d["resolution_stats"], d["ambiguous_calls"]
         g.sql_unresolved = d.get("sql_unresolved", [])
         g.ambiguous_dropped = d.get("ambiguous_dropped", 0)
@@ -184,6 +205,24 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
             if c.function_id:
                 g.add_edge(Edge(c.function_id, "ISSUES", c.id, SOURCE_CONFIRMED, "extract", None, ev(c.file, c.line)))
         fn_ids = {f.id for f in ex.functions}
+        # a repository holding several services (a monorepo): a name found in the caller's own service is that one; the same class or
+        # function name in another service is another service's code, linked only when the caller's own service has none (shared code).
+        # Without this, six services that each have a DateUtils linked every call and every test to all six (5.7 million edges).
+        svc_cache: dict = {}
+
+        def svc(path):
+            if path not in svc_cache:
+                svc_cache[path] = ex.service_of(path)
+            return svc_cache[path]
+        multi = bool(ex.service_roots)
+
+        def own_service(cands: list, path, exclude=None) -> list:
+            """cands in the service of `path` when it has any (the caller itself counts: a recursive call resolves in its own service),
+            else all; then without `exclude` (the caller)."""
+            if multi and len(cands) > 1:
+                mine = svc(path)
+                cands = [c for c in cands if svc(c.file) == mine] or cands
+            return [c for c in cands if c.id != exclude] if exclude is not None else cands
         # calls through a receiver of known type link to that type's methods, its ancestors' and its implementations' (an interface
         # call reaches each implementation); a type the repository does not declare (String, List, a framework class) links nothing
         parents, children = defaultdict(set), defaultdict(set)
@@ -220,7 +259,7 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
                 for r in f.receivers:
                     typ, _, callee = r.partition("#")
                     if typ != "?":
-                        cands = [c for cls in family(typ) for c in by_class.get((cls, callee), ()) if c.id != f.id]
+                        cands = own_service([c for cls in family(typ) for c in by_class.get((cls, callee), ())], f.file, f.id)
                         if len(cands) == 1:
                             g.add_edge(Edge(f.id, "CALLS", cands[0].id, SOURCE_CONFIRMED, "extract", None, ev(f.file, f.line)))
                         elif len(cands) > AMBIGUOUS_MAX:  # an interface with very many implementations (a command-handler bus)
@@ -230,7 +269,7 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
                             for cand in cands:
                                 g.add_edge(Edge(f.id, "CALLS", cand.id, INFERRED, "extract", "INF-CALL-POLYMORPHIC", ev(f.file, f.line)))
                         continue
-                    cands = [c for c in by_name.get(callee, []) if c.id != f.id]
+                    cands = own_service(by_name.get(callee, []), f.file, f.id)
                     if len(cands) == 1:
                         g.add_edge(Edge(f.id, "CALLS", cands[0].id, SOURCE_CONFIRMED, "extract", None, ev(f.file, f.line)))
                     elif 1 < len(cands) <= AMBIGUOUS_MAX:
@@ -241,7 +280,7 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
                         g.ambiguous_dropped += 1          # a name shared by too many functions links nothing (it would link everything)
                 continue
             for callee in f.calls:
-                cands = [c for c in by_name.get(callee, []) if c.id != f.id]
+                cands = own_service(by_name.get(callee, []), f.file, f.id)
                 if len(cands) > 1:
                     # an unqualified call from a method resolves to its own class first (Java this.x(), Python self.x()), then to a
                     # module-level function of its own file: the same name elsewhere in the repository is not what it calls
@@ -262,7 +301,7 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
                         g.add_edge(Edge(f.id, "CALLS", cand.id, INFERRED, "extract", "INF-CALL-AMBIGUOUS", ev(f.file, f.line)))
         for tdecl in ex.types:
             for base in tdecl.bases:
-                cands = [t for t in types_by_name.get(base, []) if t.id != tdecl.id]
+                cands = own_service(types_by_name.get(base, []), tdecl.file, tdecl.id)
                 if len(cands) == 1:
                     g.add_edge(Edge(tdecl.id, "INHERITS", cands[0].id, SOURCE_CONFIRMED, "extract", None, ev(tdecl.file, tdecl.line)))
                 elif len(cands) > 1:
@@ -305,7 +344,7 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
             # of an import names a module the test may mean
             suffixes = {".".join(p[k:]) for i in t.imports for p in [i.split(".")] for k in range(len(p))}
             for mod in sorted((m for m in suffixes if m in mod_order), key=mod_order.get):
-                for f in funcs_by_module[mod]:
+                for f in own_service(funcs_by_module[mod], t.file):
                     if f.qualname.split(".")[-1] in t.called and f.id != t.id:
                         g.add_edge(Edge(t.id, "TESTS", f.id, SOURCE_CONFIRMED, "test-import-call", None,
                                         ev(t.file, t.line)))
@@ -314,13 +353,13 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
                 # structure-only languages (tia.lang.generic) have no module imports to go by: a test that calls a function whose name is
                 # unique in the repository tests it, the same rule CALLS edges use
                 for name in sorted(set(t.called)):
-                    cands = [f for f in by_name.get(name, []) if f.id != t.id]
+                    cands = own_service(by_name.get(name, []), t.file, t.id)
                     if len(cands) == 1:
                         g.add_edge(Edge(t.id, "TESTS", cands[0].id, SOURCE_CONFIRMED, "test-call-name", None, ev(t.file, t.line)))
                         linked = True
             if test_naming and not linked and _structural(t.file):
                 stem = _test_stem(t.file)
-                for f in (fns_by_stem.get(stem, ()) if stem else ()):
+                for f in (own_service(fns_by_stem.get(stem, []), t.file) if stem else ()):
                     if f.file != t.file:
                         g.add_edge(Edge(t.id, "TESTS", f.id, INFERRED, "test-naming", "INF-TEST-NAMING", ev(t.file, t.line)))
                 linked = True
@@ -331,10 +370,13 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
                 else:
                     stem = stem[5:-3] if stem.startswith("test_") else stem[:-8] if stem.endswith("_test.py") else None
                 if stem:
-                    for mod in sorted(mods_by_last.get(stem, ()), key=mod_order.get):
-                        for f in funcs_by_module[mod]:
-                            g.add_edge(Edge(t.id, "TESTS", f.id, INFERRED, "test-naming", "INF-TEST-NAMING",
-                                            ev(t.file, t.line)))
+                    # a Java module is named by its package, so one module may hold the files of several services: the functions of the
+                    # test's own service, when it has any
+                    fns = own_service([f for mod in sorted(mods_by_last.get(stem, ()), key=mod_order.get) for f in funcs_by_module[mod]],
+                                      t.file)
+                    for f in fns:
+                        g.add_edge(Edge(t.id, "TESTS", f.id, INFERRED, "test-naming", "INF-TEST-NAMING",
+                                        ev(t.file, t.line)))
 
     add_events(g, extracts)
     edges, unresolved, stats, synthetic = resolve_consumers(extracts, strip_prefixes)

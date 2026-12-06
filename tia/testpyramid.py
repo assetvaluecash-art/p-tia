@@ -20,6 +20,8 @@ import io
 import json
 from typing import Optional
 
+from .testscope import cap_section, visible_tests
+
 SCHEMA = "tia.test-pyramid/1"
 LEVELS = ("unit", "api", "contract", "integration_data", "e2e_business")
 LEVEL_TITLES = {"unit": "Unit", "api": "API", "contract": "Contract", "integration_data": "Integration and data",
@@ -134,6 +136,17 @@ def build(rep: dict, pack: Optional[dict] = None) -> dict:
                 "check": f"Consumers of {c.get('name')} still read the event ({c.get('detail') or c.get('change')})",
                 "target": {"type": typ, "name": c.get("name"), "repo": target_repo}, "why": {"change": c.get("detail") or c.get("change")},
                 "existing_tests": [], "status": "write", "source": "change.changed_components"})
+        elif typ == "api_call":
+            # the changed repository's own call to another service: a call that reaches nothing must be fixed; a new target is retested
+            add("contract", "consumer_call", c.get("name"), {
+                "priority": "must" if c.get("effect") in ("breaking", "unknown") else "should",
+                "check": (f"{c.get('detail')}: point it at an endpoint that exists" if c.get("change") in ("call_broken", "call_unresolved")
+                          else f"{c.get('detail')}: that endpoint gives what the caller expects" if c.get("change") == "call_added"
+                          else f"{c.get('detail')}: nothing else relied on that call"),
+                "target": {"type": "api_call", "name": c.get("name"), "repo": target_repo, **({"file": c["file"], "line": c.get("line")} if c.get("file") else {}),
+                           **({"provider_endpoint": c["provider_endpoint"]} if c.get("provider_endpoint") else {})},
+                "why": {"change": c.get("detail") or c.get("change"), "effect": c.get("effect")}, "existing_tests": [], "status": "write",
+                "source": "change.changed_components"})
         elif typ in ("api_schema", "api_endpoint"):
             add("contract", "provider_contract", c.get("name"), {
                 "priority": "must" if c.get("breaking") else "could",
@@ -154,6 +167,7 @@ def build(rep: dict, pack: Optional[dict] = None) -> dict:
             "check": (f"{e.get('entry_point')} ({e.get('service')}) still works with the changed provider" if cross
                       else f"{e.get('entry_point')} behaves as intended after the change"),
             "target": _target(e, e.get("type") or "endpoint"), "why": _why(e), "existing_tests": _tests(tests),
+            **({"existing_tests_by_repo": e["tests_by_repo"]} if e.get("tests_by_repo") else {}),
             "status": _status(tests, e.get("evidence_status")), "source": "test_scope.entry_points"})
     for e in ts.get("code_without_entry_point") or []:
         level = "contract" if e.get("type") in ("contract_ref", "callsite", "client") else "integration_data"
@@ -162,6 +176,7 @@ def build(rep: dict, pack: Optional[dict] = None) -> dict:
             "priority": _priority(e.get("change_effect"), sev_by_component.get(e.get("service"))),
             "check": f"{e.get('entry_point')} ({e.get('service')}) agrees with the change",
             "target": _target(e), "why": _why(e), "existing_tests": _tests(tests), "status": _status(tests, e.get("evidence_status")),
+            **({"existing_tests_by_repo": e["tests_by_repo"]} if e.get("tests_by_repo") else {}),
             "source": "test_scope.code_without_entry_point"})
 
     # ---- api aspects from the tester pack: input checks, error statuses, rules -------------------------------------------------
@@ -223,6 +238,7 @@ def build(rep: dict, pack: Optional[dict] = None) -> dict:
             "why": {"reason": "the page calls an endpoint the change reaches"}, "existing_tests": [], "status": "write", "source": "tester_pack.ui"})
 
     levels = {lv: sorted(items[lv].values(), key=lambda i: (PRIORITIES.index(i["priority"]), i["kind"], i["id"])) for lv in LEVELS}
+    cap_section([i for lv in LEVELS for i in levels[lv]], "existing_tests")      # long lists name some and count all (testscope)
     out = {"schema": SCHEMA, "analysis_id": rep.get("analysis_id"),
            "change": {k: ch.get(k) for k in ("repository", "pull_request", "base_revision", "proposed_revision")},
            "levels": levels, "summary": _summary(levels), "warnings": _warnings(levels),
@@ -264,7 +280,8 @@ def visible(pyr: dict, readable: Optional[set]) -> dict:
     """Only the items whose repositories the reader may read (the tester pack's rule)."""
     if readable is None:
         return pyr
-    levels = {lv: [i for i in v if (i.get("target") or {}).get("repo") in (None, *readable)] for lv, v in pyr["levels"].items()}
+    levels = {lv: [visible_tests(dict(i), set(readable), "existing_tests") for i in v if (i.get("target") or {}).get("repo") in (None, *readable)]
+              for lv, v in pyr["levels"].items()}
     hidden = sum(len(v) for v in pyr["levels"].values()) - sum(len(v) for v in levels.values())
     return {**pyr, "levels": levels, "summary": _summary(levels), **({"redacted": {"items_hidden": hidden}} if hidden else {})}
 

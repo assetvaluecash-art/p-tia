@@ -36,10 +36,12 @@ def build_pack(rep: dict, extracts: dict, g, revisions: dict | None = None, unav
     touched_names = {(e["repo"], e["entry_point"]) for e in entries}
     hit = lambda x: x.get("node") in touched_nodes or (x.get("repo"), x.get("entry_point")) in touched_names     # noqa: E731
 
-    cov = coverage_report(extracts, g) if extracts and g is not None else {"entry_points": []}
     apis = [i for i in api_inventory(extracts, labels_of(extracts)) if hit(i)] if extracts else []
     pages = [p for p in ui_inventory(extracts) if any(hit(x) for c in p["api_calls"] for x in c["endpoints"])] if extracts else []
     page_names = {(p["repo"], f"page {p['page']}") for p in pages}
+    # coverage of the entry points and pages the change reaches only (all of them: 5,900 endpoints of a 50,000-file monorepo)
+    cov = (coverage_report(extracts, g, wanted=lambda x: hit(x) or (x.get("repo"), x.get("entry_point")) in page_names)
+           if extracts and g is not None else {"entry_points": []})
     cov_rows = [e for e in cov["entry_points"] if hit(e) or (e["repo"], e["entry_point"]) in page_names]
     by_node = {e["node"]: e for e in cov_rows}
     by_name = {(e["repo"], e["entry_point"]): e for e in cov_rows}

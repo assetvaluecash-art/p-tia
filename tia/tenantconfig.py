@@ -1,6 +1,6 @@
 """Per-tenant configuration, versioned (UC1-24; PRD 7.3 configurable severity, FR-016 configurable limits, PL-003 per-tenant configuration).
 
-    {"limits":      {"max_depth": 8, "max_results": 200, "time_budget_seconds": 60, "max_concurrent_jobs": 4},
+    {"limits":      {"max_depth": 0, "max_results": 0, "time_budget_seconds": 0, "max_concurrent_jobs": 4},   # 0: no limit (the default)
      "paths":       {"strip_prefixes": ["/gateway", "/api/v1"]},            # gateway prefixes removed before paths are matched (TFD 5.5)
      "tests":       {"naming_convention": true},                           # associate tests by file-naming convention (labelled inferred)
      "severity":    {"overrides": {"SEV-LOCAL": "medium"}, "inferred_cap": "medium", "stale_cap": "medium"},
@@ -33,7 +33,9 @@ SEVERITIES = tuple(SEVERITY_ORDER)                                  # unknown, l
 CAPS = ("none",) + SEVERITIES[1:]                                   # none removes the cap
 CRITICALITIES = ("critical", "high", "medium", "low", "none")
 AUDIENCES = ("target", "readers", "all")
-BOUNDS = {"max_depth": (1, 50), "max_results": (1, 5000), "time_budget_seconds": (1, 3600), "max_concurrent_jobs": (1, 16)}
+# 0 means no limit for the analysis limits (the default: an analysis follows the whole impact, whatever the repository's size); a tenant
+# that wants shorter analyses sets a limit, and an analysis that reaches it is partial and says which limit it reached (AC-012)
+BOUNDS = {"max_depth": (0, 1000), "max_results": (0, 1_000_000), "time_budget_seconds": (0, 86400), "max_concurrent_jobs": (1, 16)}
 SERVICE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 MAX_PREFIXES, MAX_EXCLUDES, MAX_SERVICES, MAX_COMMENT = 50, 100, 2000, 500
 SECTIONS = {
@@ -58,9 +60,9 @@ class ConfigError(Exception):
 
 @dataclass(frozen=True)
 class TenantConfig:
-    max_depth: int = 8
-    max_results: int = 200
-    time_budget_seconds: float = 60
+    max_depth: int = 0                    # 0: no limit
+    max_results: int = 0                  # 0: no limit
+    time_budget_seconds: float = 0        # 0: no limit
     max_concurrent_jobs: int = 4
     strip_prefixes: tuple = ()
     exclude_patterns: tuple = ()          # path globs skipped during extraction (vendor/**, *.min.js, ...)

@@ -50,11 +50,13 @@ def landscape(repos: list, head: Optional[dict], readable: Optional[set] = None,
         metrics.GRAPH_AGE.set(max(ages) * 3600)
     failed = [x["repo"] for x in rows if x["scan_status"] == "failed"]
     never = [x["repo"] for x in rows if x["scan_status"] == "never"]
+    scanning = [x["repo"] for x in rows if x["scan_status"] == "scanning"]       # a first scan running in the background
     behind = [x["repo"] for x in rows if x["behind"]]
     out = {"graph_version": (head or {}).get("graph_id"), "built_at": (head or {}).get("updated_at"), "repositories": rows,
-           "not_readable": hidden, "not_scanned": {"discovered": discovered, "failed": failed, "never": never}, "behind": behind,
+           "not_readable": hidden, "not_scanned": {"discovered": discovered, "failed": failed, "never": never,
+                                                   **({"scanning": scanning} if scanning else {})}, "behind": behind,
            "oldest_hours": max(ages) if ages else None}
-    out["complete"] = not (failed or never or behind or discovered)
+    out["complete"] = not (failed or never or scanning or behind or discovered)
     out["line"] = line(out)
     return out
 
@@ -75,6 +77,8 @@ def line(f: dict) -> str:
         parts.append(f"the last scan of {', '.join(ns['failed'][:3])} failed")
     if ns["never"]:
         parts.append(f"{', '.join(ns['never'][:3])} {'was' if len(ns['never']) == 1 else 'were'} never scanned")
+    if ns.get("scanning"):
+        parts.append(f"the first scan of {', '.join(ns['scanning'][:3])} is still running")
     if ns["discovered"]:
         parts.append(f"{ns['discovered']} repositor{'y sends' if ns['discovered'] == 1 else 'ies send'} events to TIA but "
                      f"{'is' if ns['discovered'] == 1 else 'are'} not registered")
@@ -89,10 +93,11 @@ def incomplete_note(f: dict) -> Optional[str]:
     if ns["discovered"]:
         bits.append(f"{ns['discovered']} repositor{'y that sends' if ns['discovered'] == 1 else 'ies that send'} events to TIA "
                     f"{'is' if ns['discovered'] == 1 else 'are'} not registered")
-    if ns["failed"] or ns["never"]:
-        bits.append(f"{', '.join((ns['failed'] + ns['never'])[:3])} {'has' if len(ns['failed'] + ns['never']) == 1 else 'have'} no current scan")
+    pending = ns["failed"] + ns["never"] + ns.get("scanning", [])
+    if pending:
+        bits.append(f"{', '.join(pending[:3])} {'has' if len(pending) == 1 else 'have'} no current scan")
     if f["behind"]:
         bits.append(f"{', '.join(f['behind'][:3])} {'is' if len(f['behind']) == 1 else 'are'} behind {'its' if len(f['behind']) == 1 else 'their'} branch")
-    scanned = len(f["repositories"]) - len(ns["failed"]) - len(ns["never"])
+    scanned = len(f["repositories"]) - len(pending)
     return (f"Nothing found in the {scanned} scanned repositor{'y' if scanned == 1 else 'ies'}, but " + "; ".join(bits)
             + ": the answer may be incomplete.")

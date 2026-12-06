@@ -72,8 +72,8 @@ def main(argv=None) -> int:
     a.add_argument("--format", choices=["json", "comment", "both"], default="comment")
     a.add_argument("--out")
     a.add_argument("--readable", help="comma-separated repos the audience may see (default: all)")
-    a.add_argument("--max-depth", type=int, default=8)
-    a.add_argument("--max-results", type=int, default=200)
+    a.add_argument("--max-depth", type=int, default=0, help="0: no limit (the default)")
+    a.add_argument("--max-results", type=int, default=0, help="0: no limit (the default)")
     a.add_argument("--github-repo", help="OWNER/REPO to post the PR comment to (needs --pr and $GITHUB_TOKEN)")
 
     s = sub.add_parser("shared-components", help="endpoints and functions many entry points depend on, and rule gaps between the "

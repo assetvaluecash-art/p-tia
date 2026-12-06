@@ -79,3 +79,36 @@ The first full run showed **44 s per PR analysis at 500 repositories** (burst: o
 to resolve revisions (tens of milliseconds each, repeated three times per repository), plus three database round trips per repository. Fixes: read `HEAD` and branch refs from the repository's
 files instead of starting git; skip re-resolving a commit whose extract is already cached; resolve revisions of different repositories side by side; fetch repository records in one query.
 PR analysis P95 fell from 50 s to 5.3 s and the burst went from failing to meeting the target.
+
+## Large repositories (Apache Fineract, 2026-12-04)
+
+Apache Fineract (7,934 Java files, 35,338 functions, 984 JAX-RS endpoints, 8,983 tests) was used to find what does not scale:
+
+| Step | Before | After | What changed |
+|---|---|---|---|
+| Graph build | never finished (over 45 min; 1.18 million name-only call edges) | 20 s | calls linked through receiver types; name-only links capped at 8 candidates; test linking and handler statuses indexed |
+| Storing a graph (250,000 edges) | 150 s (`asdict` deep copies, 100 MB JSONB) | 6 s | plain dicts; graphs over 20,000 edges and extracts over 5,000 functions stored as compressed JSON |
+| Assembling one commit from its 8,600 file cards | 10.5 s | 6.3 s (warm) | file cards cached per process (`TIA_FILE_CACHE_MB`), checked against each row's version |
+| Registration (baseline scan + graph) | did not finish | 291 s | all of the above |
+| One analysis of a commit not seen before (two commit scans, graph of the base built) | 200–300 s, then truncated by the time budget | about 110–130 s | the time budget covers the traversal only; the merge-base needs no history fetch when the change sits on the base |
+
+The pull-request case (the base is the default branch, whose graph is already built) is measured in docs/REAL-REPO-TEST-REPORT.md.
+
+## Very large repositories (2026-12-05)
+
+A monorepo of six renamed copies of Fineract (56,610 files, 47,600 Java, 614 MB of source, 212,000 functions, a graph of 421,675 nodes and
+1.6 million edges), served by a partial-clone git remote, on the same machine (8 CPUs, 32 GB, embedded PostgreSQL 16, Windows). Details and
+the crash test: docs/REAL-REPO-TEST-REPORT.md, round 3.
+
+| Step | Result | What made it possible |
+|---|---|---|
+| Registration | `202` at once (`?async=true`) | the first scan is a background job |
+| First scan | 51,564 files in 11.9 min (about 72 files per second), one attempt | 7 reader processes; batches of 1,000 downloaded ahead and saved as they finish |
+| Registration to graph ready | 13.6 min, peak 2.7 GB (all processes) | monorepo names resolved in their own service (the graph went from 5.7 to 1.6 million edges); documents written in pieces |
+| A scan killed at 40% | resumed after the lease expired (about 5 min), read only the 31,564 files left, attempt count unchanged | saved batches are the checkpoint; an attempt that saved progress does not count |
+| Analysis of a central change (11,041 nodes reached, 4,653 findings) | 360 s the first time, 207 s after; peak 5.7–6.8 GB | one-pass traversal; coverage only for the entry points reached; repeated strings shared when a stored graph is loaded |
+| The same analysis before these changes | 1,055–1,110 s, peak 18.4 GB | |
+
+Apache Fineract's six open pull requests now take 47–62 s each with no analysis limit (74–112 s with the old limits of depth 8 and 200
+results, which made two of them `partial`).
+

@@ -55,7 +55,7 @@ class Repo:
     last_error: Optional[str] = None
     branches: list = field(default_factory=list)
     # scan state (FR-005): a scan is a fetch plus an extraction of the default-branch head
-    scan_status: str = "never"                  # never | ok | partial (some files unparseable) | failed
+    scan_status: str = "never"                  # never | scanning (first scan running as a job) | ok | partial (some files unparseable) | failed
     scan_error: Optional[str] = None
     analysed_commit: Optional[str] = None       # revision of the last extraction that completed
     last_successful_scan: Optional[float] = None
@@ -118,7 +118,10 @@ def _redact(text: str, token: Optional[str]) -> str:
 
 
 def _git(args: list, cwd: Optional[str] = None, provider: str = "git", token: Optional[str] = None,
-         timeout: int = 900) -> str:
+         timeout: Optional[int] = None) -> str:
+    if timeout is None:
+        from .scan.fetch import git_timeout_s
+        timeout = git_timeout_s()
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never", **_auth_env(provider, token)}
     op = args[0] if args[0] in ("clone", "fetch", "ls-remote") else "other"
     t0, outcome = time.perf_counter(), "success"
@@ -175,10 +178,12 @@ class RepoService:
 
     # ---- registration ---------------------------------------------------------------------------
     def register(self, url: Optional[str] = None, path: Optional[str] = None, name: Optional[str] = None,
-                 token: Optional[str] = None, branch: Optional[str] = None, scanner: bool = False) -> Repo:
+                 token: Optional[str] = None, branch: Optional[str] = None, scanner: bool = False, scan: bool = True) -> Repo:
         """Register a repository. A remote one is not cloned: git ls-remote finds its branches, and the baseline scan reads the default
         branch's head in a temporary workspace, keeps the cards and deletes the code (CARDS-AND-PR-TESTING-PLAN 2.5). scanner=True: TIA
-        never connects to it; the customer's Code Scanner sends its cards (phase 7)."""
+        never connects to it; the customer's Code Scanner sends its cards (phase 7). scan=False (a remote repository): registered at once
+        with scan_status "scanning"; the caller queues the baseline scan as a job (POST /api/v1/repositories?async=true: a very large
+        repository is scanned in the background, resumably, instead of inside one request)."""
         if scanner:
             if url or path or not name:
                 raise IngestError("a Code Scanner repository takes a name only (TIA never connects to it)")
@@ -192,7 +197,7 @@ class RepoService:
             return repo
         if bool(url) == bool(path):
             raise IngestError("provide exactly one of 'url' or 'path'")
-        repo = self._register_local(path, name) if path else self._register_remote(url, name, token, branch)
+        repo = self._register_local(path, name) if path else self._register_remote(url, name, token, branch, scan=scan)
         self.store.put_repo(repo)
         self.store.audit("repository_registered", name=repo.name, provider=repo.provider, kind=repo.kind,
                          url=repo.url, commit=repo.last_commit)
@@ -271,7 +276,7 @@ class RepoService:
                     kind="local", path=str(p.resolve()))
         return self._refresh_meta(repo)
 
-    def _register_remote(self, url: str, name: Optional[str], token: Optional[str], branch: Optional[str]) -> Repo:
+    def _register_remote(self, url: str, name: Optional[str], token: Optional[str], branch: Optional[str], scan: bool = True) -> Repo:
         u = urlsplit(url)
         if u.scheme not in ("https", "http", "ssh", "file"):
             raise IngestError("only https, http, ssh, file URLs or local paths are supported")
@@ -295,7 +300,10 @@ class RepoService:
         if token:
             self._tokens[rname] = token
         self._remote_meta(repo, token, branch)
-        self.scan_commits(rname, [repo.last_commit], "baseline", token=token, repo=repo)
+        if scan:
+            self.scan_commits(rname, [repo.last_commit], "baseline", token=token, repo=repo)
+        else:
+            repo.scan_status = "scanning"
         repo.remote_commit, repo.remote_seen = repo.last_commit, time.time()
         return repo
 
@@ -329,7 +337,7 @@ class RepoService:
         strip, excludes, _ = self._card_params(strip, excludes)
         if not commit or not self.store.has_commit_card(name, commit):
             return False
-        return all(self.store.get_extract(name, commit, EXTRACTOR_VERSION, strip, e) is not None for e in excludes)
+        return all(self.store.has_extract(name, commit, EXTRACTOR_VERSION, strip, e) for e in excludes)
 
     def _card(self, run, name: str, git_path: str, commits: list, prefetch=None, strip=None, excludes=None, force: bool = False, **kw) -> dict:
         from .scan.cards import card_commit
@@ -646,6 +654,13 @@ class RepoService:
             return a
         if (a, b) in self._mb:
             return self._mb[(a, b)]
+        if repo.kind == "remote" and self.store.get_commit_card(repo.name, b) is None:
+            # the change's own commit is scanned next anyway (its cards): scanned first, its card names its parents, and the common case
+            # (a change made on top of the base) needs no history fetch at all
+            try:
+                self.scan_commits(repo.name, [b], "analysis", repo=repo)
+            except IngestError:
+                pass
         seen, cur = 0, [b]
         while cur and seen < 300:                    # a is an ancestor of b along first parents, every commit carded
             c = self.store.get_commit_card(repo.name, cur[0])

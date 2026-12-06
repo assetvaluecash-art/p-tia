@@ -25,11 +25,11 @@ Paths are written as the framework writes them (`/orders/{id}`, `/orders/:id`); 
 
 | Name | Version | Files | Recognises |
 |---|---|---|---|
-| `go` | go-1 | `.go` | net/http (Go 1.22 method patterns), chi, gin, echo, gorilla/mux; `os.Getenv` bases; json/validate/binding tags; `Test*` + httptest |
-| `csharp` | cs-1 | `.cs` | ASP.NET Core controllers and minimal APIs, `[Authorize]`, HttpClient and named clients, DataAnnotations, Entity Framework, xUnit/NUnit/MSTest |
-| `kotlin` | kt-1 | `.kt`, `.kts` | Spring annotations, `@Value("${key}")` bases, RestTemplate, WebClient, Bean Validation, MockMvc |
-| `typescript` | ts-2 | `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs` | Express, NestJS (`@UseGuards` as auth), fetch, axios, `process.env.X` bases, class-validator DTOs, interfaces, jest/mocha + supertest; functions declared, assigned (`res.send = function send(){}`, `module.exports = ...`), passed by name (`defineGetter(req, 'protocol', function protocol(){})`) or as object members; `test/`, `tests/` and `__tests__/` folders hold tests, never product routes |
-| `structural` | gen-1 | 39 languages (below) | functions with qualified names, signatures and the names they call; classes and what they extend or implement; imports; tests (test functions by name, attribute or annotation, and test-DSL blocks) |
+| `go` | go-3 | `.go` | net/http (Go 1.22 method patterns), chi, gin, echo, gorilla/mux; route groups (`r.Group("/api")`) followed into the registration functions they are passed to, across packages; `os.Getenv` bases; json/validate/binding tags; `Test*` + httptest |
+| `csharp` | cs-3 | `.cs` | ASP.NET Core controllers and minimal APIs, `[Authorize]`, HttpClient and named clients, DataAnnotations, Entity Framework, xUnit/NUnit/MSTest |
+| `kotlin` | kt-2 | `.kt`, `.kts` | Spring annotations, `@Value("${key}")` bases, RestTemplate, WebClient, Bean Validation, MockMvc |
+| `typescript` | ts-5 | `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs` | Express, NestJS (`@UseGuards` as auth), fetch, axios, request wrappers (`request({url, method})`), `process.env.X` and Vite `import.meta.env.X` bases (also with a `\|\|` / `??` default whose path is kept), base constants imported from another module, class-validator DTOs, interfaces, jest/mocha + supertest; functions declared, assigned (`res.send = function send(){}`, `module.exports = ...`), passed by name (`defineGetter(req, 'protocol', function protocol(){})`) or as object members; `test/`, `tests/` and `__tests__/` folders hold tests, never product routes; quote style, semicolons and trailing commas are formatting, not changes |
+| `structural` | gen-2 | 39 languages (below) | functions with qualified names, signatures and the names they call; classes and what they extend or implement; imports; tests (test functions by name, attribute or annotation, and test-DSL blocks) |
 
 The **structural** adapter (`tia/lang/generic.py`) reads Rust, Ruby, PHP, Hack, C, C++, Objective-C, Scala, Swift, Dart, Lua, Elixir, Erlang,
 Haskell, OCaml, F#, Elm, R, Julia, Perl, Bash, PowerShell, Clojure, Common Lisp, Scheme, Racket, Zig, Nim, Solidity, Fortran, Pascal, Ada,
@@ -98,3 +98,12 @@ Follow `tests/test_adapters.py`: unit tests on source strings for each fact type
 * Go response types are read from `json.NewEncoder(w).Encode(v)` and `c.JSON(status, v)` when `v`'s type is visible in the handler.
 * Entity Framework is read from DbContext `DbSet<T>` properties, `[Table]`, `ToTable()`, `[Column]`, `[Key]` and DbSet reads/writes; Go database/sql and TypeORM/Prisma entities are not mapped (their SQL strings are read by the SQL lineage, FR-041).
 * Kotlin coroutines/Ktor routing and Fastify/Koa/Hapi routes are not recognised.
+
+### The file's shape outside its functions
+
+After any adapter reads a file, TIA records the file's shape outside the functions the adapter returned (tree-sitter tokens, comments left
+out, imports apart; `tia.lang.common.shape_facts`). An edit that changes no function is then classified: comments and formatting are no
+change, imports only are no functional change, anything else is module-level code (file-level, as before). An adapter may set
+`file_facts[path]` itself (the TypeScript adapter does, from the exact function nodes); otherwise this is computed from the line spans of
+its functions.
+

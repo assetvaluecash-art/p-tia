@@ -14,6 +14,7 @@ What was withheld is counted, never kept: the report says how many values were w
 """
 from __future__ import annotations
 
+import functools
 import re
 from typing import Any
 
@@ -101,11 +102,18 @@ def scrub_text(s: str, generic: bool = False) -> tuple:
     return s, n
 
 
+@functools.lru_cache(maxsize=100_000)
+def _scrub_short(s: str, generic: bool) -> tuple:
+    return scrub_text(s, generic)
+
+
 def scrub_json(obj: Any, generic_everywhere: bool = False, _free: bool = False) -> tuple:
     """Scrubbed copy of a JSON-like structure and the count withheld. Identifiers, paths and names get the high-confidence tier only;
-    values under free-text keys (reason, text, detail, error, ...) also get the generic tier."""
+    values under free-text keys (reason, text, detail, error, ...) also get the generic tier. A short string is scrubbed once and the result
+    reused (scrub_text is pure): a large report repeats the same test names and paths thousands of times."""
     if isinstance(obj, str):
-        return scrub_text(obj, generic=generic_everywhere or _free)
+        g = generic_everywhere or _free
+        return _scrub_short(obj, g) if len(obj) <= 512 else scrub_text(obj, generic=g)
     if isinstance(obj, dict):
         out, total = {}, 0
         for k, v in obj.items():

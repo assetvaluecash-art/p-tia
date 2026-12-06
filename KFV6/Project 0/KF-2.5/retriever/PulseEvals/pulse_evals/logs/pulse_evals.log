@@ -1,0 +1,13 @@
+2026-12-04 21:53:07,472 - pulse_evals - INFO - PulseEvals LiteLLM call | model=OLLAMA_DEEPSEEK temperature=0.0 max_tokens=2048 auth=env
+2026-12-04 21:53:08,047 - pulse_evals - INFO - PulseEvals LiteLLM call | model=OLLAMA_DEEPSEEK temperature=0.0 max_tokens=2048 auth=env
+2026-12-04 21:53:08,095 - pulse_evals - WARNING - Judge returned non-JSON (attempt 1/3): not-json
+2026-12-04 21:53:08,095 - pulse_evals - WARNING - Judge returned non-JSON (attempt 2/3): not-json
+2026-12-04 21:53:08,096 - pulse_evals - WARNING - Judge returned non-JSON (attempt 3/3): not-json
+2026-12-04 21:53:08,096 - pulse_evals - ERROR - Judge failed after 3 attempts: No JSON object found: line 1 column 1 (char 0)
+2026-12-04 21:53:08,109 - pulse_evals - INFO - Starting evaluation | mode=C (RAG + golden) | query=What is MT798?...
+2026-12-04 21:53:08,109 - pulse_evals - INFO - Answer quality scored | overall=0.900 (high)
+2026-12-04 21:53:08,110 - pulse_evals - INFO - Retrieval scored | precision=0.800 | recall=0.900
+2026-12-04 21:53:08,110 - pulse_evals - INFO - Evaluation completed in 0.00s
+2026-12-04 21:53:08,118 - pulse_evals - INFO - Starting evaluation | mode=A (agent-only) | query=Hello...
+2026-12-04 21:53:08,118 - pulse_evals - INFO - Answer quality scored | overall=0.700 (medium)
+2026-12-04 21:53:08,119 - pulse_evals - INFO - Evaluation completed in 0.00s

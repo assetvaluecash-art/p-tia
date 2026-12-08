@@ -3,6 +3,9 @@ System prompts for KV cache optimization.
 These prompts are designed to be cached across multiple requests.
 """
 
+import hashlib
+import threading
+from collections import OrderedDict
 from typing import Any, Dict, Optional
 
 # =============================================================================
@@ -69,7 +72,7 @@ ENTITY AND EVIDENCE RULES:
   Empty relationships are correct when the source provides no valid evidence.
 - For every extracted entity, include its best supported business-spine anchor when a candidate
   exists in the supplied frozen customer ontology. Do not infer product-line membership.
-- ANCHORED_TO (node to SubFunction) is derived by the pipeline 1:1 from spine_node, one edge per node and only when spine_node is a SubFunction. Set spine_node as described above and do NOT emit ANCHORED_TO yourself; a Function-level or empty spine_node gives no edge.
+- ANCHORED_TO (node to SubFunction, or to its Function when no SubFunction fits) is derived by the pipeline 1:1 from spine_node, one edge per node. Set spine_node as described above and do NOT emit ANCHORED_TO yourself; an empty spine_node gives no edge.
 - Emit PART_OF (Process to Function) only when the block itself says which Function the Process belongs to; otherwise the spine_node anchor is enough and no PART_OF is emitted.
 - Leave spine_node empty when the passage spans capabilities that park in different Functions or when no capability clearly fits.
 - Exception only for a Process flow whose steps touch more than one Function: one flow gets one Process entity, anchored to the Function that owns its trigger or its outcome even though its steps touch other Functions; leave spine_node empty only when the trigger and the outcome themselves park in different Functions. A Process inside one capability follows the SubFunction rule above.
@@ -137,12 +140,42 @@ def _v6_shared_rules() -> str:
 V6_SHARED_RULES = _v6_shared_rules()
 
 
-# Character budget for the per-block capability context. The context builder
-# fills it in priority order (all Function/SubFunction names first, then the
-# most relevant definitions) and never cuts a line, so the right SubFunction is
-# always present by name. Worst case for the full name inventory plus top-3
-# definitions is ~9k chars; 16k leaves room for boundaries and BIAN names.
+# Character budget for the FALLBACK per-block capability context (used only
+# when the CapabilitySpine RAG index is unavailable). The primary path
+# retrieves the closest SubFunctions/Functions by embedding (capability_store)
+# and sends only those, typically 6-10k chars.
 _CAPABILITY_CONTEXT_CHAR_BUDGET = 16000
+
+_RETRIEVAL_CACHE: "OrderedDict[tuple[str, str], str]" = OrderedDict()
+_RETRIEVAL_CACHE_MAX = 512
+_RETRIEVAL_CACHE_LOCK = threading.Lock()
+
+
+def _retrieved_capability_context(
+    product_line: str, text: str, industry: Optional[str] = None, domain: Optional[str] = None
+) -> str:
+    """Capability context from the CapabilitySpine RAG index (cached per block text)."""
+    from kbfabric_ingest.ingest.v6_context.capability_store import (
+        build_retrieved_context,
+        get_capability_store,
+        normalize_industry,
+    )
+
+    industry = normalize_industry(industry)
+    key = (industry or "", domain or "", product_line, hashlib.sha256((text or "").encode("utf-8")).hexdigest())
+    with _RETRIEVAL_CACHE_LOCK:
+        if key in _RETRIEVAL_CACHE:
+            _RETRIEVAL_CACHE.move_to_end(key)
+            return _RETRIEVAL_CACHE[key]
+    hits = get_capability_store().search(product_line, text or "", industry=industry, domain=domain)
+    if not hits.get("subfunctions") and not hits.get("functions"):
+        raise LookupError(f"no capabilities indexed for product line {product_line!r} (industry {industry!r})")
+    ctx = build_retrieved_context(product_line, hits, industry=industry, domain=domain)
+    with _RETRIEVAL_CACHE_LOCK:
+        _RETRIEVAL_CACHE[key] = ctx
+        while len(_RETRIEVAL_CACHE) > _RETRIEVAL_CACHE_MAX:
+            _RETRIEVAL_CACHE.popitem(last=False)
+    return ctx
 
 
 def get_system_prompt(operation: str) -> str:
@@ -152,14 +185,34 @@ def get_system_prompt(operation: str) -> str:
     return SYSTEM_PROMPTS[operation]
 
 
-def build_capability_context_section(product_line: Optional[str], text: str) -> str:
+def build_capability_context_section(
+    product_line: Optional[str], text: str, industry: Optional[str] = None, domain: Optional[str] = None
+) -> str:
     """Return the "CAPABILITY CONTEXT:" section for one block, or "" if no product line.
 
     Shared by single-pass IE, Lane 2 Pass 2 and vision IE so every path offers
-    the same spine vocabulary.
+    the same spine vocabulary. Primary: embedding retrieval against the
+    CapabilitySpine index (closest SubFunctions, then their Functions).
+    Fallback: the static priority layout, with a logged warning.
     """
     if not product_line:
         return ""
+    from kbfabric_ingest.ingest.v6_context.capability_store import rag_enabled
+
+    if rag_enabled():
+        try:
+            return "CAPABILITY CONTEXT:\n" + _retrieved_capability_context(product_line, text, industry, domain)
+        except Exception as exc:  # noqa: BLE001 - fall back to the static layout
+            try:
+                from kbfabric_ingest.utils.logger import get_logger
+
+                get_logger(__name__).warning(
+                    "capability_context.rag_unavailable_using_static_layout",
+                    product_line=product_line,
+                    error=f"{type(exc).__name__}: {exc}",
+                )
+            except Exception:
+                pass
     try:
         from kbfabric_ingest.ingest.v6_context.ontology_context_hook import (
             build_ontology_context,
@@ -191,6 +244,7 @@ def build_ie_user_content(
     blocks: list,
     domain: str,
     product_line: Optional[str] = None,
+    industry: Optional[str] = None,
 ) -> str:
     """Build user content for IE operations.
 
@@ -206,7 +260,7 @@ def build_ie_user_content(
             masked_text = block_data.get('text', '')
         content_parts.append(masked_text)
 
-        section = build_capability_context_section(product_line, masked_text)
+        section = build_capability_context_section(product_line, masked_text, industry, domain)
         if section:
             content_parts.append("")
             content_parts.append(section)

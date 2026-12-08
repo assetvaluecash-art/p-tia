@@ -998,7 +998,71 @@ class KGWriter:
         except Exception as e:
             self.logger.error("Failed to pre-seed spine", domain=domain, error=str(e))
             raise
+        # Neo4j side of the capability knowledge base: the same capability
+        # text that is embedded in Weaviate (CapabilitySpine) is written onto
+        # the seeded spine nodes. Non-fatal: the spine itself is already seeded.
+        try:
+            counts["capability_context"] = self._attach_capability_context(domain, scope_id)
+        except Exception as cap_exc:  # noqa: BLE001
+            # Plain message: works with structlog and stdlib loggers alike.
+            self.logger.warning(
+                f"capability context not attached to spine (domain={domain}): {cap_exc}"
+            )
         return counts
+
+    def _attach_capability_context(self, domain: str, scope_id: str) -> int:
+        """Write capability definitions onto the seeded spine nodes of ``domain``.
+
+        Sets capability_id, definition, capability_text, disambiguation and
+        excludes on ProductLine / Function / SubFunction nodes, matched by the
+        same seeded entity_id. Returns the number of nodes updated.
+        """
+        from kbfabric_ingest.ingest.ingestion_metadata import scoped_entity_id
+        from kbfabric_ingest.ingest.v6_context.capability_store import _domain_of, load_records
+
+        # The taxonomy is per industry: use the run's industry when known.
+        industry = None
+        if self._run_context is not None:
+            industry = getattr(self._run_context.tenant_context, "industry_id", None)
+        rows: dict[str, list[dict[str, Any]]] = {"ProductLine": [], "Function": [], "SubFunction": []}
+        for rec in load_records(industry):
+            level = rec.get("level")
+            if level not in rows or _domain_of(rec) != domain:
+                continue
+            rows[level].append({
+                "eid": scoped_entity_id(scope_id, domain, level, str(rec["name"]).strip().lower()),
+                "capability_id": str(rec.get("id") or ""),
+                "definition": rec.get("definition") or "",
+                "capability_text": rec.get("context_text") or "",
+                "disambiguation": rec.get("disambiguation") or rec.get("parking_rule_and_disambiguation") or "",
+                "excludes": [str(x) for x in (rec.get("excludes") or [])],
+            })
+        def _attach(tx) -> int:
+            total = 0
+            for level, items in rows.items():
+                if not items:
+                    continue
+                result = tx.run(
+                    f"""
+                    UNWIND $rows AS row
+                    MATCH (n:{level} {{entity_id: row.eid}})
+                    SET n.capability_id = row.capability_id,
+                        n.definition = row.definition,
+                        n.capability_text = row.capability_text,
+                        n.disambiguation = row.disambiguation,
+                        n.excludes = row.excludes
+                    RETURN count(n) AS updated
+                    """,
+                    rows=items,
+                )
+                record = result.single() if hasattr(result, "single") else None
+                total += int(record["updated"]) if record else 0
+            return total
+
+        with self.driver.session() as session:
+            updated = session.execute_write(_attach)
+        self.logger.info(f"capability context attached to spine (domain={domain}, nodes={updated})")
+        return int(updated or 0)
 
     def _get_spine_entity_ids(self, domain: str) -> dict[tuple[str, str], str]:
         """
@@ -2174,7 +2238,7 @@ class KGWriter:
                         domain=domain,
                         error=error_msg[:120],
                     )
-                    print(f"[KG] GDS unavailable — computing PageRank in Python", flush=True)
+                    print(f"[KG] GDS unavailable - computing PageRank in Python", flush=True)
                     pagerank_count = self._compute_pagerank_python(session, domain)
                 
                 return {
@@ -2264,21 +2328,24 @@ class KGWriter:
 
     def link_content_to_spine(self, domain: str, enriched_blocks: list | None = None) -> dict:
         """
-        Post-write step: write ANCHORED_TO from content entities to SubFunctions.
+        Post-write step: write ANCHORED_TO from content entities to the spine.
 
-        This is the single writer of ANCHORED_TO (V6 anchoring rule):
+        This is the single writer of ANCHORED_TO (V6 anchoring rule, two levels):
           * only nodes written in THIS batch (their ``source_blocks`` intersect
             the batch's block ids) — earlier documents are never re-anchored;
           * only the anchorable types (Requirement, Rule, Control, Process,
             DataEntity, System, UserStory) allowed by the canonical model;
           * the entity's own ``spine_node`` wins over its block's ``spine_node``;
           * the name must match a seeded SubFunction of the run's product line
-            exactly (case-insensitive). A Function-level, unknown or empty
-            anchor gives no edge — no fuzzy word-overlap fallback, because a
-            wrong anchor is worse than none;
-          * one ANCHORED_TO per node: an existing anchor is kept, and a
-            different proposed anchor is logged and recorded on the node as
-            ``anchor_conflicts`` instead of adding a second edge.
+            exactly (case-insensitive) -> edge to that SubFunction
+            (``r.level = 'SubFunction'``); else a seeded Function -> edge to
+            that Function (``r.level = 'Function'``). Unknown or empty anchors
+            give no edge — no fuzzy fallback, a wrong anchor is worse than none;
+          * one ANCHORED_TO per node: an existing anchor is kept. A Function
+            anchor is upgraded when a SubFunction of that Function is proposed;
+            a Function proposal for a node already anchored to one of its
+            SubFunctions is already satisfied; any other different proposal is
+            logged and recorded on the node as ``anchor_conflicts``.
         """
         import re as _re
 
@@ -2286,10 +2353,12 @@ class KGWriter:
 
         stats = {
             "linked": 0,
+            "linked_subfunction": 0,
+            "linked_function": 0,
+            "upgraded_to_subfunction": 0,
             "already_anchored": 0,
             "anchor_conflicts": 0,
             "unanchored_no_spine": 0,
-            "unanchored_function_level": 0,
             "unanchored_unknown_name": 0,
             "unlinked": 0,
         }
@@ -2371,8 +2440,18 @@ class KGWriter:
             session.run(f"""
                 MATCH (e:{c_esc} {{entity_id: $cid}})
                 MATCH (s:{s_esc} {{entity_id: $sid}})
-                MERGE (e)-[:ANCHORED_TO]->(s)
-            """, cid=c_eid, sid=target_eid)
+                MERGE (e)-[r:ANCHORED_TO]->(s)
+                SET r.level = $level
+            """, cid=c_eid, sid=target_eid, level=target_label)
+
+        def _unlink_function(session, c_eid, function_eid):
+            session.run(
+                """
+                MATCH (e {entity_id: $cid})-[r:ANCHORED_TO]->(f:Function {entity_id: $fid})
+                DELETE r
+                """,
+                cid=c_eid, fid=function_eid,
+            )
 
         def _record_conflict(session, c_eid, proposed_name):
             session.run(
@@ -2404,6 +2483,7 @@ class KGWriter:
                     MATCH (s {domain: $domain, customer_id: $customer_id})
                     WHERE s:SubFunction OR s:Function OR s:ProductLine
                     OPTIONAL MATCH path=(s)-[:PART_OF*1..2]->(pl:ProductLine {domain: $domain, customer_id: $customer_id})
+                    OPTIONAL MATCH (s)-[:PART_OF]->(pf:Function)
                     RETURN
                         labels(s)[0] AS label,
                         s.name AS name,
@@ -2411,7 +2491,8 @@ class KGWriter:
                         CASE
                             WHEN s:ProductLine THEN s.name
                             ELSE pl.name
-                        END AS product_line
+                        END AS product_line,
+                        pf.entity_id AS parent_fn
                 """, domain=domain, customer_id=run_customer_id))
 
                 spine_by_scope: dict[str, dict[str, dict]] = {}
@@ -2428,6 +2509,7 @@ class KGWriter:
                         "product_line": product_line,
                         "tokens": _tokenize(r["name"] or ""),
                         "priority": priority.get(r["label"], 0),
+                        "parent_fn": r.get("parent_fn") if hasattr(r, "get") else r["parent_fn"],
                     }
 
                     scope = product_line.lower()
@@ -2464,14 +2546,16 @@ class KGWriter:
                     MATCH (e {domain: $domain, customer_id: $customer_id})
                     WHERE any(l IN labels(e) WHERE l IN $anchorable)
                       AND any(b IN coalesce(e.source_blocks, []) WHERE b IN $block_ids)
-                    OPTIONAL MATCH (e)-[:ANCHORED_TO]->(existing:SubFunction)
+                    OPTIONAL MATCH (e)-[:ANCHORED_TO]->(existing)
+                    WHERE existing:SubFunction OR existing:Function
                     WITH e, collect(existing.entity_id) AS anchored_ids,
-                         collect(existing.name) AS anchored_names
+                         collect(existing.name) AS anchored_names,
+                         collect(CASE WHEN existing:SubFunction THEN 'SubFunction' ELSE 'Function' END) AS anchored_levels
                     RETURN [l IN labels(e) WHERE l IN $anchorable][0] AS label,
                            e.name AS name, e.entity_id AS eid,
                            e.source_block_id AS sbid,
                            coalesce(e.source_blocks, []) AS sblocks,
-                           anchored_ids, anchored_names
+                           anchored_ids, anchored_names, anchored_levels
                 """, domain=domain, customer_id=run_customer_id,
                     anchorable=sorted(ANCHORABLE), block_ids=batch_block_ids))
 
@@ -2535,16 +2619,45 @@ class KGWriter:
                         continue
 
                     target = scoped_spine.get(spine_name.lower())
-                    if not target:
-                        _leave("unanchored_unknown_name")
-                        continue
-                    if target.get("label") != "SubFunction":
-                        # Function-level (or product-line) anchors give no edge.
-                        _leave("unanchored_function_level", resolved_type=target.get("label"))
+                    if not target or target.get("label") not in ("SubFunction", "Function"):
+                        # Unknown names and ProductLine-level anchors give no edge.
+                        _leave("unanchored_unknown_name", resolved_type=(target or {}).get("label"))
                         continue
 
-                    anchored_ids = [x for x in (c["anchored_ids"] or []) if x]
+                    anchored = [
+                        (eid, name, level)
+                        for eid, name, level in zip(
+                            c["anchored_ids"] or [], c["anchored_names"] or [], c["anchored_levels"] or []
+                        )
+                        if eid
+                    ]
+                    anchored_ids = [eid for eid, _, _ in anchored]
                     if target["eid"] in anchored_ids:
+                        stats["already_anchored"] += 1
+                        continue
+                    if (
+                        target["label"] == "SubFunction"
+                        and anchored
+                        and all(level == "Function" for _, _, level in anchored)
+                        and target.get("parent_fn") in anchored_ids
+                    ):
+                        # More specific anchor under the same Function: upgrade.
+                        try:
+                            _unlink_function(session, c["eid"], target["parent_fn"])
+                            _link(session, c["label"], c["eid"], "SubFunction", target["eid"])
+                            stats["upgraded_to_subfunction"] += 1
+                            stats["linked_subfunction"] += 1
+                            stats["linked"] += 1
+                        except Exception as exc:  # noqa: BLE001
+                            stats["unlinked"] += 1
+                            self.logger.warning("anchor upgrade failed", entity=c["name"], error=str(exc))
+                        continue
+                    if target["label"] == "Function" and any(
+                        level == "SubFunction"
+                        and (scoped_spine.get((name or "").strip().lower()) or {}).get("parent_fn") == target["eid"]
+                        for _, name, level in anchored
+                    ):
+                        # Already anchored more specifically under this Function.
                         stats["already_anchored"] += 1
                         continue
                     if anchored_ids:
@@ -2566,6 +2679,7 @@ class KGWriter:
                     try:
                         _link(session, c["label"], c["eid"], target["label"], target["eid"])
                         stats["linked"] += 1
+                        stats["linked_subfunction" if target["label"] == "SubFunction" else "linked_function"] += 1
                         self.logger.info(
                             "Context Resolution spine link completed",
                             domain=domain,

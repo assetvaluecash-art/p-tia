@@ -1,0 +1,606 @@
+[
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "eedce5fe-0da4-5031-9be5-4d2e74f7090f"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "68eb78c2-c8b0-5367-b8d6-288aa0a64791"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "5d64e337-d014-5e0b-8275-09a7937bca3d"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "5b80eae8-735e-5e1f-8dbe-b94f818aace8"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "TechnicalSystem"
+  ],
+  "anchored_entities": [
+   "a_sys_ledger",
+   "a_sys_hub",
+   "a_sys_cas",
+   "a_sys_vault",
+   "a_sys_otp"
+  ],
+  "anchored_relationships": [
+   "a_sys_cas|INTEGRATES_WITH|a_sys_ledger",
+   "a_sys_cas|INTEGRATES_WITH|a_sys_vault",
+   "a_sys_otp|INTEGRATES_WITH|a_sys_hub"
+  ],
+  "block_id": "5f233ddf-3ea6-5475-8ca9-2df1902fa61e"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "146bfc4d-99da-507f-9665-8471ed04a9d4"
+ },
+ {
+  "pass": 2,
+  "category": "TechnicalSystem",
+  "allowed_entity_types": [
+   "Defect",
+   "Incident",
+   "Process",
+   "Requirement",
+   "System",
+   "UserStory"
+  ],
+  "emitted_entities": [
+   "System|Card Ledger",
+   "System|Notification Hub",
+   "System|Card Activation Service",
+   "System|PIN Vault",
+   "System|OTP Service"
+  ],
+  "emitted_relationships": [
+   "System|Card Activation Service|INTEGRATES_WITH|System|Card Ledger",
+   "System|Card Activation Service|INTEGRATES_WITH|System|PIN Vault",
+   "System|OTP Service|INTEGRATES_WITH|System|Notification Hub"
+  ],
+  "inexpressible_relationships": [],
+  "block_id": "5f233ddf-3ea6-5475-8ca9-2df1902fa61e"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "abd05253-ba8c-52ae-ba34-a42bfc8913b2"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "Rule"
+  ],
+  "anchored_entities": [
+   "a_rule_lock",
+   "a_rule_repl"
+  ],
+  "anchored_relationships": [],
+  "block_id": "ae7c3d7f-b200-5c7b-85fa-489c1b5f6012"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "22d723fd-318e-53a6-8cef-0d0a31751e43"
+ },
+ {
+  "pass": 2,
+  "category": "Rule",
+  "allowed_entity_types": [
+   "Control",
+   "Process",
+   "Regulation",
+   "Rule"
+  ],
+  "emitted_entities": [
+   "Rule|Activation Lockout Rule",
+   "Rule|Replacement Card Rule"
+  ],
+  "emitted_relationships": [],
+  "inexpressible_relationships": [],
+  "block_id": "ae7c3d7f-b200-5c7b-85fa-489c1b5f6012"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "Control",
+   "Regulation"
+  ],
+  "anchored_entities": [
+   "a_ctl_pin",
+   "a_reg_pin"
+  ],
+  "anchored_relationships": [
+   "a_ctl_pin|ENFORCED_BY|a_reg_pin"
+  ],
+  "block_id": "e48d395a-f41a-567d-8f2a-bd7c57dc9028"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "1ecb349a-d611-5a50-a027-5e8a69d4f02e"
+ },
+ {
+  "pass": 2,
+  "category": "Control",
+  "allowed_entity_types": [
+   "Control",
+   "Process",
+   "Regulation",
+   "Requirement",
+   "Rule"
+  ],
+  "emitted_entities": [
+   "Control|PIN Encryption Control",
+   "Regulation|PCI PIN Security Requirements"
+  ],
+  "emitted_relationships": [
+   "Control|PIN Encryption Control|ENFORCED_BY|Regulation|PCI PIN Security Requirements"
+  ],
+  "inexpressible_relationships": [],
+  "block_id": "e48d395a-f41a-567d-8f2a-bd7c57dc9028"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "Process"
+  ],
+  "anchored_entities": [
+   "a_proc_act",
+   "a_proc_pin"
+  ],
+  "anchored_relationships": [
+   "a_proc_act|USES|a_sys_cas",
+   "a_proc_act|USES|a_sys_otp",
+   "a_proc_act|GOVERNED_BY|a_rule_lock",
+   "a_proc_pin|USES|a_sys_vault",
+   "a_proc_pin|GOVERNED_BY|a_ctl_pin"
+  ],
+  "block_id": "3790f448-338e-5190-94fe-03292a57e023"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "f9c60b61-1a9d-5608-8939-5f2962bb1664"
+ },
+ {
+  "pass": 2,
+  "category": "Process",
+  "allowed_entity_types": [
+   "Actor",
+   "Control",
+   "DataEntity",
+   "Defect",
+   "Function",
+   "Incident",
+   "Process",
+   "Regulation",
+   "Requirement",
+   "Rule",
+   "System",
+   "UserStory"
+  ],
+  "emitted_entities": [
+   "System|Card Activation Service",
+   "System|PIN Vault",
+   "System|OTP Service",
+   "Rule|Activation Lockout Rule",
+   "Control|PIN Encryption Control",
+   "Process|Card Activation Process",
+   "Process|First PIN Setting Process"
+  ],
+  "emitted_relationships": [
+   "Process|Card Activation Process|USES|System|Card Activation Service",
+   "Process|Card Activation Process|USES|System|OTP Service",
+   "Process|Card Activation Process|GOVERNED_BY|Rule|Activation Lockout Rule",
+   "Process|First PIN Setting Process|USES|System|PIN Vault",
+   "Process|First PIN Setting Process|GOVERNED_BY|Control|PIN Encryption Control"
+  ],
+  "inexpressible_relationships": [],
+  "block_id": "3790f448-338e-5190-94fe-03292a57e023"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "1001d31c-80cb-5644-a288-9ba0fcf48573"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "0605ca22-5019-5d7b-a96b-91d55ca2912e"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "e65623a7-fb30-5afa-b74f-8fb4db2fc634"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "885a18cd-d07f-5e4a-b32b-96486380452c"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "b819b6d3-b606-562a-a496-625fda181b7f"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "TechnicalSystem"
+  ],
+  "anchored_entities": [
+   "a_sys_dcm",
+   "a_sys_ledger",
+   "a_sys_cbg",
+   "a_sys_hub"
+  ],
+  "anchored_relationships": [
+   "a_sys_dcm|INTEGRATES_WITH|a_sys_ledger",
+   "a_sys_dcm|INTEGRATES_WITH|a_sys_cbg"
+  ],
+  "block_id": "6e197474-a543-5532-af7b-18d50c0b1a18"
+ },
+ {
+  "pass": 2,
+  "category": "TechnicalSystem",
+  "allowed_entity_types": [
+   "Defect",
+   "Incident",
+   "Process",
+   "Requirement",
+   "System",
+   "UserStory"
+  ],
+  "emitted_entities": [
+   "System|Dispute Case Manager",
+   "System|Card Ledger",
+   "System|Chargeback Gateway",
+   "System|Notification Hub"
+  ],
+  "emitted_relationships": [
+   "System|Dispute Case Manager|INTEGRATES_WITH|System|Card Ledger",
+   "System|Dispute Case Manager|INTEGRATES_WITH|System|Chargeback Gateway"
+  ],
+  "inexpressible_relationships": [],
+  "block_id": "6e197474-a543-5532-af7b-18d50c0b1a18"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "28f82f6e-9445-5334-9e58-ea38a557ece8"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "bd5ba064-17ef-56b1-85b8-6dc56836449a"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "Rule"
+  ],
+  "anchored_entities": [
+   "a_rule_prov",
+   "a_rule_dup"
+  ],
+  "anchored_relationships": [],
+  "block_id": "91370fe3-7892-54db-ba3d-05679b8892aa"
+ },
+ {
+  "pass": 2,
+  "category": "Rule",
+  "allowed_entity_types": [
+   "Control",
+   "Process",
+   "Regulation",
+   "Rule"
+  ],
+  "emitted_entities": [
+   "Rule|Provisional Credit Rule",
+   "Rule|Duplicate Dispute Rule"
+  ],
+  "emitted_relationships": [],
+  "inexpressible_relationships": [],
+  "block_id": "91370fe3-7892-54db-ba3d-05679b8892aa"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "5d6941cc-b521-5a46-868d-894f3325c04a"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "Control",
+   "TechnicalSystem"
+  ],
+  "anchored_entities": [
+   "a_sys_ledger",
+   "a_ctl_wo",
+   "a_ctl_cbd"
+  ],
+  "anchored_relationships": [],
+  "block_id": "7b262c06-b28b-5235-b45c-3be2be9cd2d2"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "ca911a54-b82a-5117-aa08-aa241835eee0"
+ },
+ {
+  "pass": 2,
+  "category": "Control",
+  "allowed_entity_types": [
+   "Control",
+   "Process",
+   "Regulation",
+   "Requirement",
+   "Rule"
+  ],
+  "emitted_entities": [
+   "Control|Write-off Approval Control",
+   "Control|Chargeback Deadline Control"
+  ],
+  "emitted_relationships": [],
+  "inexpressible_relationships": [],
+  "block_id": "7b262c06-b28b-5235-b45c-3be2be9cd2d2"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "Regulation",
+   "Rule",
+   "Control"
+  ],
+  "anchored_entities": [
+   "a_reg_z",
+   "a_reg_fcba",
+   "a_reg_pci"
+  ],
+  "anchored_relationships": [
+   "a_rule_prov|ENFORCED_BY|a_reg_z",
+   "a_ctl_cbd|ENFORCED_BY|a_reg_pci"
+  ],
+  "block_id": "d344a885-f360-5344-8062-b5dd20f86eae"
+ },
+ {
+  "pass": 2,
+  "category": "Regulation",
+  "allowed_entity_types": [
+   "Control",
+   "Process",
+   "Regulation",
+   "Rule"
+  ],
+  "emitted_entities": [
+   "Rule|Provisional Credit Rule",
+   "Control|Chargeback Deadline Control",
+   "Regulation|Regulation Z",
+   "Regulation|Fair Credit Billing Act",
+   "Regulation|PCI DSS"
+  ],
+  "emitted_relationships": [
+   "Rule|Provisional Credit Rule|ENFORCED_BY|Regulation|Regulation Z",
+   "Control|Chargeback Deadline Control|ENFORCED_BY|Regulation|PCI DSS"
+  ],
+  "inexpressible_relationships": [],
+  "block_id": "d344a885-f360-5344-8062-b5dd20f86eae"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "91c69194-8095-5784-b601-bd934d051ba6"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "Process",
+   "TechnicalSystem"
+  ],
+  "anchored_entities": [
+   "a_sys_ledger",
+   "a_sys_hub",
+   "a_proc_intake",
+   "a_proc_cbf",
+   "a_proc_res",
+   "a_actor_analyst"
+  ],
+  "anchored_relationships": [
+   "a_proc_intake|USES|a_sys_dcm",
+   "a_proc_intake|USES|a_sys_hub",
+   "a_proc_intake|GOVERNED_BY|a_rule_dup",
+   "a_proc_cbf|USES|a_sys_cbg",
+   "a_proc_cbf|GOVERNED_BY|a_ctl_cbd",
+   "a_proc_cbf|COMPLIANT_WITH|a_reg_z",
+   "a_actor_analyst|PERFORMS|a_proc_cbf",
+   "a_proc_res|USES|a_sys_ledger",
+   "a_proc_res|GOVERNED_BY|a_rule_prov",
+   "a_proc_res|GOVERNED_BY|a_ctl_wo"
+  ],
+  "block_id": "8a9e2443-a093-50fc-8221-2f7021901beb"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "842376a7-c55a-5938-946d-a168c9bb77a0"
+ },
+ {
+  "pass": 2,
+  "category": "Process",
+  "allowed_entity_types": [
+   "Actor",
+   "Control",
+   "DataEntity",
+   "Defect",
+   "Function",
+   "Incident",
+   "Process",
+   "Regulation",
+   "Requirement",
+   "Rule",
+   "System",
+   "UserStory"
+  ],
+  "emitted_entities": [
+   "System|Dispute Case Manager",
+   "System|Card Ledger",
+   "System|Chargeback Gateway",
+   "System|Notification Hub",
+   "Rule|Provisional Credit Rule",
+   "Rule|Duplicate Dispute Rule",
+   "Control|Write-off Approval Control",
+   "Control|Chargeback Deadline Control",
+   "Regulation|Regulation Z",
+   "Process|Card Dispute Intake Process",
+   "Process|Chargeback Filing Process",
+   "Process|Dispute Resolution Process",
+   "Actor|Dispute Analyst"
+  ],
+  "emitted_relationships": [
+   "Process|Card Dispute Intake Process|USES|System|Dispute Case Manager",
+   "Process|Card Dispute Intake Process|USES|System|Notification Hub",
+   "Process|Card Dispute Intake Process|GOVERNED_BY|Rule|Duplicate Dispute Rule",
+   "Process|Chargeback Filing Process|USES|System|Chargeback Gateway",
+   "Process|Chargeback Filing Process|GOVERNED_BY|Control|Chargeback Deadline Control",
+   "Process|Chargeback Filing Process|COMPLIANT_WITH|Regulation|Regulation Z",
+   "Actor|Dispute Analyst|PERFORMS|Process|Chargeback Filing Process",
+   "Process|Dispute Resolution Process|USES|System|Card Ledger",
+   "Process|Dispute Resolution Process|GOVERNED_BY|Rule|Provisional Credit Rule",
+   "Process|Dispute Resolution Process|GOVERNED_BY|Control|Write-off Approval Control"
+  ],
+  "inexpressible_relationships": [],
+  "block_id": "8a9e2443-a093-50fc-8221-2f7021901beb"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "Process"
+  ],
+  "anchored_entities": [
+   "a_data_case"
+  ],
+  "anchored_relationships": [
+   "a_proc_intake|PRODUCES|a_data_case"
+  ],
+  "block_id": "ec96b23f-4ceb-5ef5-a5ba-95cd6321f762"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "e89e95d1-f929-5af1-88a4-73d9aa1bf367"
+ },
+ {
+  "pass": 2,
+  "category": "Process",
+  "allowed_entity_types": [
+   "Actor",
+   "Control",
+   "DataEntity",
+   "Defect",
+   "Function",
+   "Incident",
+   "Process",
+   "Regulation",
+   "Requirement",
+   "Rule",
+   "System",
+   "UserStory"
+  ],
+  "emitted_entities": [
+   "Process|Card Dispute Intake Process",
+   "DataEntity|Dispute Case Record"
+  ],
+  "emitted_relationships": [
+   "Process|Card Dispute Intake Process|PRODUCES|DataEntity|Dispute Case Record"
+  ],
+  "inexpressible_relationships": [],
+  "block_id": "ec96b23f-4ceb-5ef5-a5ba-95cd6321f762"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "4bc5be7b-c211-5e1e-8e4d-c16d1030c77d"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "TechnicalSystem"
+  ],
+  "anchored_entities": [
+   "a_sys_ledger"
+  ],
+  "anchored_relationships": [],
+  "block_id": "131ed14c-da86-5efa-9558-324bc1667581"
+ },
+ {
+  "pass": 2,
+  "category": "TechnicalSystem",
+  "allowed_entity_types": [
+   "Defect",
+   "Incident",
+   "Process",
+   "Requirement",
+   "System",
+   "UserStory"
+  ],
+  "emitted_entities": [
+   "System|Card Ledger"
+  ],
+  "emitted_relationships": [],
+  "inexpressible_relationships": [],
+  "block_id": "131ed14c-da86-5efa-9558-324bc1667581"
+ }
+]

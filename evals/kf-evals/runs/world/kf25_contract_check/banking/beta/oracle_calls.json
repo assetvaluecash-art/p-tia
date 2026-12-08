@@ -1,0 +1,13 @@
+[
+ {
+  "pass": 1,
+  "categories": [
+   "Rule"
+  ],
+  "anchored_entities": [
+   "b_rule_prov"
+  ],
+  "anchored_relationships": [],
+  "block_id": "ffe30d11-3443-57bc-be9a-cb7fa71b1105"
+ }
+]

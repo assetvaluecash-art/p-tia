@@ -1,0 +1,49 @@
+{
+ "evidence": {
+  "chain": {
+   "head": "7d31ea1a4447c2369923b5accba369f24341938d9791ab018e307fc7b14cb6a3",
+   "ok": true,
+   "rows": 6
+  },
+  "immutability_probe": {
+   "DELETE": "refused: kfevals_evidence is append-only (DELETE refused)",
+   "UPDATE": "refused: kfevals_evidence is append-only (UPDATE refused)"
+  },
+  "manifest_sha256": "4592ffbe11e36256cb66a8b3dec0449453886380c6f032242ce7e059e6c4a236",
+  "rows": [
+   {
+    "kind": "manifest",
+    "payload_sha256": "633445f785b4a5b108643fe99ee90749eda9da6572f47bd836678ce9381e46e2",
+    "row_hash": "07641a05d7f030ef088f73d2136a04143ae3440dc21848b5b0a96cfdd5d83ef6",
+    "seq": 3
+   },
+   {
+    "kind": "findings",
+    "payload_sha256": "f52d55c338a74a064e167046192f5fc5a96320d58802ae822843dc833d6340dd",
+    "row_hash": "ce5d928398b5eb7c52c6a51932a4541978f68eebd3d85e84cba8eee0be6bb705",
+    "seq": 4
+   },
+   {
+    "kind": "metrics:healthcare",
+    "payload_sha256": "955b42ce7cf9c00849913e03f0eb04f36e136d9de4e10c5ee50751df01d4a3d6",
+    "row_hash": "d556195eda733d5d6b5f0f1ccba5f6b4a49be81234d26bab4d1dc56af80a390f",
+    "seq": 5
+   },
+   {
+    "kind": "gates:healthcare",
+    "payload_sha256": "8bad23841bca11c8ca17e0de75ec67d957b9aebee69753038ceb20dc62995195",
+    "row_hash": "7d31ea1a4447c2369923b5accba369f24341938d9791ab018e307fc7b14cb6a3",
+    "seq": 6
+   }
+  ]
+ },
+ "overall_verdict": "FAIL",
+ "reports": {
+  "html": "C:\\Users\\DELL\\Downloads\\TIA\\Project TIA\\production\\evals\\kf-evals\\runs\\kf25-shakedown-healthcare-20261206T214554Z\\report.html",
+  "markdown": "C:\\Users\\DELL\\Downloads\\TIA\\Project TIA\\production\\evals\\kf-evals\\runs\\kf25-shakedown-healthcare-20261206T214554Z\\report.md"
+ },
+ "run_id": "kf25-shakedown-healthcare-20261206T214554Z",
+ "verdicts": {
+  "healthcare": "FAIL"
+ }
+}

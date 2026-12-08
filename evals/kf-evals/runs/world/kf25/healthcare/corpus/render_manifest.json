@@ -1,0 +1,14 @@
+{
+  "north": {
+    "North_Claims_Adjudication_BRD.docx": "e5b2e793fc7e2957c2116f63eec5e33df0f58d450c09eeb11aebf6100a4c66f7",
+    "North_Defects.xlsx": "640273d319f63070c99683015757568c58ac4764dcbf47e8006771b0f1060507",
+    "North_Incidents.xlsx": "39b58b57a7ebf5837939fd8e709ceeaeccbad32a785ffef77edff3177443a3fb",
+    "North_Member_Enrollment_FSD.docx": "db571fc32944f6c8fc4079d0908aeacdb21c27bf727d3e2d0ed23d74e0f36427",
+    "North_Provider_Notice.docx": "90be06af4929cc9d9ddcbe354221db0e62cee978505837ed138a24f17f9a1832",
+    "North_Test_Cases.xlsx": "f372048480b602c59cf826f8874c5f5873d5a2db97b626824b5e2ab02b6ce2f4"
+  },
+  "south": {
+    "South_Claims_Policy.docx": "c378b7e5eb6faebef299a99f2c9fcdcc11c6b678685a8c2abf9fa8549c9a0eb4",
+    "South_Test_Cases.xlsx": "bd3f7aa15fb201e061a164ed2643dec08c7dcc5bb00b289888152bae6c4dbe54"
+  }
+}

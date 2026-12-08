@@ -1664,7 +1664,13 @@ def extract_for_category(
     if run_product_line:
         from kbfabric_ingest.llm.prompts import build_capability_context_section
 
-        capability_section = build_capability_context_section(run_product_line, text)
+        capability_section = build_capability_context_section(
+            run_product_line,
+            text,
+            ((ontology or {}).get("frozen_run_scope") or {}).get("industry_id")
+            or (getattr(prompt_provider, "_run_scope", None) or {}).get("industry_id"),
+            ((ontology or {}).get("frozen_run_scope") or {}).get("domain_id") or block.domain,
+        )
         if capability_section:
             user_content = user_content + "\n\n" + capability_section
 

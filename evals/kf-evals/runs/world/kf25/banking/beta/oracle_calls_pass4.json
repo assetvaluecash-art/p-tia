@@ -1,0 +1,29 @@
+[
+ {
+  "pass": 1,
+  "categories": [
+   "Rule"
+  ],
+  "anchored_entities": [
+   "b_rule_prov"
+  ],
+  "anchored_relationships": [],
+  "block_id": "ffe30d11-3443-57bc-be9a-cb7fa71b1105"
+ },
+ {
+  "pass": 2,
+  "category": "Rule",
+  "allowed_entity_types": [
+   "Control",
+   "Process",
+   "Regulation",
+   "Rule"
+  ],
+  "emitted_entities": [
+   "Rule|Beta Provisional Credit Rule"
+  ],
+  "emitted_relationships": [],
+  "inexpressible_relationships": [],
+  "block_id": "ffe30d11-3443-57bc-be9a-cb7fa71b1105"
+ }
+]

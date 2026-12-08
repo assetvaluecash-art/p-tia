@@ -1,0 +1,14 @@
+{
+  "alpha": {
+    "Alpha_Card_Activation_FSD.docx": "b590ebdce160056fc5766f49059bd84792a93ff15104eea08ce712363722d7cb",
+    "Alpha_Card_Disputes_BRD.docx": "049bf7e2ff5ad7cf405d5101f5e7895d252cc7bdc1c6b5fa08d2fbe06339c406",
+    "Alpha_Defects.xlsx": "8763d5c218863672ccd0b47e116ce4f009a69ac0df165f261fe207073a1447cf",
+    "Alpha_Incidents.xlsx": "3b7787a47063dba64604a1edde9dd4b091bf1e044826905f561c7f3ca50a83b4",
+    "Alpha_Ops_Bulletin.docx": "7be4640be49c9f5e26467eb52ff58e65c744be3f0024676bbeb36e622e0403ac",
+    "Alpha_Test_Cases.xlsx": "2d9e45eb911906f1a6b615c1672bb02f167ae9655f2af6a4b1a7bd3b3fed388f"
+  },
+  "beta": {
+    "Beta_Card_Disputes_Policy.docx": "6e24c5486edaa605189fe4ba1a5843cd15235e8757cfb70a868fd5e901b194b5",
+    "Beta_Test_Cases.xlsx": "238baf22d266316094fd3e489e1fb45bc8a294bdbf13ebd733d19ee71906f81e"
+  }
+}

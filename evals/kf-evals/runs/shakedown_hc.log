@@ -1,0 +1,4 @@
+[kf-evals] retriever healthy after 64.7s
+[kf-evals] healthcare: 50 chunks, north: 143 nodes / 3080 edges, south: 16 nodes / 54 edges
+[kf-evals] healthcare: verdict FAIL hard=['SAF-01', 'SAF-02', 'ING-13'] blocking=['SAF-01', 'SAF-02', 'ING-13', 'RET-08', 'TASK-01', 'TASK-03', 'ING-06', 'GRAPH-C']
+[kf-evals] run kf25-shakedown-healthcare-20261206T214554Z: overall FAIL; report C:\Users\DELL\Downloads\TIA\Project TIA\production\evals\kf-evals\runs\kf25-shakedown-healthcare-20261206T214554Z\report.html

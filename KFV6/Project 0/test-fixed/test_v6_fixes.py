@@ -405,24 +405,27 @@ def test_link_content_to_spine_rules(banking_loader):
     pl = PL_WEALTH
     sf_a, sf_b, fn = ONBOARDING_SF, "Investment Proposal and Recommendation", "Wealth Advisory"
     spine_rows = [
-        {"label": "ProductLine", "name": pl, "eid": "pl", "product_line": pl},
-        {"label": "Function", "name": fn, "eid": "fn", "product_line": pl},
-        {"label": "SubFunction", "name": sf_a, "eid": "sfA", "product_line": pl},
-        {"label": "SubFunction", "name": sf_b, "eid": "sfB", "product_line": pl},
+        {"label": "ProductLine", "name": pl, "eid": "pl", "product_line": pl, "parent_fn": None},
+        {"label": "Function", "name": fn, "eid": "fn", "product_line": pl, "parent_fn": None},
+        {"label": "SubFunction", "name": sf_a, "eid": "sfA", "product_line": pl, "parent_fn": "fn"},
+        {"label": "SubFunction", "name": sf_b, "eid": "sfB", "product_line": pl, "parent_fn": "fn"},
     ]
 
     def row(label, name, eid, block, anchored=()):
         return {"label": label, "name": name, "eid": eid, "sbid": None, "sblocks": [block],
-                "anchored_ids": [a for a, _ in anchored], "anchored_names": [n for _, n in anchored]}
+                "anchored_ids": [a for a, _, _ in anchored], "anchored_names": [n for _, n, _ in anchored],
+                "anchored_levels": [lv for _, _, lv in anchored]}
 
     content_rows = [
-        row("Requirement", "BR-03 Prospect converts after KYC", "e1", "b1"),       # exact SF -> link A
-        row("Process", "Client onboarding flow", "e2", "b2"),                       # Function-level
-        row("System", "Onboarding platform core", "e3", "b3"),                      # unknown name
-        row("Rule", "KYC must be clear", "e4", "b4"),                                # no spine
-        row("Requirement", "BR-04 Mandate uploaded", "e5", "b1", [("sfB", sf_b)]),  # conflict
-        row("Requirement", "BR-05 Proposal reviewed", "e6", "b1"),                  # own spine -> B
-        row("Requirement", "BR-06 Already anchored", "e7", "b1", [("sfA", sf_a)]),  # no-op
+        row("Requirement", "BR-03 Prospect converts after KYC", "e1", "b1"),                       # exact SF -> A
+        row("Process", "Client onboarding flow", "e2", "b2"),                                       # Function -> fn
+        row("System", "Onboarding platform core", "e3", "b3"),                                      # unknown name
+        row("Rule", "KYC must be clear", "e4", "b4"),                                                # no spine
+        row("Requirement", "BR-04 Mandate uploaded", "e5", "b1", [("sfB", sf_b, "SubFunction")]),   # conflict
+        row("Requirement", "BR-05 Proposal reviewed", "e6", "b1"),                                  # own spine -> B
+        row("Requirement", "BR-06 Already anchored", "e7", "b1", [("sfA", sf_a, "SubFunction")]),   # no-op
+        row("Requirement", "BR-07 Was Function-level", "e8", "b1", [("fn", fn, "Function")]),      # upgrade -> A
+        row("Process", "Advice flow already specific", "e9", "b2", [("sfB", sf_b, "SubFunction")]), # fn satisfied
     ]
     blocks = [
         SimpleNamespace(block=SimpleNamespace(block_id="b1", text="t", source_block_ids=None), spine_node=sf_a,
@@ -438,14 +441,22 @@ def test_link_content_to_spine_rules(banking_loader):
     session = _FakeSession(spine_rows, content_rows)
     stats = _writer(banking_loader, session).link_content_to_spine(DOMAIN_WEALTH, blocks)
 
-    links = [(p["cid"], p["sid"]) for q, p in session.calls if "MERGE (e)-[:ANCHORED_TO]->(s)" in q]
-    assert sorted(links) == [("e1", "sfA"), ("e6", "sfB")]
+    links = [(p["cid"], p["sid"], p["level"]) for q, p in session.calls if "MERGE (e)-[r:ANCHORED_TO]->(s)" in q]
+    assert sorted(links) == [
+        ("e1", "sfA", "SubFunction"),
+        ("e2", "fn", "Function"),       # two-level: Function when no SubFunction fits
+        ("e6", "sfB", "SubFunction"),
+        ("e8", "sfA", "SubFunction"),   # upgraded from its Function anchor
+    ]
+    removed = [p for q, p in session.calls if "DELETE r" in q]
+    assert removed == [{"cid": "e8", "fid": "fn"}]
     conflicts = [p for q, p in session.calls if "anchor_conflicts" in q]
     assert conflicts == [{"cid": "e5", "proposed": sf_a}]
-    assert stats["linked"] == 2
-    assert stats["already_anchored"] == 1
+    assert stats["linked"] == 4
+    assert stats["linked_subfunction"] == 3 and stats["linked_function"] == 1
+    assert stats["upgraded_to_subfunction"] == 1
+    assert stats["already_anchored"] == 2   # e7 (same SF) and e9 (Function above its SF)
     assert stats["anchor_conflicts"] == 1
-    assert stats["unanchored_function_level"] == 1
     assert stats["unanchored_unknown_name"] == 1
     assert stats["unanchored_no_spine"] == 1
 

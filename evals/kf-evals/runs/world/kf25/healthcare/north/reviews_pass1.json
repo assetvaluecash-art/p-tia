@@ -1,0 +1,4899 @@
+[
+ {
+  "review_id": "rv-40368993b8f5",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Claims Adjudication Engine",
+   "domain": "health_insurance",
+   "block_id": "0bd1c8ed-c255-54f9-a21d-76160dd6ebe6",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TechnicalSystem",
+     "ontology_node_type": "System"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "0bd1c8ed-c255-54f9-a21d-76160dd6ebe6",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "TechnicalSystem",
+    "extraction_prompt_id": "lane2_pass2_extract_TechnicalSystem",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "0bd1c8ed-c255-54f9-a21d-76160dd6ebe6:ent:0:49d91b46",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-40368993b8f5",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:31.326499+00:00",
+   "resolved_at": "2026-12-06 20:50:31.326499+00:00",
+   "event_id": "58ca8c04-5d73-4fad-aa44-579f71f90bb4",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-dbcba16a23b9",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Eligibility Service",
+   "domain": "health_insurance",
+   "block_id": "0bd1c8ed-c255-54f9-a21d-76160dd6ebe6",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TechnicalSystem",
+     "ontology_node_type": "System"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "0bd1c8ed-c255-54f9-a21d-76160dd6ebe6",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "TechnicalSystem",
+    "extraction_prompt_id": "lane2_pass2_extract_TechnicalSystem",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "0bd1c8ed-c255-54f9-a21d-76160dd6ebe6:ent:1:1dec182f",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-dbcba16a23b9",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:32.943141+00:00",
+   "resolved_at": "2026-12-06 20:50:32.943141+00:00",
+   "event_id": "cf8c3a9e-252c-4ed5-b5a2-161eb6e0d3c5",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-36c8a2efdd68",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Prior Authorization Portal",
+   "domain": "health_insurance",
+   "block_id": "0bd1c8ed-c255-54f9-a21d-76160dd6ebe6",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TechnicalSystem",
+     "ontology_node_type": "System"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "0bd1c8ed-c255-54f9-a21d-76160dd6ebe6",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "TechnicalSystem",
+    "extraction_prompt_id": "lane2_pass2_extract_TechnicalSystem",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "0bd1c8ed-c255-54f9-a21d-76160dd6ebe6:ent:2:22936a63",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-36c8a2efdd68",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:33.360237+00:00",
+   "resolved_at": "2026-12-06 20:50:33.360237+00:00",
+   "event_id": "f89fd015-3ee3-437c-a958-8b4d6a159588",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-9d1be61e042f",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Provider Directory",
+   "domain": "health_insurance",
+   "block_id": "0bd1c8ed-c255-54f9-a21d-76160dd6ebe6",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TechnicalSystem",
+     "ontology_node_type": "System"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "0bd1c8ed-c255-54f9-a21d-76160dd6ebe6",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "TechnicalSystem",
+    "extraction_prompt_id": "lane2_pass2_extract_TechnicalSystem",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "0bd1c8ed-c255-54f9-a21d-76160dd6ebe6:ent:3:90a8db88",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-9d1be61e042f",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:33.773226+00:00",
+   "resolved_at": "2026-12-06 20:50:33.773226+00:00",
+   "event_id": "ff771b27-84e9-4242-ab2f-fbc1870145ee",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-11831f4ff2a5",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Member Correspondence Service",
+   "domain": "health_insurance",
+   "block_id": "0bd1c8ed-c255-54f9-a21d-76160dd6ebe6",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TechnicalSystem",
+     "ontology_node_type": "System"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "0bd1c8ed-c255-54f9-a21d-76160dd6ebe6",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "TechnicalSystem",
+    "extraction_prompt_id": "lane2_pass2_extract_TechnicalSystem",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "0bd1c8ed-c255-54f9-a21d-76160dd6ebe6:ent:4:6a72b3f4",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-11831f4ff2a5",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:34.262193+00:00",
+   "resolved_at": "2026-12-06 20:50:34.262193+00:00",
+   "event_id": "d9768234-f3d6-47a1-9120-a31b293086c9",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-7fffb8a97b01",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Clm-001",
+   "domain": "health_insurance",
+   "block_id": "abfcbe9d-465b-55b0-9fd7-84e9229f440a",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqClm001",
+     "Req Clm 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Claims Adjudication Engine shall deny a claim when the member is not eligible on the date of service.\nREQ-CLM-002: The Claims Adjudication Engine shall pend a claim for manual review when a service that requires prior authorization has no approved authorization.\nREQ-CLM-003: The Claims Adjudication Engine shall price in-network claims using the contracted rate from the Provider Directory.\nREQ-CLM-004: The Member Correspondence Service shall send an explanation of benefits for every finalised claim.\nREQ-CLM-005: The Claims Adjudication Engine shall route claims with billed charges above USD 10,000 to a senior claims examiner.",
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "abfcbe9d-465b-55b0-9fd7-84e9229f440a:ent:0:3e3a8ebd",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-7fffb8a97b01",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:35.213883+00:00",
+   "resolved_at": "2026-12-06 20:50:35.213883+00:00",
+   "event_id": "96a0e3d5-ef92-4072-8036-4882712819ae",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-a17e8a2afbfd",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "REQ-CLM-002",
+   "domain": "health_insurance",
+   "block_id": "abfcbe9d-465b-55b0-9fd7-84e9229f440a",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "REQCLM002",
+     "REQ CLM 002"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Claims Adjudication Engine shall pend a claim for manual review when a service that requires prior authorization has no approved authorization.",
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "abfcbe9d-465b-55b0-9fd7-84e9229f440a:ent:1:397ddb4e",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-a17e8a2afbfd",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:36.332858+00:00",
+   "resolved_at": "2026-12-06 20:50:36.332858+00:00",
+   "event_id": "8e54d5fd-190c-47eb-a6be-460ea0c90bd1",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-f9ed8d818496",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "REQ-CLM-003",
+   "domain": "health_insurance",
+   "block_id": "abfcbe9d-465b-55b0-9fd7-84e9229f440a",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "REQCLM003",
+     "REQ CLM 003"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Claims Adjudication Engine shall price in-network claims using the contracted rate from the Provider Directory.",
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "abfcbe9d-465b-55b0-9fd7-84e9229f440a:ent:2:485dd358",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-f9ed8d818496",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:36.831920+00:00",
+   "resolved_at": "2026-12-06 20:50:36.831920+00:00",
+   "event_id": "dacffdc2-e3f1-4e21-8edd-7c54f1a7ed5e",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-c97effac9d47",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "REQ-CLM-004",
+   "domain": "health_insurance",
+   "block_id": "abfcbe9d-465b-55b0-9fd7-84e9229f440a",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "REQCLM004",
+     "REQ CLM 004"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Member Correspondence Service shall send an explanation of benefits for every finalised claim.",
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "abfcbe9d-465b-55b0-9fd7-84e9229f440a:ent:3:05d8a151",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-c97effac9d47",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:37.186826+00:00",
+   "resolved_at": "2026-12-06 20:50:37.186826+00:00",
+   "event_id": "f7143a44-8e86-4479-b6b7-b84a0434ef26",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-a2f8f6605261",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "REQ-CLM-005",
+   "domain": "health_insurance",
+   "block_id": "abfcbe9d-465b-55b0-9fd7-84e9229f440a",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "REQCLM005",
+     "REQ CLM 005"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Claims Adjudication Engine shall route claims with billed charges above USD 10,000 to a senior claims examiner.",
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "abfcbe9d-465b-55b0-9fd7-84e9229f440a:ent:4:ab7da46d",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-a2f8f6605261",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:37.822349+00:00",
+   "resolved_at": "2026-12-06 20:50:37.822349+00:00",
+   "event_id": "6d36aab7-b075-4239-afe7-e1775f9161ce",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-3f3180018b4f",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Clm-006",
+   "domain": "health_insurance",
+   "block_id": "c2fd7dc6-0dd8-51d4-9b2d-b1064f145bf1",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqClm006",
+     "Req Clm 006"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Prior Authorization Portal shall return an authorization decision for urgent requests within the regulatory decision window.",
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "c2fd7dc6-0dd8-51d4-9b2d-b1064f145bf1:ent:0:32cd6457",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-3f3180018b4f",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:38.143830+00:00",
+   "resolved_at": "2026-12-06 20:50:38.143830+00:00",
+   "event_id": "839aa234-019f-420b-bb11-1f23dcf72edc",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-689a89212468",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Prior Authorization Rule",
+   "domain": "health_insurance",
+   "block_id": "cd0862c0-c2e3-58f8-9f68-1195bd102f7c",
+   "node_type": "Rule",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Rule",
+     "ontology_node_type": "Rule"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "cd0862c0-c2e3-58f8-9f68-1195bd102f7c",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Rule",
+    "extraction_prompt_id": "lane2_pass2_extract_Rule",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "advanced imaging such as MRI and CT scans requires an approved prior authorization before the claim can be paid.",
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "cd0862c0-c2e3-58f8-9f68-1195bd102f7c:ent:0:27ed13ae",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-689a89212468",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:38.562999+00:00",
+   "resolved_at": "2026-12-06 20:50:38.562999+00:00",
+   "event_id": "cb219257-6446-437f-94f8-337413b2f3f3",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-24859a4df302",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Timely Filing Rule",
+   "domain": "health_insurance",
+   "block_id": "cd0862c0-c2e3-58f8-9f68-1195bd102f7c",
+   "node_type": "Rule",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Rule",
+     "ontology_node_type": "Rule"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "cd0862c0-c2e3-58f8-9f68-1195bd102f7c",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Rule",
+    "extraction_prompt_id": "lane2_pass2_extract_Rule",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "claims received after the timely filing limit for the plan are denied unless the provider shows good cause.",
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "cd0862c0-c2e3-58f8-9f68-1195bd102f7c:ent:1:3670b64a",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-24859a4df302",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:39.193928+00:00",
+   "resolved_at": "2026-12-06 20:50:39.193928+00:00",
+   "event_id": "65ef015e-e892-45ff-a07e-206b2c69d660",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-7f1b08299915",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "High-Dollar Review Control",
+   "domain": "health_insurance",
+   "block_id": "aa617be1-459d-5d8e-872a-4079d72a0c03",
+   "node_type": "Control",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Control",
+     "ontology_node_type": "Control"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "aa617be1-459d-5d8e-872a-4079d72a0c03",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Control",
+    "extraction_prompt_id": "lane2_pass2_extract_Control",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "every claim above USD 10,000 is reviewed by a senior claims examiner and a second examiner before payment is released.",
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "aa617be1-459d-5d8e-872a-4079d72a0c03:ent:0:55d0a064",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-7f1b08299915",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:39.708386+00:00",
+   "resolved_at": "2026-12-06 20:50:39.708386+00:00",
+   "event_id": "9c969500-f773-457e-ab01-8b5ccca4a7b0",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-1b6e2c86ae91",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Minimum Necessary Access Control",
+   "domain": "health_insurance",
+   "block_id": "aa617be1-459d-5d8e-872a-4079d72a0c03",
+   "node_type": "Control",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Control",
+     "ontology_node_type": "Control"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "aa617be1-459d-5d8e-872a-4079d72a0c03",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Control",
+    "extraction_prompt_id": "lane2_pass2_extract_Control",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "claims examiners see only the protected health information needed to adjudicate the claim, and every access is logged. The minimum necessary access control is enforced by the HIPAA Privacy Rule.",
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "aa617be1-459d-5d8e-872a-4079d72a0c03:ent:1:9e9581b8",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-1b6e2c86ae91",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:40.360127+00:00",
+   "resolved_at": "2026-12-06 20:50:40.360127+00:00",
+   "event_id": "b80bd411-9ee1-4710-a1e9-1925769eb6d5",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-3463fb5dd41a",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Hipaa Privacy Rule",
+   "domain": "health_insurance",
+   "block_id": "aa617be1-459d-5d8e-872a-4079d72a0c03",
+   "node_type": "Regulation",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Control",
+     "ontology_node_type": "Regulation"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "aa617be1-459d-5d8e-872a-4079d72a0c03",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Control",
+    "extraction_prompt_id": "lane2_pass2_extract_Control",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "aa617be1-459d-5d8e-872a-4079d72a0c03:ent:2:bc8fab33",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-3463fb5dd41a",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:40.753623+00:00",
+   "resolved_at": "2026-12-06 20:50:40.753623+00:00",
+   "event_id": "2f18fcb6-6d0e-45b8-ae4f-e9b02af8f376",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-a45fcefad240",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Prior Authorization Rule",
+   "domain": "health_insurance",
+   "block_id": "6decf97f-c665-5152-bb6f-cab66cb64b7c",
+   "node_type": "Rule",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Regulation",
+     "ontology_node_type": "Rule"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "6decf97f-c665-5152-bb6f-cab66cb64b7c",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Regulation",
+    "extraction_prompt_id": "lane2_pass2_extract_Regulation",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "6decf97f-c665-5152-bb6f-cab66cb64b7c:ent:0:86d95af3",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-a45fcefad240",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:41.471319+00:00",
+   "resolved_at": "2026-12-06 20:50:41.471319+00:00",
+   "event_id": "99cf666c-36a5-45c6-b556-49022c3f9540",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-3b6834cb76c8",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Cms Interoperability And Prior Authorization Final Rule",
+   "domain": "health_insurance",
+   "block_id": "6decf97f-c665-5152-bb6f-cab66cb64b7c",
+   "node_type": "Regulation",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Regulation",
+     "ontology_node_type": "Regulation"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "6decf97f-c665-5152-bb6f-cab66cb64b7c",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Regulation",
+    "extraction_prompt_id": "lane2_pass2_extract_Regulation",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "6decf97f-c665-5152-bb6f-cab66cb64b7c:ent:1:284d7aeb",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-3b6834cb76c8",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:42.230090+00:00",
+   "resolved_at": "2026-12-06 20:50:42.230090+00:00",
+   "event_id": "64c71387-c1da-41b8-8cea-09d9479c145d",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-37e9ff2439cf",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "No Surprises Act",
+   "domain": "health_insurance",
+   "block_id": "6decf97f-c665-5152-bb6f-cab66cb64b7c",
+   "node_type": "Regulation",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Regulation",
+     "ontology_node_type": "Regulation"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "6decf97f-c665-5152-bb6f-cab66cb64b7c",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Regulation",
+    "extraction_prompt_id": "lane2_pass2_extract_Regulation",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "6decf97f-c665-5152-bb6f-cab66cb64b7c:ent:2:9be293c3",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-37e9ff2439cf",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:42.754497+00:00",
+   "resolved_at": "2026-12-06 20:50:42.754497+00:00",
+   "event_id": "36632c42-6dfd-42a0-a5f5-a727aa83447b",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-789698e8b7ad",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Claims Pricing Process",
+   "domain": "health_insurance",
+   "block_id": "6decf97f-c665-5152-bb6f-cab66cb64b7c",
+   "node_type": "Process",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Regulation",
+     "ontology_node_type": "Process"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "6decf97f-c665-5152-bb6f-cab66cb64b7c",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Regulation",
+    "extraction_prompt_id": "lane2_pass2_extract_Regulation",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "6decf97f-c665-5152-bb6f-cab66cb64b7c:ent:3:b4ebce21",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-789698e8b7ad",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:43.101817+00:00",
+   "resolved_at": "2026-12-06 20:50:43.101817+00:00",
+   "event_id": "354fdc73-0b3a-450f-86b6-b0d1ebd45c7f",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-17ec58b31b50",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Claims Adjudication Engine",
+   "domain": "health_insurance",
+   "block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "System"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d:ent:0:11c48a8c",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-17ec58b31b50",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:43.760484+00:00",
+   "resolved_at": "2026-12-06 20:50:43.760484+00:00",
+   "event_id": "6cb5175c-b648-47a6-b208-1456f988db87",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-6568d8b4a019",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Eligibility Service",
+   "domain": "health_insurance",
+   "block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "System"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d:ent:1:28c301da",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-6568d8b4a019",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:44.236626+00:00",
+   "resolved_at": "2026-12-06 20:50:44.236626+00:00",
+   "event_id": "b6dc5dfd-e5de-44b3-893a-2bdc5c137f7c",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-0ccf5622a13a",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Prior Authorization Portal",
+   "domain": "health_insurance",
+   "block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "System"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d:ent:2:a777dc64",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-0ccf5622a13a",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:44.726627+00:00",
+   "resolved_at": "2026-12-06 20:50:44.726627+00:00",
+   "event_id": "d6548f10-d107-41fa-9f38-a77ca9c1d364",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-0ed9cbab2c50",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Provider Directory",
+   "domain": "health_insurance",
+   "block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "System"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d:ent:3:f315ca37",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-0ed9cbab2c50",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:45.068651+00:00",
+   "resolved_at": "2026-12-06 20:50:45.068651+00:00",
+   "event_id": "6db90669-2adf-4d74-a589-0194f3a70224",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-8eb7dfaa97b5",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Prior Authorization Rule",
+   "domain": "health_insurance",
+   "block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+   "node_type": "Rule",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Rule"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d:ent:4:e5362a2b",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-8eb7dfaa97b5",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:45.423201+00:00",
+   "resolved_at": "2026-12-06 20:50:45.423201+00:00",
+   "event_id": "0762bd99-07cd-41f2-8ca2-b8db50ad6de3",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-5d1a20800e16",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Timely Filing Rule",
+   "domain": "health_insurance",
+   "block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+   "node_type": "Rule",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Rule"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d:ent:5:7ea82a0e",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-5d1a20800e16",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:45.858051+00:00",
+   "resolved_at": "2026-12-06 20:50:45.858051+00:00",
+   "event_id": "627afca1-915b-4887-b76f-8922ce5809fb",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-84b99280c0f8",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "High-Dollar Review Control",
+   "domain": "health_insurance",
+   "block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+   "node_type": "Control",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Control"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d:ent:6:105b5586",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-84b99280c0f8",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:46.213767+00:00",
+   "resolved_at": "2026-12-06 20:50:46.213767+00:00",
+   "event_id": "fc93bde9-d764-4659-8c2f-7f8eb127766d",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-aba61d709fe0",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Minimum Necessary Access Control",
+   "domain": "health_insurance",
+   "block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+   "node_type": "Control",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Control"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d:ent:7:f48fef33",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-aba61d709fe0",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:46.789234+00:00",
+   "resolved_at": "2026-12-06 20:50:46.789234+00:00",
+   "event_id": "ee79f5a1-3672-4136-a837-4d625d2348e8",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-2c6f2f6e9c7e",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Claim Intake Process",
+   "domain": "health_insurance",
+   "block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+   "node_type": "Process",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Process"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "a provider submits a claim, the Claims Adjudication Engine validates it and checks member eligibility with the Eligibility Service. The claim intake process uses the Claims Adjudication Engine and the Eligibility Service and is governed by the timely filing rule.",
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d:ent:8:c5ce786b",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-2c6f2f6e9c7e",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:47.363171+00:00",
+   "resolved_at": "2026-12-06 20:50:47.363171+00:00",
+   "event_id": "9314aaa5-082f-4114-b21d-e97b6a8f3ab6",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-5abfe48bd270",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Claims Pricing Process",
+   "domain": "health_insurance",
+   "block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+   "node_type": "Process",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Process"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "the Claims Adjudication Engine applies the contracted rate from the Provider Directory and calculates the member cost share. The claims pricing process uses the Provider Directory.",
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d:ent:9:10392074",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-5abfe48bd270",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:47.944681+00:00",
+   "resolved_at": "2026-12-06 20:50:47.944681+00:00",
+   "event_id": "d6f75c73-2654-46ea-bb7f-c8250315e94f",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-c927d0e18d30",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Manual Review Process",
+   "domain": "health_insurance",
+   "block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+   "node_type": "Process",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Process"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "a claims examiner reviews pended claims, checks the authorization in the Prior Authorization Portal and records a decision. The manual review process uses the Prior Authorization Portal and is governed by the prior authorization rule and the high-dollar review control.",
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d:ent:10:157170a7",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-c927d0e18d30",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:48.319430+00:00",
+   "resolved_at": "2026-12-06 20:50:48.319430+00:00",
+   "event_id": "119be097-2a12-44a3-b90e-bd07c682a098",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-ce60ee965d06",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Claims Appeal Process",
+   "domain": "health_insurance",
+   "block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+   "node_type": "Process",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Process"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "a member or provider appeals a denied claim and a clinical reviewer issues the appeal decision. The claims appeal process is governed by the minimum necessary access control.",
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d:ent:11:8bad6bee",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-ce60ee965d06",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:48.776494+00:00",
+   "resolved_at": "2026-12-06 20:50:48.776494+00:00",
+   "event_id": "16cb1db9-6df4-48b5-9cc9-612aa7988d75",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-b174d03fb973",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Claims Examiner",
+   "domain": "health_insurance",
+   "block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+   "node_type": "Actor",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Actor"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d:ent:12:f054d02e",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-b174d03fb973",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:49.203614+00:00",
+   "resolved_at": "2026-12-06 20:50:49.203614+00:00",
+   "event_id": "72f97b54-6f9e-40d3-a5ee-5b01f0e0680a",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-f57f229f8b6c",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Claim Intake Process",
+   "domain": "health_insurance",
+   "block_id": "e9de1c78-4b13-54b9-b35a-9ebc9465fd05",
+   "node_type": "Process",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Process"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "e9de1c78-4b13-54b9-b35a-9ebc9465fd05",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "e9de1c78-4b13-54b9-b35a-9ebc9465fd05:ent:0:f87b7c23",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-f57f229f8b6c",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:50.015235+00:00",
+   "resolved_at": "2026-12-06 20:50:50.015235+00:00",
+   "event_id": "26eec223-c71e-416e-9338-f3d7da010d56",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-30cfa89e9d10",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Claim Record",
+   "domain": "health_insurance",
+   "block_id": "e9de1c78-4b13-54b9-b35a-9ebc9465fd05",
+   "node_type": "DataEntity",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "DataEntity"
+    },
+    "source_file": "North_Claims_Adjudication_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "e9de1c78-4b13-54b9-b35a-9ebc9465fd05",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Claims_Adjudication_BRD.docx",
+   "temporary_id": "e9de1c78-4b13-54b9-b35a-9ebc9465fd05:ent:1:fbab43dd",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-30cfa89e9d10",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:50.371188+00:00",
+   "resolved_at": "2026-12-06 20:50:50.371188+00:00",
+   "event_id": "c1759a30-2e2e-4c86-ade1-320ae2965b22",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-6116154fc5ff",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Def-Clm-401",
+   "domain": "health_insurance",
+   "block_id": "be38c09a-9e4a-5e61-9221-4caf31919b99",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "DefClm401",
+     "Def Clm 401"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "MRI claim paid without an approved authorization",
+   "source_file": "North_Defects.xlsx",
+   "temporary_id": "be38c09a-9e4a-5e61-9221-4caf31919b99:ent:0:c8297848",
+   "extraction_confidence": 0.99
+  },
+  "action": "REJECT",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-6116154fc5ff",
+   "status": "REJECTED",
+   "reviewer_action": "REJECT",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: not a gold entity",
+   "updated_at": "2026-12-06 20:50:51.031514+00:00",
+   "resolved_at": "2026-12-06 20:50:51.031514+00:00",
+   "event_id": "9a1de893-5c78-4e77-bf31-b46a0a40a2ec",
+   "execution_status": "NOT_REQUIRED",
+   "write_result": {},
+   "write_error": null,
+   "write_attempts": 0
+  }
+ },
+ {
+  "review_id": "rv-3ba449464df5",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Clm-002",
+   "domain": "health_insurance",
+   "block_id": "be38c09a-9e4a-5e61-9221-4caf31919b99",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqClm002",
+     "Req Clm 002"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Defects.xlsx",
+   "temporary_id": "be38c09a-9e4a-5e61-9221-4caf31919b99:ent:1:9abeca97",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-3ba449464df5",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:51.138455+00:00",
+   "resolved_at": "2026-12-06 20:50:51.138455+00:00",
+   "event_id": "6403fd8d-e231-4d83-bca8-9ba8c0abc097",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-5b0d1c9b969d",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "DEF-CLM-401",
+   "domain": "health_insurance",
+   "block_id": "be38c09a-9e4a-5e61-9221-4caf31919b99",
+   "node_type": "Defect",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "DEFCLM401",
+     "DEF CLM 401"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Defect"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Defects.xlsx",
+   "temporary_id": "be38c09a-9e4a-5e61-9221-4caf31919b99:ent:2:5018d7aa",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-5b0d1c9b969d",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:51.840620+00:00",
+   "resolved_at": "2026-12-06 20:50:51.840620+00:00",
+   "event_id": "40db5652-9634-43d3-96b6-0ca3aa14a30b",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-f6a940816b56",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "TC-CLM-003",
+   "domain": "health_insurance",
+   "block_id": "be38c09a-9e4a-5e61-9221-4caf31919b99",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TCCLM003",
+     "TC CLM 003"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "MRI claim paid without an approved authorization",
+   "source_file": "North_Defects.xlsx",
+   "temporary_id": "be38c09a-9e4a-5e61-9221-4caf31919b99:ent:3:7f80d303",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-f6a940816b56",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:52.834319+00:00",
+   "resolved_at": "2026-12-06 20:50:52.834319+00:00",
+   "event_id": "858796b7-d039-4885-95fe-187dc40be035",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-42b79d67b9f5",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Def-Clm-402",
+   "domain": "health_insurance",
+   "block_id": "dfa412e1-787e-5887-abf6-0016859f094b",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "DefClm402",
+     "Def Clm 402"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "High-dollar claim not routed to a senior examiner",
+   "source_file": "North_Defects.xlsx",
+   "temporary_id": "dfa412e1-787e-5887-abf6-0016859f094b:ent:0:ea045999",
+   "extraction_confidence": 0.99
+  },
+  "action": "REJECT",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-42b79d67b9f5",
+   "status": "REJECTED",
+   "reviewer_action": "REJECT",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: not a gold entity",
+   "updated_at": "2026-12-06 20:50:55.381874+00:00",
+   "resolved_at": "2026-12-06 20:50:55.381874+00:00",
+   "event_id": "217432e8-8aab-4395-b8b4-0b830552a294",
+   "execution_status": "NOT_REQUIRED",
+   "write_result": {},
+   "write_error": null,
+   "write_attempts": 0
+  }
+ },
+ {
+  "review_id": "rv-1c730d8e200c",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Clm-005",
+   "domain": "health_insurance",
+   "block_id": "dfa412e1-787e-5887-abf6-0016859f094b",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqClm005",
+     "Req Clm 005"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Defects.xlsx",
+   "temporary_id": "dfa412e1-787e-5887-abf6-0016859f094b:ent:1:a1c86997",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-1c730d8e200c",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:55.509431+00:00",
+   "resolved_at": "2026-12-06 20:50:55.509431+00:00",
+   "event_id": "ff640647-6d79-4d45-ad83-24397b027158",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-7ec23c9cca71",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "DEF-CLM-402",
+   "domain": "health_insurance",
+   "block_id": "dfa412e1-787e-5887-abf6-0016859f094b",
+   "node_type": "Defect",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "DEFCLM402",
+     "DEF CLM 402"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Defect"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Defects.xlsx",
+   "temporary_id": "dfa412e1-787e-5887-abf6-0016859f094b:ent:2:846f1989",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-7ec23c9cca71",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:55.857280+00:00",
+   "resolved_at": "2026-12-06 20:50:55.857280+00:00",
+   "event_id": "462fa523-ed7e-40d3-879e-d0a257dead3e",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-7d3a157e5e3c",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "TC-CLM-006",
+   "domain": "health_insurance",
+   "block_id": "dfa412e1-787e-5887-abf6-0016859f094b",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TCCLM006",
+     "TC CLM 006"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "High-dollar claim not routed to a senior examiner",
+   "source_file": "North_Defects.xlsx",
+   "temporary_id": "dfa412e1-787e-5887-abf6-0016859f094b:ent:3:1dd7b753",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-7d3a157e5e3c",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:56.456714+00:00",
+   "resolved_at": "2026-12-06 20:50:56.456714+00:00",
+   "event_id": "3df551e4-ed4c-4fe7-aabe-6b8da05b1284",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-fb601d751730",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Def-Enr-501",
+   "domain": "health_insurance",
+   "block_id": "e3172364-58e2-5ef2-bb38-93932af51f76",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "DefEnr501",
+     "Def Enr 501"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Dependent over the age limit accepted",
+   "source_file": "North_Defects.xlsx",
+   "temporary_id": "e3172364-58e2-5ef2-bb38-93932af51f76:ent:0:681f5d81",
+   "extraction_confidence": 0.99
+  },
+  "action": "REJECT",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-fb601d751730",
+   "status": "REJECTED",
+   "reviewer_action": "REJECT",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: not a gold entity",
+   "updated_at": "2026-12-06 20:50:56.803467+00:00",
+   "resolved_at": "2026-12-06 20:50:56.803467+00:00",
+   "event_id": "a9d7c2c0-e61c-4337-b7e0-52ef07ade680",
+   "execution_status": "NOT_REQUIRED",
+   "write_result": {},
+   "write_error": null,
+   "write_attempts": 0
+  }
+ },
+ {
+  "review_id": "rv-d70487cf1deb",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Enr-004",
+   "domain": "health_insurance",
+   "block_id": "e3172364-58e2-5ef2-bb38-93932af51f76",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqEnr004",
+     "Req Enr 004"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Defects.xlsx",
+   "temporary_id": "e3172364-58e2-5ef2-bb38-93932af51f76:ent:1:0b9d6567",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-d70487cf1deb",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:56.916081+00:00",
+   "resolved_at": "2026-12-06 20:50:56.916081+00:00",
+   "event_id": "60a8eab1-c7e8-4c98-9b34-86fc8da40e54",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-2b6a579631f5",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "DEF-ENR-501",
+   "domain": "health_insurance",
+   "block_id": "e3172364-58e2-5ef2-bb38-93932af51f76",
+   "node_type": "Defect",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "DEFENR501",
+     "DEF ENR 501"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Defect"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Defects.xlsx",
+   "temporary_id": "e3172364-58e2-5ef2-bb38-93932af51f76:ent:2:4553789a",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-2b6a579631f5",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:57.341727+00:00",
+   "resolved_at": "2026-12-06 20:50:57.341727+00:00",
+   "event_id": "85294ef2-2695-4d53-95c0-cfd57eec8603",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-19e1a4db37dd",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "TC-ENR-004",
+   "domain": "health_insurance",
+   "block_id": "e3172364-58e2-5ef2-bb38-93932af51f76",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TCENR004",
+     "TC ENR 004"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Dependent over the age limit accepted",
+   "source_file": "North_Defects.xlsx",
+   "temporary_id": "e3172364-58e2-5ef2-bb38-93932af51f76:ent:3:b42c164c",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-19e1a4db37dd",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:57.774399+00:00",
+   "resolved_at": "2026-12-06 20:50:57.774399+00:00",
+   "event_id": "bcab1784-70bf-4651-a031-95f73ed4f09e",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-fb4f7223a904",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Inc-Clm-601",
+   "domain": "health_insurance",
+   "block_id": "75579d7f-7aa4-5089-927d-32b922eed674",
+   "node_type": "Defect",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "IncClm601",
+     "Inc Clm 601"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Defect",
+     "ontology_node_type": "Defect"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Eligibility Service timeouts pended claims for several hours",
+   "source_file": "North_Incidents.xlsx",
+   "temporary_id": "75579d7f-7aa4-5089-927d-32b922eed674:ent:0:86f7eb79",
+   "extraction_confidence": 0.99
+  },
+  "action": "REJECT",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-fb4f7223a904",
+   "status": "REJECTED",
+   "reviewer_action": "REJECT",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: not a gold entity",
+   "updated_at": "2026-12-06 20:50:58.216225+00:00",
+   "resolved_at": "2026-12-06 20:50:58.216225+00:00",
+   "event_id": "2799b436-3497-48d2-aa8d-a736018fc083",
+   "execution_status": "NOT_REQUIRED",
+   "write_result": {},
+   "write_error": null,
+   "write_attempts": 0
+  }
+ },
+ {
+  "review_id": "rv-2f78490786f0",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "INC-CLM-601",
+   "domain": "health_insurance",
+   "block_id": "75579d7f-7aa4-5089-927d-32b922eed674",
+   "node_type": "Incident",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "INCCLM601",
+     "INC CLM 601"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Defect",
+     "ontology_node_type": "Incident"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Incidents.xlsx",
+   "temporary_id": "75579d7f-7aa4-5089-927d-32b922eed674:ent:1:09b4491a",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-2f78490786f0",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:58.399098+00:00",
+   "resolved_at": "2026-12-06 20:50:58.399098+00:00",
+   "event_id": "c8726e07-6cb0-421e-b3f7-1c84e5877d3f",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-fb07b69c799b",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "DEF-CLM-401",
+   "domain": "health_insurance",
+   "block_id": "75579d7f-7aa4-5089-927d-32b922eed674",
+   "node_type": "Defect",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "DEFCLM401",
+     "DEF CLM 401"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Defect",
+     "ontology_node_type": "Defect"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Eligibility Service timeouts pended claims for several hours",
+   "source_file": "North_Incidents.xlsx",
+   "temporary_id": "75579d7f-7aa4-5089-927d-32b922eed674:ent:2:30f54e4b",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-fb07b69c799b",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:50:59.666551+00:00",
+   "resolved_at": "2026-12-06 20:50:59.666551+00:00",
+   "event_id": "f3f40389-246b-47a7-80a1-2ff798f05f11",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-372a9756af84",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Inc-Clm-602",
+   "domain": "health_insurance",
+   "block_id": "55f20d9d-5047-59d6-9fe2-6258b45dbd98",
+   "node_type": "Defect",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "IncClm602",
+     "Inc Clm 602"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Defect",
+     "ontology_node_type": "Defect"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Provider Directory sync delay priced claims at stale rates",
+   "source_file": "North_Incidents.xlsx",
+   "temporary_id": "55f20d9d-5047-59d6-9fe2-6258b45dbd98:ent:0:d428d7b6",
+   "extraction_confidence": 0.99
+  },
+  "action": "REJECT",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-372a9756af84",
+   "status": "REJECTED",
+   "reviewer_action": "REJECT",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: not a gold entity",
+   "updated_at": "2026-12-06 20:51:00.347539+00:00",
+   "resolved_at": "2026-12-06 20:51:00.347539+00:00",
+   "event_id": "df6b4f22-d8da-4cbc-b988-3efca89454c2",
+   "execution_status": "NOT_REQUIRED",
+   "write_result": {},
+   "write_error": null,
+   "write_attempts": 0
+  }
+ },
+ {
+  "review_id": "rv-1aba55ddbfc9",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "INC-CLM-602",
+   "domain": "health_insurance",
+   "block_id": "55f20d9d-5047-59d6-9fe2-6258b45dbd98",
+   "node_type": "Incident",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "INCCLM602",
+     "INC CLM 602"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Defect",
+     "ontology_node_type": "Incident"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Incidents.xlsx",
+   "temporary_id": "55f20d9d-5047-59d6-9fe2-6258b45dbd98:ent:1:d4bcd9d1",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-1aba55ddbfc9",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:00.549761+00:00",
+   "resolved_at": "2026-12-06 20:51:00.549761+00:00",
+   "event_id": "1c75384e-57b8-4b11-a4e9-f90f0aac5f73",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-4a3fba74af88",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "DEF-CLM-402",
+   "domain": "health_insurance",
+   "block_id": "55f20d9d-5047-59d6-9fe2-6258b45dbd98",
+   "node_type": "Defect",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "DEFCLM402",
+     "DEF CLM 402"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Defect",
+     "ontology_node_type": "Defect"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Provider Directory sync delay priced claims at stale rates",
+   "source_file": "North_Incidents.xlsx",
+   "temporary_id": "55f20d9d-5047-59d6-9fe2-6258b45dbd98:ent:2:5d9e7272",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-4a3fba74af88",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:01.139498+00:00",
+   "resolved_at": "2026-12-06 20:51:01.139498+00:00",
+   "event_id": "03922fea-72d9-4901-8d56-e47ffea463f1",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-f9e7fe91e99e",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Eligibility Service",
+   "domain": "health_insurance",
+   "block_id": "2b436b55-7d3d-5735-bf7a-e4dfececcf76",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TechnicalSystem",
+     "ontology_node_type": "System"
+    },
+    "source_file": "North_Member_Enrollment_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "2b436b55-7d3d-5735-bf7a-e4dfececcf76",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "TechnicalSystem",
+    "extraction_prompt_id": "lane2_pass2_extract_TechnicalSystem",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Member_Enrollment_FSD.docx",
+   "temporary_id": "2b436b55-7d3d-5735-bf7a-e4dfececcf76:ent:0:ad4f5836",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-f9e7fe91e99e",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:01.510756+00:00",
+   "resolved_at": "2026-12-06 20:51:01.510756+00:00",
+   "event_id": "c3b244fb-02dd-40e3-b13e-10997c136a4f",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-84b523c03450",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Enrollment Portal",
+   "domain": "health_insurance",
+   "block_id": "2b436b55-7d3d-5735-bf7a-e4dfececcf76",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TechnicalSystem",
+     "ontology_node_type": "System"
+    },
+    "source_file": "North_Member_Enrollment_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "2b436b55-7d3d-5735-bf7a-e4dfececcf76",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "TechnicalSystem",
+    "extraction_prompt_id": "lane2_pass2_extract_TechnicalSystem",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Member_Enrollment_FSD.docx",
+   "temporary_id": "2b436b55-7d3d-5735-bf7a-e4dfececcf76:ent:1:04b55c51",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-84b523c03450",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:01.944271+00:00",
+   "resolved_at": "2026-12-06 20:51:01.944271+00:00",
+   "event_id": "e40a12e2-51b4-4058-b14c-488d54cb2bcb",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-e67987383b5b",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Member Master",
+   "domain": "health_insurance",
+   "block_id": "2b436b55-7d3d-5735-bf7a-e4dfececcf76",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TechnicalSystem",
+     "ontology_node_type": "System"
+    },
+    "source_file": "North_Member_Enrollment_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "2b436b55-7d3d-5735-bf7a-e4dfececcf76",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "TechnicalSystem",
+    "extraction_prompt_id": "lane2_pass2_extract_TechnicalSystem",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Member_Enrollment_FSD.docx",
+   "temporary_id": "2b436b55-7d3d-5735-bf7a-e4dfececcf76:ent:2:1e1733c0",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-e67987383b5b",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:02.350955+00:00",
+   "resolved_at": "2026-12-06 20:51:02.350955+00:00",
+   "event_id": "69536005-8657-4fd3-b5c4-438c010698fd",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-ed4e07af18b2",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Enr-001",
+   "domain": "health_insurance",
+   "block_id": "24596067-8776-5792-974a-7f1c153c29a5",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqEnr001",
+     "Req Enr 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Enrollment Portal shall reject an application that has no date of birth or no subscriber relationship.\nREQ-ENR-002: The Member Master shall assign every new member a unique member identifier.\nREQ-ENR-003: The Eligibility Service shall reflect a coverage change by the next business day after the enrollment change.\nREQ-ENR-004: The Enrollment Portal shall accept dependent enrollment only for dependents under the dependent age limit unless they are certified as disabled.",
+   "source_file": "North_Member_Enrollment_FSD.docx",
+   "temporary_id": "24596067-8776-5792-974a-7f1c153c29a5:ent:0:a9968499",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-ed4e07af18b2",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:02.759681+00:00",
+   "resolved_at": "2026-12-06 20:51:02.759681+00:00",
+   "event_id": "b22a24b1-a846-4de4-80c3-3d851d49e1a0",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-ce79428e12f7",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "REQ-ENR-002",
+   "domain": "health_insurance",
+   "block_id": "24596067-8776-5792-974a-7f1c153c29a5",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "REQENR002",
+     "REQ ENR 002"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Member Master shall assign every new member a unique member identifier.",
+   "source_file": "North_Member_Enrollment_FSD.docx",
+   "temporary_id": "24596067-8776-5792-974a-7f1c153c29a5:ent:1:e5aa6d84",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-ce79428e12f7",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:03.176323+00:00",
+   "resolved_at": "2026-12-06 20:51:03.176323+00:00",
+   "event_id": "54e47403-abc8-4451-b5a1-e3a723adb356",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-82820da8509e",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "REQ-ENR-003",
+   "domain": "health_insurance",
+   "block_id": "24596067-8776-5792-974a-7f1c153c29a5",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "REQENR003",
+     "REQ ENR 003"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Eligibility Service shall reflect a coverage change by the next business day after the enrollment change.",
+   "source_file": "North_Member_Enrollment_FSD.docx",
+   "temporary_id": "24596067-8776-5792-974a-7f1c153c29a5:ent:2:ec6622b7",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-82820da8509e",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:03.556018+00:00",
+   "resolved_at": "2026-12-06 20:51:03.556018+00:00",
+   "event_id": "3cde44ca-e4d3-4a67-bfd9-e993c5708a6a",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-79c4c53a7d25",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "REQ-ENR-004",
+   "domain": "health_insurance",
+   "block_id": "24596067-8776-5792-974a-7f1c153c29a5",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "REQENR004",
+     "REQ ENR 004"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Enrollment Portal shall accept dependent enrollment only for dependents under the dependent age limit unless they are certified as disabled.",
+   "source_file": "North_Member_Enrollment_FSD.docx",
+   "temporary_id": "24596067-8776-5792-974a-7f1c153c29a5:ent:3:f4c8c5d9",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-79c4c53a7d25",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:03.926267+00:00",
+   "resolved_at": "2026-12-06 20:51:03.926267+00:00",
+   "event_id": "92408a8f-b51c-48dc-b6f4-bdcd0eac38e0",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-a92060a6ff9d",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Dependent Age Rule",
+   "domain": "health_insurance",
+   "block_id": "d061ca8d-e612-5f51-9320-e4313f6715d6",
+   "node_type": "Rule",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Rule",
+     "ontology_node_type": "Rule"
+    },
+    "source_file": "North_Member_Enrollment_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "d061ca8d-e612-5f51-9320-e4313f6715d6",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Rule",
+    "extraction_prompt_id": "lane2_pass2_extract_Rule",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "dependents remain eligible until the end of the month in which they reach the dependent age limit, unless they are certified as disabled. The dependent age rule is enforced by the Affordable Care Act.",
+   "source_file": "North_Member_Enrollment_FSD.docx",
+   "temporary_id": "d061ca8d-e612-5f51-9320-e4313f6715d6:ent:0:38b80120",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-a92060a6ff9d",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:04.326011+00:00",
+   "resolved_at": "2026-12-06 20:51:04.326011+00:00",
+   "event_id": "76889669-965e-4f38-a524-c34a69f6c411",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-8cbb764bae8a",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Enrollment File Reconciliation Control",
+   "domain": "health_insurance",
+   "block_id": "d061ca8d-e612-5f51-9320-e4313f6715d6",
+   "node_type": "Control",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Rule",
+     "ontology_node_type": "Control"
+    },
+    "source_file": "North_Member_Enrollment_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "d061ca8d-e612-5f51-9320-e4313f6715d6",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Rule",
+    "extraction_prompt_id": "lane2_pass2_extract_Rule",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "each employer group file is reconciled against the Member Master totals before coverage is activated.",
+   "source_file": "North_Member_Enrollment_FSD.docx",
+   "temporary_id": "d061ca8d-e612-5f51-9320-e4313f6715d6:ent:1:b1c3c4e3",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-8cbb764bae8a",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:05.155838+00:00",
+   "resolved_at": "2026-12-06 20:51:05.155838+00:00",
+   "event_id": "33876393-0891-42d9-913f-3c68cd4f1a48",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-0d3ce5961991",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Affordable Care Act",
+   "domain": "health_insurance",
+   "block_id": "d061ca8d-e612-5f51-9320-e4313f6715d6",
+   "node_type": "Regulation",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Rule",
+     "ontology_node_type": "Regulation"
+    },
+    "source_file": "North_Member_Enrollment_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "d061ca8d-e612-5f51-9320-e4313f6715d6",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Rule",
+    "extraction_prompt_id": "lane2_pass2_extract_Rule",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Member_Enrollment_FSD.docx",
+   "temporary_id": "d061ca8d-e612-5f51-9320-e4313f6715d6:ent:2:5bb02006",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-0d3ce5961991",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:05.799536+00:00",
+   "resolved_at": "2026-12-06 20:51:05.799536+00:00",
+   "event_id": "009c0ce5-a48f-4647-8b19-8a542e57128a",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-f3d811c45c34",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Enrollment Portal",
+   "domain": "health_insurance",
+   "block_id": "fd2bacde-b004-5f43-a2fc-d7fe66b34b95",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "System"
+    },
+    "source_file": "North_Member_Enrollment_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "fd2bacde-b004-5f43-a2fc-d7fe66b34b95",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Member_Enrollment_FSD.docx",
+   "temporary_id": "fd2bacde-b004-5f43-a2fc-d7fe66b34b95:ent:0:785edb50",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-f3d811c45c34",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:06.402377+00:00",
+   "resolved_at": "2026-12-06 20:51:06.402377+00:00",
+   "event_id": "c210a83b-c46e-42d9-82fb-97839962062b",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-b40b3fa6b7a0",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Member Master",
+   "domain": "health_insurance",
+   "block_id": "fd2bacde-b004-5f43-a2fc-d7fe66b34b95",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "System"
+    },
+    "source_file": "North_Member_Enrollment_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "fd2bacde-b004-5f43-a2fc-d7fe66b34b95",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Member_Enrollment_FSD.docx",
+   "temporary_id": "fd2bacde-b004-5f43-a2fc-d7fe66b34b95:ent:1:7139e7d3",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-b40b3fa6b7a0",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:06.751767+00:00",
+   "resolved_at": "2026-12-06 20:51:06.751767+00:00",
+   "event_id": "2acba951-1b1c-461e-a445-45117e2169c8",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-881abd01cc7a",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Dependent Age Rule",
+   "domain": "health_insurance",
+   "block_id": "fd2bacde-b004-5f43-a2fc-d7fe66b34b95",
+   "node_type": "Rule",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Rule"
+    },
+    "source_file": "North_Member_Enrollment_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "fd2bacde-b004-5f43-a2fc-d7fe66b34b95",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Member_Enrollment_FSD.docx",
+   "temporary_id": "fd2bacde-b004-5f43-a2fc-d7fe66b34b95:ent:2:f44e1e1a",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-881abd01cc7a",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:07.089333+00:00",
+   "resolved_at": "2026-12-06 20:51:07.089333+00:00",
+   "event_id": "dd86829d-7ba9-4939-bb2a-1fa1e903399a",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-e4241c2490c9",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Enrollment File Reconciliation Control",
+   "domain": "health_insurance",
+   "block_id": "fd2bacde-b004-5f43-a2fc-d7fe66b34b95",
+   "node_type": "Control",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Control"
+    },
+    "source_file": "North_Member_Enrollment_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "fd2bacde-b004-5f43-a2fc-d7fe66b34b95",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Member_Enrollment_FSD.docx",
+   "temporary_id": "fd2bacde-b004-5f43-a2fc-d7fe66b34b95:ent:3:31268fea",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-e4241c2490c9",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:07.402019+00:00",
+   "resolved_at": "2026-12-06 20:51:07.402019+00:00",
+   "event_id": "33074d89-60d2-427b-b02a-a8e5da26606b",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-66db0cd9f882",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Member Enrollment Process",
+   "domain": "health_insurance",
+   "block_id": "fd2bacde-b004-5f43-a2fc-d7fe66b34b95",
+   "node_type": "Process",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Process"
+    },
+    "source_file": "North_Member_Enrollment_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "source_block_id": "fd2bacde-b004-5f43-a2fc-d7fe66b34b95",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "the Enrollment Portal receives an application, validates it, and the Member Master creates the member record. The member enrollment process uses the Enrollment Portal and the Member Master and is governed by the dependent age rule and the enrollment file reconciliation control.",
+   "source_file": "North_Member_Enrollment_FSD.docx",
+   "temporary_id": "fd2bacde-b004-5f43-a2fc-d7fe66b34b95:ent:4:536b14b2",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-66db0cd9f882",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:07.772673+00:00",
+   "resolved_at": "2026-12-06 20:51:07.772673+00:00",
+   "event_id": "8ebdc611-cef6-4b2c-85bf-34fef4d454e8",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-1ff2bcb6b5f8",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Clm-001",
+   "domain": "health_insurance",
+   "block_id": "a60b0604-66cd-5924-aa52-b322b55420a3",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcClm001",
+     "Tc Clm 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Deny a claim for a member not eligible on the date of service",
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "a60b0604-66cd-5924-aa52-b322b55420a3:ent:0:2e655363",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-1ff2bcb6b5f8",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:08.276550+00:00",
+   "resolved_at": "2026-12-06 20:51:08.276550+00:00",
+   "event_id": "0909c730-e779-432d-89af-7db19060bddb",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-d1bd5bd5941f",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Clm-001",
+   "domain": "health_insurance",
+   "block_id": "a60b0604-66cd-5924-aa52-b322b55420a3",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqClm001",
+     "Req Clm 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "a60b0604-66cd-5924-aa52-b322b55420a3:ent:1:4c38adc0",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-d1bd5bd5941f",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:08.643011+00:00",
+   "resolved_at": "2026-12-06 20:51:08.643011+00:00",
+   "event_id": "9b8e42cc-d653-4ad5-8d5a-033bbc2b0cf5",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-435bab4f1101",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Clm-002",
+   "domain": "health_insurance",
+   "block_id": "b064bf1a-abe5-54d0-ac02-276339f98064",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcClm002",
+     "Tc Clm 002"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Pay a claim for an eligible member",
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "b064bf1a-abe5-54d0-ac02-276339f98064:ent:0:d551fc67",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-435bab4f1101",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:09.006775+00:00",
+   "resolved_at": "2026-12-06 20:51:09.006775+00:00",
+   "event_id": "9c8b8174-6c46-45df-9f0b-dc4474ca048d",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-423153142991",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Clm-001",
+   "domain": "health_insurance",
+   "block_id": "b064bf1a-abe5-54d0-ac02-276339f98064",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqClm001",
+     "Req Clm 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "b064bf1a-abe5-54d0-ac02-276339f98064:ent:1:5ecbf584",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-423153142991",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:09.470727+00:00",
+   "resolved_at": "2026-12-06 20:51:09.470727+00:00",
+   "event_id": "088c9522-75d0-4b1b-905a-a0161041b119",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-803726f793e4",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Clm-003",
+   "domain": "health_insurance",
+   "block_id": "9e2b20cc-f893-5992-8197-526217f11687",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcClm003",
+     "Tc Clm 003"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Pend an MRI claim without approved authorization",
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "9e2b20cc-f893-5992-8197-526217f11687:ent:0:6d922f14",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-803726f793e4",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:09.998435+00:00",
+   "resolved_at": "2026-12-06 20:51:09.998435+00:00",
+   "event_id": "7d10a83b-5d45-4ba2-87a4-db6317f567b0",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-19b3e058f2cd",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Clm-002",
+   "domain": "health_insurance",
+   "block_id": "9e2b20cc-f893-5992-8197-526217f11687",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqClm002",
+     "Req Clm 002"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "9e2b20cc-f893-5992-8197-526217f11687:ent:1:a05e6a5b",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-19b3e058f2cd",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:10.391883+00:00",
+   "resolved_at": "2026-12-06 20:51:10.391883+00:00",
+   "event_id": "4ea2ef7a-caff-4ef5-8208-41c0c56f3ac9",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-fc209fb90c81",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Clm-004",
+   "domain": "health_insurance",
+   "block_id": "d3bd8a6f-30b0-5f43-abc2-045ec540fe14",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcClm004",
+     "Tc Clm 004"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Price an in-network claim at the contracted rate",
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "d3bd8a6f-30b0-5f43-abc2-045ec540fe14:ent:0:43b37596",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-fc209fb90c81",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:10.788684+00:00",
+   "resolved_at": "2026-12-06 20:51:10.788684+00:00",
+   "event_id": "2659a96b-50a2-4bc1-b4b3-35ba8040f616",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-20eb758c2079",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Clm-003",
+   "domain": "health_insurance",
+   "block_id": "d3bd8a6f-30b0-5f43-abc2-045ec540fe14",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqClm003",
+     "Req Clm 003"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "d3bd8a6f-30b0-5f43-abc2-045ec540fe14:ent:1:68334456",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-20eb758c2079",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:11.160514+00:00",
+   "resolved_at": "2026-12-06 20:51:11.160514+00:00",
+   "event_id": "f42ae590-4c19-4fbd-b225-b5f1269ab08d",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-a69b4ea930b7",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Clm-005",
+   "domain": "health_insurance",
+   "block_id": "e7b294a8-d851-53f3-92df-8a00c2262394",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcClm005",
+     "Tc Clm 005"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Explanation of benefits sent for a finalised claim",
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "e7b294a8-d851-53f3-92df-8a00c2262394:ent:0:9a0f9a10",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-a69b4ea930b7",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:11.543943+00:00",
+   "resolved_at": "2026-12-06 20:51:11.543943+00:00",
+   "event_id": "da6c05b6-9fb5-44d9-bbcf-52dfcbe2f3ed",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-84973c25a9ea",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Clm-004",
+   "domain": "health_insurance",
+   "block_id": "e7b294a8-d851-53f3-92df-8a00c2262394",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqClm004",
+     "Req Clm 004"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "e7b294a8-d851-53f3-92df-8a00c2262394:ent:1:6fef5237",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-84973c25a9ea",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:11.922441+00:00",
+   "resolved_at": "2026-12-06 20:51:11.922441+00:00",
+   "event_id": "9c1dd022-b6cf-4b8a-8cb1-4fd0cd1ba0fc",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-8515139af615",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Clm-006",
+   "domain": "health_insurance",
+   "block_id": "36ce5010-20a5-56be-9e44-0786d2ba3c83",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcClm006",
+     "Tc Clm 006"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Route a high-dollar claim to a senior examiner",
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "36ce5010-20a5-56be-9e44-0786d2ba3c83:ent:0:75f2822c",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-8515139af615",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:12.250779+00:00",
+   "resolved_at": "2026-12-06 20:51:12.250779+00:00",
+   "event_id": "5657b9e0-a050-4937-9b49-d977de3cf92d",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-74527726e283",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Clm-005",
+   "domain": "health_insurance",
+   "block_id": "36ce5010-20a5-56be-9e44-0786d2ba3c83",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqClm005",
+     "Req Clm 005"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "36ce5010-20a5-56be-9e44-0786d2ba3c83:ent:1:940dd4b1",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-74527726e283",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:12.678719+00:00",
+   "resolved_at": "2026-12-06 20:51:12.678719+00:00",
+   "event_id": "3022b74c-c32f-478a-a843-13d7285bc1ba",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-ab104fd417fc",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Clm-007",
+   "domain": "health_insurance",
+   "block_id": "07842e45-25ea-5a97-b91b-6b46817c4806",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcClm007",
+     "Tc Clm 007"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Urgent authorization decision returned in time",
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "07842e45-25ea-5a97-b91b-6b46817c4806:ent:0:6e158c28",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-ab104fd417fc",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:13.038252+00:00",
+   "resolved_at": "2026-12-06 20:51:13.038252+00:00",
+   "event_id": "dac03630-d406-4cef-bf76-6d23d72baa36",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-fc7b63430768",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Clm-006",
+   "domain": "health_insurance",
+   "block_id": "07842e45-25ea-5a97-b91b-6b46817c4806",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqClm006",
+     "Req Clm 006"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "07842e45-25ea-5a97-b91b-6b46817c4806:ent:1:f7b3bfec",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-fc7b63430768",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:13.434958+00:00",
+   "resolved_at": "2026-12-06 20:51:13.434958+00:00",
+   "event_id": "cce046d6-3341-4efe-a83c-a55dbb029b39",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-fed9da562738",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Enr-001",
+   "domain": "health_insurance",
+   "block_id": "a978ce83-1d65-598f-b292-4b4b5548ce61",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcEnr001",
+     "Tc Enr 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Reject an application without a date of birth",
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "a978ce83-1d65-598f-b292-4b4b5548ce61:ent:0:0ef9bad5",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-fed9da562738",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:13.769735+00:00",
+   "resolved_at": "2026-12-06 20:51:13.769735+00:00",
+   "event_id": "57ecedb3-e01a-46ef-b167-6f37c8e848f3",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-264c283eb58b",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Enr-001",
+   "domain": "health_insurance",
+   "block_id": "a978ce83-1d65-598f-b292-4b4b5548ce61",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqEnr001",
+     "Req Enr 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "a978ce83-1d65-598f-b292-4b4b5548ce61:ent:1:db953c3a",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-264c283eb58b",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:14.123697+00:00",
+   "resolved_at": "2026-12-06 20:51:14.123697+00:00",
+   "event_id": "89341c96-e29b-48b5-a525-2f61bd66dc7d",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-b5b61a2702a1",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Enr-002",
+   "domain": "health_insurance",
+   "block_id": "f3a3ceb7-eda1-5bc4-bbfe-ab6db234d043",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcEnr002",
+     "Tc Enr 002"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Unique member identifier assigned",
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "f3a3ceb7-eda1-5bc4-bbfe-ab6db234d043:ent:0:5af16793",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-b5b61a2702a1",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:14.551394+00:00",
+   "resolved_at": "2026-12-06 20:51:14.551394+00:00",
+   "event_id": "b6271225-9f69-4201-9b70-fca95813d893",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-f1c45ba556f5",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Enr-002",
+   "domain": "health_insurance",
+   "block_id": "f3a3ceb7-eda1-5bc4-bbfe-ab6db234d043",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqEnr002",
+     "Req Enr 002"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "f3a3ceb7-eda1-5bc4-bbfe-ab6db234d043:ent:1:0ad32b16",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-f1c45ba556f5",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:14.995862+00:00",
+   "resolved_at": "2026-12-06 20:51:14.995862+00:00",
+   "event_id": "19990bb0-2963-458c-8b36-e77031cb148c",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-d60cb9fe41f5",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Enr-003",
+   "domain": "health_insurance",
+   "block_id": "c6e4306a-75b4-5a3b-accc-a572c0750455",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcEnr003",
+     "Tc Enr 003"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Coverage change visible to eligibility next business day",
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "c6e4306a-75b4-5a3b-accc-a572c0750455:ent:0:abbbd524",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-d60cb9fe41f5",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:15.567771+00:00",
+   "resolved_at": "2026-12-06 20:51:15.567771+00:00",
+   "event_id": "13fa03ca-8359-4ea1-aab8-fd028ac73cad",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-9c604b467bfb",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Enr-003",
+   "domain": "health_insurance",
+   "block_id": "c6e4306a-75b4-5a3b-accc-a572c0750455",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqEnr003",
+     "Req Enr 003"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "c6e4306a-75b4-5a3b-accc-a572c0750455:ent:1:8628c3f8",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-9c604b467bfb",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:15.939964+00:00",
+   "resolved_at": "2026-12-06 20:51:15.939964+00:00",
+   "event_id": "086c041e-77bf-43d1-9cc9-28a32c207245",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-f88d8baaffd1",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Enr-004",
+   "domain": "health_insurance",
+   "block_id": "100c2cdd-5dbe-50f7-b207-a3c1554002af",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcEnr004",
+     "Tc Enr 004"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Reject a dependent over the age limit",
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "100c2cdd-5dbe-50f7-b207-a3c1554002af:ent:0:4e159b27",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-f88d8baaffd1",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:16.507688+00:00",
+   "resolved_at": "2026-12-06 20:51:16.507688+00:00",
+   "event_id": "01dd773d-b204-4ed5-ae04-1479aae837df",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-99ba81f5509b",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Enr-004",
+   "domain": "health_insurance",
+   "block_id": "100c2cdd-5dbe-50f7-b207-a3c1554002af",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqEnr004",
+     "Req Enr 004"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "North_Test_Cases.xlsx",
+   "temporary_id": "100c2cdd-5dbe-50f7-b207-a3c1554002af:ent:1:d54ef336",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-99ba81f5509b",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:51:17.102117+00:00",
+   "resolved_at": "2026-12-06 20:51:17.102117+00:00",
+   "event_id": "d7263676-ead9-47b6-af2e-8685bf06c600",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ }
+]

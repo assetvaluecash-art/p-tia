@@ -2136,12 +2136,14 @@ class IngestionService:
                 spine_link_stats = self.kg_writer.link_content_to_spine(domain, enriched_blocks)
                 print(
                     f"[INGEST][{domain}] Content-to-spine (ANCHORED_TO): "
-                    f"{spine_link_stats.get('linked', 0)} anchored, "
+                    f"{spine_link_stats.get('linked', 0)} anchored "
+                    f"({spine_link_stats.get('linked_subfunction', 0)} SubFunction, "
+                    f"{spine_link_stats.get('linked_function', 0)} Function, "
+                    f"{spine_link_stats.get('upgraded_to_subfunction', 0)} upgraded), "
                     f"{spine_link_stats.get('already_anchored', 0)} already anchored, "
                     f"{spine_link_stats.get('anchor_conflicts', 0)} conflicts kept, "
                     f"{spine_link_stats.get('unlinked', 0)} unanchored "
                     f"(no spine {spine_link_stats.get('unanchored_no_spine', 0)}, "
-                    f"Function-level {spine_link_stats.get('unanchored_function_level', 0)}, "
                     f"unknown name {spine_link_stats.get('unanchored_unknown_name', 0)})",
                     flush=True,
                 )
@@ -2594,7 +2596,7 @@ class IngestionService:
 
             # Print end-of-log marker and flush so the log tab has complete content
             print(f"\n{'='*70}", flush=True)
-            print(f"  INGESTION LOG END — Report generation follows", flush=True)
+            print(f"  INGESTION LOG END - Report generation follows", flush=True)
             print(f"  Domain: {domain} | Status: {'SUCCESS' if not errors else 'ERRORS'} | Blocks: {run_summary.get('total_blocks', 0)}", flush=True)
             print(f"  Neo4j: {store_actual.get('neo4j_nodes', '?')} nodes, {store_actual.get('neo4j_relationships', '?')} rels, {store_actual.get('neo4j_orphans', '?')} orphans", flush=True)
             print(f"  Weaviate: {store_actual.get('weaviate_chunks', '?')} chunks", flush=True)

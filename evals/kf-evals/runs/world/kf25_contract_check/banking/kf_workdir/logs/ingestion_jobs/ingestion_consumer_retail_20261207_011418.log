@@ -1,0 +1,19 @@
+2026-12-07 01:14:27,392 - presidio-analyzer - WARNING - Entity FAC is not mapped to a Presidio entity, but keeping anyway. Add to `NerModelConfiguration.labels_to_ignore` to remove.
+2026-12-07 01:14:27,410 - presidio-analyzer - WARNING - Entity FAC is not mapped to a Presidio entity, but keeping anyway. Add to `NerModelConfiguration.labels_to_ignore` to remove.
+2026-12-07 01:14:27,775 - presidio-analyzer - WARNING - Entity FAC is not mapped to a Presidio entity, but keeping anyway. Add to `NerModelConfiguration.labels_to_ignore` to remove.
+2026-12-07 01:14:28,666 - presidio-analyzer - WARNING - Entity FAC is not mapped to a Presidio entity, but keeping anyway. Add to `NerModelConfiguration.labels_to_ignore` to remove.
+2026-12-07 01:14:29,243 - presidio-analyzer - WARNING - Entity FAC is not mapped to a Presidio entity, but keeping anyway. Add to `NerModelConfiguration.labels_to_ignore` to remove.
+2026-12-07 01:14:29,271 - presidio-analyzer - WARNING - Entity FAC is not mapped to a Presidio entity, but keeping anyway. Add to `NerModelConfiguration.labels_to_ignore` to remove.
+2026-12-07 01:14:30,873 - custom_ml.embeddings.embeddings_client - INFO - [Embeddings] Starting model load (OFFLINE MODE)
+2026-12-07 01:14:30,893 - custom_ml.embeddings.embeddings_client - INFO - [Embeddings] Using local model dir: C:\Users\DELL\kf_runtime\models\snowflake-arctic-embed-l-v2.0
+2026-12-07 01:14:30,897 - custom_ml.embeddings.embeddings_client - INFO - [Embeddings] Step 1/3 - Initializing tokenizer...
+2026-12-07 01:14:32,418 - custom_ml.embeddings.embeddings_client - INFO - [Embeddings] Step 1/3 - Tokenizer initialized (1.5s)
+2026-12-07 01:14:32,420 - custom_ml.embeddings.embeddings_client - INFO - [Embeddings] Step 2/3 - Loading model weights...
+2026-12-07 01:14:37,579 - custom_ml.embeddings.embeddings_client - INFO - [Embeddings] Step 2/3 - Model weights loaded (5.2s)
+2026-12-07 01:14:37,597 - custom_ml.embeddings.embeddings_client - INFO - [Embeddings] Step 3/3 - Moving model to device (cpu)...
+2026-12-07 01:14:37,691 - custom_ml.embeddings.embeddings_client - INFO - [Embeddings] torch intra-op threads=4 (OMP_NUM_THREADS=unset)
+2026-12-07 01:14:37,695 - custom_ml.embeddings.embeddings_client - INFO - [Embeddings] Step 3/3 - Model moved to device (0.1s)
+2026-12-07 01:14:37,698 - custom_ml.embeddings.embeddings_client - INFO - [Embeddings] Model loaded successfully in 6.81s
+2026-12-07 01:15:31,246 - custom_ml.embeddings.embeddings_client - INFO - ingestion.embedding.batch event=ingestion.embedding.batch model_name=Snowflake/snowflake-arctic-embed-l-v2.0 model_path=C:\Users\DELL\kf_runtime\models\snowflake-arctic-embed-l-v2.0 device=cpu batch_size=16 input_count=56 total_input_chars=11972 vector_dim=1024 duration_ms=53548.14 success=True
+2026-12-07 01:17:38,248 - custom_ml.embeddings.embeddings_client - INFO - ingestion.embedding.batch event=ingestion.embedding.batch model_name=Snowflake/snowflake-arctic-embed-l-v2.0 model_path=C:\Users\DELL\kf_runtime\models\snowflake-arctic-embed-l-v2.0 device=cpu batch_size=16 input_count=1 total_input_chars=25 vector_dim=1024 duration_ms=244.55 success=True
+2026-12-07 01:17:49,914 - custom_ml.embeddings.embeddings_client - INFO - ingestion.embedding.batch event=ingestion.embedding.batch model_name=Snowflake/snowflake-arctic-embed-l-v2.0 model_path=C:\Users\DELL\kf_runtime\models\snowflake-arctic-embed-l-v2.0 device=cpu batch_size=16 input_count=1 total_input_chars=18 vector_dim=1024 duration_ms=221.65 success=True

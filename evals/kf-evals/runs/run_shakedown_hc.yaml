@@ -1,0 +1,31 @@
+# KF-Evals run configuration: KF 2.5, banking and healthcare packs, local eval stack.
+run_name: kf25-shakedown-healthcare
+output_dir: runs
+world_dir: runs/world/kf25
+packs: [healthcare]
+layer_b: layer_b_kf25.yaml
+gates: config/gates.yaml
+findings: config/findings_kf25.yaml
+load_requests: 12
+kf:
+  version: "2.5"
+  ingestion_root: "C:/Users/DELL/Downloads/TIA/Project TIA/production/KFV6/Project 0/KF-2.5/ingestion/KFabric-Ingestion-V2"
+  retriever_root: "C:/Users/DELL/Downloads/TIA/Project TIA/production/KFV6/Project 0/KF-2.5/retriever"
+retriever:
+  python: "C:/Users/DELL/kf_runtime/venv_retriever/Scripts/python.exe"
+  port: 6302
+  weaviate_port: 28080
+  weaviate_grpc_port: 25051
+  neo4j_uri: bolt://localhost:27687
+  neo4j_password: kfeval_local   # local throwaway container, not a real credential
+  extra_python_paths: [runs/deploy/pydeps_kf25]
+  extra_python_paths_note: "weaviate-client 4.24.0 + grpcio<1.80 (pip --target). KF requires weaviate-client>=4.9,<5; a fresh install resolves 4.25.1, which refuses Weaviate servers older than 1.32, while KF ingestion pins the v3 client 3.26.7. 4.24.0 is the newest 4.x accepting the 1.27 server the world was built on."
+models:
+  embeddings: "C:/Users/DELL/kf_runtime/models/snowflake-arctic-embed-l-v2.0"
+  reranker: "C:/Users/DELL/kf_runtime/models/mmarco-mMiniLMv2-L12-H384-v1"
+containers: [kfeval-weaviate, kfeval-neo4j, kfeval-pg]
+stores:
+  weaviate_url: http://localhost:28080
+  neo4j_http: http://localhost:27474
+evidence:
+  port: 25432

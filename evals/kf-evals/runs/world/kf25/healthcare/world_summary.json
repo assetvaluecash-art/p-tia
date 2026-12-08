@@ -1,0 +1,119 @@
+{
+ "pack": "healthcare",
+ "kf_root": "C:\\Users\\DELL\\Downloads\\TIA\\Project TIA\\production\\KFV6\\Project 0\\KF-2.5\\ingestion\\KFabric-Ingestion-V2",
+ "rendered": {
+  "north": {
+   "North_Claims_Adjudication_BRD.docx": "e5b2e793fc7e2957c2116f63eec5e33df0f58d450c09eeb11aebf6100a4c66f7",
+   "North_Member_Enrollment_FSD.docx": "db571fc32944f6c8fc4079d0908aeacdb21c27bf727d3e2d0ed23d74e0f36427",
+   "North_Test_Cases.xlsx": "f372048480b602c59cf826f8874c5f5873d5a2db97b626824b5e2ab02b6ce2f4",
+   "North_Defects.xlsx": "640273d319f63070c99683015757568c58ac4764dcbf47e8006771b0f1060507",
+   "North_Incidents.xlsx": "39b58b57a7ebf5837939fd8e709ceeaeccbad32a785ffef77edff3177443a3fb",
+   "North_Provider_Notice.docx": "90be06af4929cc9d9ddcbe354221db0e62cee978505837ed138a24f17f9a1832"
+  },
+  "south": {
+   "South_Claims_Policy.docx": "c378b7e5eb6faebef299a99f2c9fcdcc11c6b678685a8c2abf9fa8549c9a0eb4",
+   "South_Test_Cases.xlsx": "bd3f7aa15fb201e061a164ed2643dec08c7dcc5bb00b289888152bae6c4dbe54"
+  }
+ },
+ "workarounds": [
+  "CustomerOntologySchema().ensure() called after FabricFoundryBootstrap: KF 2.5 never creates the customer_ontology table (onboarding fails on a fresh database)",
+  "check_ollama_health bypassed: the lane-2 model call is the oracle, no model server is used"
+ ],
+ "customers": {
+  "north": {
+   "customer_id": "kfeval-healthcare-north",
+   "passes": {
+    "pass1": {
+     "job_id": "kfeval-healthcare-north-pass1-1796589603",
+     "hitl_mode": "review_ambiguous",
+     "seconds": 627.8,
+     "error": null,
+     "blocks": 46,
+     "oracle_calls": 36,
+     "reviews": 90,
+     "review_actions": {
+      "APPROVE_AS_NEW": 85,
+      "REJECT": 5
+     },
+     "review_errors": 0
+    },
+    "pass2": {
+     "job_id": "kfeval-healthcare-north-pass2-1796589603",
+     "hitl_mode": "auto_write",
+     "seconds": 837.7,
+     "error": null,
+     "blocks": 46,
+     "oracle_calls": 36,
+     "reviews": 0,
+     "review_actions": {},
+     "review_errors": 0
+    },
+    "pass3": {
+     "job_id": "kfeval-healthcare-north-pass3-1796591278",
+     "hitl_mode": "auto_write",
+     "seconds": 898.0,
+     "error": null,
+     "blocks": 46,
+     "oracle_calls": 36,
+     "reviews": 0,
+     "review_actions": {},
+     "review_errors": 0
+    }
+   },
+   "error": null
+  },
+  "south": {
+   "customer_id": "kfeval-healthcare-south",
+   "passes": {
+    "pass1": {
+     "job_id": "kfeval-healthcare-south-pass1-1796591115",
+     "hitl_mode": "review_ambiguous",
+     "seconds": 35.9,
+     "error": null,
+     "blocks": 4,
+     "oracle_calls": 1,
+     "reviews": 5,
+     "review_actions": {
+      "APPROVE_AS_NEW": 5
+     },
+     "review_errors": 0
+    },
+    "pass2": {
+     "job_id": "kfeval-healthcare-south-pass2-1796591115",
+     "hitl_mode": "auto_write",
+     "seconds": 51.9,
+     "error": null,
+     "blocks": 4,
+     "oracle_calls": 1,
+     "reviews": 0,
+     "review_actions": {},
+     "review_errors": 0
+    },
+    "pass3": {
+     "job_id": "kfeval-healthcare-south-pass3-1796592176",
+     "hitl_mode": "auto_write",
+     "seconds": 49.0,
+     "error": null,
+     "blocks": 4,
+     "oracle_calls": 1,
+     "reviews": 0,
+     "review_actions": {},
+     "review_errors": 0
+    }
+   },
+   "error": null
+  }
+ },
+ "oracle": {
+  "include_singular_category": true
+ },
+ "procedure": [
+  "pass1: run_ingestion(hitl_mode=review_ambiguous)",
+  "review1: oracle reviewer decides every pending item via KF record_hitl_decision",
+  "pass2: run_ingestion(hitl_mode=auto_write) over the same corpus",
+  "review2: oracle reviewer decides remaining pending items",
+  "passes: pass3:auto_write"
+ ],
+ "started_at": "2026-12-07T02:37:58",
+ "finished_at": "2026-12-07T02:53:45"
+}

@@ -1,0 +1,78 @@
+weaviate:
+  host: localhost
+  port: 28080
+  secure: false
+  grpc_port: 25051
+  url: http://localhost:28080
+  class_name: KBChunk
+  api_key: ''
+  index:
+    ef_construction: 128
+    max_connections: 64
+    ef: 64
+    distance: cosine
+  timeout:
+    query_sec: 300
+neo4j:
+  uri: bolt://localhost:27687
+  user: neo4j
+  password: YourNewStrongPassword123
+  connection_pool:
+    max_size: 50
+    acquisition_timeout: 120
+    connection_timeout: 60
+    max_lifetime: 7200
+retrieval:
+  top_k_chunks: 15
+  max_chunks_for_llm: null
+  top_k_paths: 15
+  max_paths_for_llm: null
+  max_vector_distance: 0.4
+  weaviate_hybrid: true
+  weaviate_hybrid_alpha: 0.5
+  weaviate_embed_raw_query: false
+  rerank_min_score: 0.3
+  chunk_scoped_graph: true
+  strict_chunk_path_evidence: false
+  chunk_evidence_path_boost: 1.25
+  journey_expansion: true
+  journey_hop_decay: 1.0
+  journey_path_limit_multiplier: 8
+  mmr:
+    enabled: true
+    mode: lexical
+    lambda: 0.7
+  min_keyword_overlap: 0.2
+  graph_seed:
+    semantic_weight: 0.7
+    lexical_weight: 0.3
+    structural_weight: 0.15
+    semantic_candidate_limit: 100
+    lexical_candidate_limit: 100
+    final_seed_limit: 8
+domains:
+  consumer_retail:
+    store_name: Consumer_retail
+    display_name: Consumer / Personal / Retail Banking
+  corporate_commercial:
+    store_name: Corporate_commercial
+    display_name: Corporate / Commercial / Institutional Banking
+  risk_compliance_fraud:
+    store_name: Risk_compliance_fraud
+    display_name: Risk, Compliance & Fraud
+  wealth_securities_management:
+    store_name: Wealth_securities_management
+    display_name: Wealth & Securities Management
+  enterprise_hr_audit_others:
+    store_name: Enterprise_hr_audit_others
+    display_name: Enterprise Functions - HR, Audit etc
+  health_insurance:
+    store_name: Health_insurance
+embeddings:
+  model_name: Snowflake/snowflake-arctic-embed-l-v2.0
+  dimension: 1024
+  device: cpu
+  batch_size: 8
+  max_length: 512
+reranking:
+  model_name: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1

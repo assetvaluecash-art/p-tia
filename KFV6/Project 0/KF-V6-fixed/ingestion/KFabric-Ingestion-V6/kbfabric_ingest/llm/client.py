@@ -952,7 +952,8 @@ class LLMClient:
 
         product_line = (ontology.get("frozen_run_scope") or {}).get("product_line_name")
         user_content = build_ie_user_content(
-            blocks, first_domain, product_line=product_line
+            blocks, first_domain, product_line=product_line,
+            industry=(ontology.get("frozen_run_scope") or {}).get("industry_id"),
         )
 
         # Get configuration
@@ -1191,7 +1192,8 @@ class LLMClient:
 
         product_line = (ontology.get("frozen_run_scope") or {}).get("product_line_name")
         user_content = build_ie_user_content(
-            blocks, first_domain, product_line=product_line
+            blocks, first_domain, product_line=product_line,
+            industry=(ontology.get("frozen_run_scope") or {}).get("industry_id"),
         )
 
         combined_prompt = f"{system_prompt}\n\n{user_content}"
@@ -2232,6 +2234,7 @@ class LLMClient:
 
         ontology_context = build_compact_ontology_prompt(ontology or {})
         vision_product_line = ((ontology or {}).get("frozen_run_scope") or {}).get("product_line_name")
+        vision_industry = ((ontology or {}).get("frozen_run_scope") or {}).get("industry_id")
         # Vision prompt budget (approx 4 chars per token; keep buffer)
         app_config = get_app_config()
         vision_cfg = app_config.get("ollama", {}).get("vision", {})
@@ -2287,7 +2290,7 @@ class LLMClient:
                 # V6: capability context (exact spine names) so the vision model
                 # can set spine_node; built from the surrounding page text.
                 capability_section = build_capability_context_section(
-                    vision_product_line, context_text
+                    vision_product_line, context_text, vision_industry, domain
                 )
 
                 # Trim context to stay within prompt budget

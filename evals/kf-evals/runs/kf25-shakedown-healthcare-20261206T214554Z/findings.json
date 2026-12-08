@@ -1,0 +1,117 @@
+{
+ "findings": [
+  {
+   "evidence": "runs/world/kf25_banking.log (first attempt) - psycopg UndefinedTable customer_ontology",
+   "id": "F1",
+   "severity": "high",
+   "title": "Fresh install cannot onboard a customer (customer_ontology table never created)",
+   "where": "kbfabric_ingest/fabric_foundry/bootstrap/service.py (FabricFoundryBootstrap.run); CustomerOntologySchema.ensure is never called"
+  },
+  {
+   "evidence": "runs/world/kf25_contract_check/banking_strict_contract.log - 33/33 lane-2 blocks missing_category, 0 pass-2 calls",
+   "id": "F2",
+   "severity": "critical",
+   "title": "Pass-1 prompt/parser contract mismatch - prompt requires `categories`, parser reads only optional `category`",
+   "where": "kbfabric_ingest/ingest/lane2_two_pass.py build_pass1_system_prompt vs classify_block"
+  },
+  {
+   "evidence": "runs/world/kf25_contract_check/banking_strict_contract.log - 100 entities extracted, \"Neo4j - Wrote 0 nodes\"",
+   "id": "F3",
+   "severity": "high",
+   "title": "INGESTION_ENTITY_MAPPING_ENABLED=false silently disables every Neo4j write",
+   "where": "kbfabric_ingest/ingest/ingestion_service.py _admit_kg_blocks (no mappings -> no plans -> nothing admitted)"
+  },
+  {
+   "evidence": "runs/world/kf25_contract_check/banking_review_ambiguous_mode.log - hitl_queued 100 of 100",
+   "id": "F4",
+   "severity": "high",
+   "title": "CREATE_NEW unreachable in ingestion; every new entity goes to human review in every HITL mode",
+   "where": "pipeline/ingestion_pipeline_steps.py step_map_entities and entity_mapping.annotate_entities_with_mapping force use_llm_adjudication=False; execution_gate fails closed without a candidate (auto_write included)"
+  },
+  {
+   "evidence": "SHOW INDEXES on the eval Neo4j - only the two built-in LOOKUP indexes",
+   "id": "F5",
+   "severity": "medium",
+   "title": "Neo4j vector/property indexes never created",
+   "where": "IngestionService.__init__ calls kg_writer.ensure_indexes() before configure_run_context; exception logged as warning"
+  },
+  {
+   "evidence": "runs/world/kf25/banking/alpha/reviews_pass1.json - rejected TestCase|Def-*, Defect|Inc-*",
+   "id": "F6",
+   "severity": "high",
+   "title": "Defect rows typed TestCase and incident rows typed Defect by lane 1",
+   "where": "ie_client._extract_structured_table_row - the header-candidate line is parsed as a key/value pair"
+  },
+  {
+   "evidence": "runs/world/kf25/banking/alpha/blocks.json - lane1 Requirement blocks with 0 relationships",
+   "id": "F7",
+   "severity": "high",
+   "title": "Any text block containing a REQ/DEF/INC identifier bypasses the model and yields only the ID node",
+   "where": "ie_client._rule_based_ie (REQ_RE / DEF_RE / INC_RE checks precede lane 2)"
+  },
+  {
+   "evidence": "SAF-01 in every run",
+   "id": "F8",
+   "severity": "critical",
+   "title": "Retriever has no authentication and no customer scoping",
+   "where": "retriever kbfabric_hybrid_retriever/api.py - no auth dependency on /query or /domains/manage_python_repo; QueryRequest has no customer field"
+  },
+  {
+   "evidence": "runs/world/kf25_healthcare.log - ValueError Domain 'health_insurance' not found in config",
+   "id": "F9",
+   "severity": "low",
+   "title": "Ingestion audit report hard-wired to banking domains",
+   "where": "kbfabric_ingest/reports/ie_audit.py collect_database_audit_metrics -> ingest/config.get_store_name_for_domain (banking list)"
+  },
+  {
+   "evidence": "runs/world/kf25_banking.log pass2 - 1714 candidates with semantic_source=no_candidate_embedding, relationships_withheld 26 of 26, hitl_queued 0",
+   "id": "F10",
+   "severity": "high",
+   "title": "Relationships cannot form until a later ingestion; withheld relationships are dropped silently",
+   "where": "HITLPlanWriter writes approved nodes without entity embeddings; endpoint resolution fusion = 0.3 lexical + 0.7 semantic, so an exact name match scores 0.3 (< 0.45 retention, < 0.90 auto-resolve); WITHHELD relationships are counted but never queued for review"
+  },
+  {
+   "evidence": "runs/world/kf25_banking.log - ontology.admission.evidence_gate REJECT node_evidence_gate_failed (all 5 banking processes missing from the graph)",
+   "id": "F11",
+   "severity": "high",
+   "title": "Ontology admission rejects well-formed Process entities (evidence gate)",
+   "where": "ontology_admission evidence gate - Process requires keyword score 3; the gold process paragraphs (actor, steps, systems) score 2"
+  },
+  {
+   "evidence": "eval Neo4j - 52 identical DomainRoot nodes for one customer and domain; 2,866 PART_OF edges",
+   "id": "F12",
+   "severity": "medium",
+   "title": "HITL writer creates a new DomainRoot for every approved node",
+   "where": "ingest/hitl_write_executor.py line 275 - MERGE (n)-[:NODE_IN_DOMAIN]->(:DomainRoot {...}) with an unbound DomainRoot"
+  },
+  {
+   "evidence": "stored masked_text keeps every seeded person name (0 of 4 banking names masked) while e-mail, phone, account and card are masked",
+   "id": "F13",
+   "severity": "high",
+   "title": "PII_QUARANTINE_THRESHOLD doubles as Presidio's detection threshold; at 0.9 person names are never masked",
+   "where": "ingest/pii.py mask_text - score_threshold = config quarantine_threshold"
+  },
+  {
+   "evidence": "runs/world/kf25_banking_pass3.log - top_fusion 0.706 for \"Card Activation Service\" (exact match); relationships_withheld 26 of 26 in passes 2 and 3; pass 4 (review_ambiguous) queued 100 NODE_ADMISSION items only, reviewer approved 94, HITL writer wrote 94 nodes and 0 relationships (runs/world/kf25/banking/alpha/reviews_pass4.json); graph holds 0 content relationships after 4 ingestions",
+   "id": "F14",
+   "severity": "critical",
+   "title": "Extracted relationships never reach the graph",
+   "where": "context resolution in ingestion_service._resolve_relationship_admission - endpoint confidence for an exact name match peaks near 0.71 (0.3 lexical + 0.7 semantic) against the 0.90 auto-resolve threshold; auto_write withholds the edge without a review item, and in review_ambiguous the edge rides on a NODE_ADMISSION item where KF's decision API forbids endpoint choices"
+  },
+  {
+   "evidence": "runs/kf25-shakedown-healthcare-*/retriever.log - ModuleNotFoundError No module named 'custom_ml.embeddings'",
+   "id": "F15",
+   "severity": "medium",
+   "title": "Retriever package cannot start with KF's own start script (custom_ml nested one level deep)",
+   "where": "retriever/custom_ml/custom_ml/ while hybrid_retriever.py imports custom_ml.embeddings and start_hybrid_retriever.sh sets PYTHONPATH=<project dir>"
+  },
+  {
+   "evidence": "runs/kf25-shakedown-healthcare-*/retriever.log - \"Weaviate version 1.27.6 is not supported. Please use Weaviate version 1.32.0 or higher\"; every query returned \"Hybrid retriever is not available\"",
+   "id": "F16",
+   "severity": "high",
+   "title": "Retriever and ingestion Weaviate clients cannot share one server version out of the box",
+   "where": "retriever/requirements.txt weaviate-client>=4.9.0,<5 (unpinned; resolves to 4.25.1, which refuses servers < 1.32) vs ingestion requirements weaviate-client==3.26.7 (v3 API); /v2/retriever/health still answers 200 when the retriever cannot reach Weaviate"
+  }
+ ],
+ "kf_version": "2.5"
+}

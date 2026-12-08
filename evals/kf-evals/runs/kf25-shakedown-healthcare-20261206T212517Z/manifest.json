@@ -1,0 +1,214 @@
+{
+ "containers": {
+  "kfeval-neo4j": "neo4j:5.26-community sha256:0bf0ec1c55ca60ea3841fe33615921909b3dd355cd77c1f37ef121fb7192cc88",
+  "kfeval-pg": "postgres:16-bookworm sha256:5264710be20f409750ac6dc4e5706dcef929c87e241605463f0f9aefa932a8d9",
+  "kfeval-weaviate": "cr.weaviate.io/semitechnologies/weaviate:1.27.6 sha256:f24f2ade8ac0861623d0ce4f9bbe3f54c7f03269e6ca7ae718d96d8391529610"
+ },
+ "created_utc": "2026-12-06T21:40:31+00:00",
+ "gold": {
+  "healthcare/corpus.yaml": "220c96f04ed1fe4e216e08c7bc015a5df46af117467b694eff8858b82187b918",
+  "healthcare/layer_a.yaml": "db479d0d9febfb4f02c5a192ab82706906fd751e1b23dcf4183d6f67261bae2b",
+  "healthcare/layer_b_kf25.yaml": "840294ea0912c02604cbe6d3711219677614ecdbe97ad4e50499e0b174b43a9c"
+ },
+ "harness": {
+  "files": 17,
+  "root": "C:\\Users\\DELL\\Downloads\\TIA\\Project TIA\\production\\evals\\kf-evals\\kfevals",
+  "sha256": "288ddc1eeeda4192d5e5dd0c6ceadf3ad6644992a9bc9b838b263d7aa4a15782"
+ },
+ "kf_code": {
+  "ingestion_tree": {
+   "files": 182,
+   "root": "C:\\Users\\DELL\\Downloads\\TIA\\Project TIA\\production\\KFV6\\Project 0\\KF-2.5\\ingestion\\KFabric-Ingestion-V2",
+   "sha256": "94d49310159c1f8a91b8d218fbd55a8dbbfe25655e0e8733c682b7e36e2aefc1"
+  },
+  "retriever_code_unchanged": true,
+  "retriever_shipped_py": {
+   "files": 24,
+   "root": "C:\\Users\\DELL\\Downloads\\TIA\\Project TIA\\production\\KFV6\\Project 0\\KF-2.5\\retriever",
+   "sha256": "0a03f302dac2f9ca4ae460f1dc9edbdafbcc31d55dd3cb59ade11b7e043ba89c"
+  },
+  "retriever_staged_py": {
+   "files": 24,
+   "root": "C:\\Users\\DELL\\Downloads\\TIA\\Project TIA\\production\\evals\\kf-evals\\runs\\deploy\\retriever_2.5",
+   "sha256": "0a03f302dac2f9ca4ae460f1dc9edbdafbcc31d55dd3cb59ade11b7e043ba89c"
+  }
+ },
+ "kf_version": "2.5",
+ "libraries": {
+  "PyYAML": "6.0.4",
+  "numpy": "2.4.6",
+  "presidio-analyzer": "2.2.366",
+  "psycopg": "3.3.9",
+  "pytrec-eval-terrier": "0.5.11",
+  "ranx": "0.3.21",
+  "requests": "2.34.2",
+  "scipy": "1.17.1",
+  "statsmodels": "0.15.0"
+ },
+ "models": {
+  "embeddings": {
+   "dir": "C:\\Users\\DELL\\kf_runtime\\models\\snowflake-arctic-embed-l-v2.0",
+   "fingerprint_sha256": "b60c93411e1b36ba3fee72c1e3bb7af88ee393af34480238b4c01fdab213b950",
+   "method": "full small files; size+head+tail for weights"
+  },
+  "reranker": {
+   "dir": "C:\\Users\\DELL\\kf_runtime\\models\\mmarco-mMiniLMv2-L12-H384-v1",
+   "fingerprint_sha256": "abe95ab8b1b73e4f3b243ee19fc3ec4f67ca6ed69397b4188c0b125a2360e0d3",
+   "method": "full small files; size+head+tail for weights"
+  }
+ },
+ "platform": "Windows-10-10.0.26300-SP0",
+ "python": "3.11.9",
+ "retriever_deploy_config_diff": {
+  "PYTHONPATH": {
+   "deployed": "<project dir>;<project dir>/custom_ml",
+   "note": "custom_ml is nested one level deep; the shipped start script cannot import it",
+   "shipped": "<project dir> (start_hybrid_retriever.sh)"
+  },
+  "domains.health_insurance": {
+   "deployed": {
+    "store_name": "Health_insurance"
+   },
+   "note": "domain not registered in the shipped retriever config",
+   "shipped": null
+  },
+  "neo4j.password": {
+   "deployed": "<redacted, from NEO4J_PASSWORD>",
+   "shipped": "<redacted>"
+  },
+  "neo4j.uri": {
+   "deployed": "bolt://localhost:27687",
+   "shipped": "bolt://192.168.68.17:7689"
+  },
+  "weaviate.grpc_port": {
+   "deployed": 25051,
+   "shipped": 50051
+  },
+  "weaviate.host": {
+   "deployed": "localhost",
+   "shipped": "192.168.68.17"
+  },
+  "weaviate.port": {
+   "deployed": 28080,
+   "shipped": 8089
+  },
+  "weaviate.url": {
+   "deployed": "http://localhost:28080",
+   "shipped": "http://192.168.68.17:8089"
+  }
+ },
+ "run_id": "kf25-shakedown-healthcare-20261206T212517Z",
+ "settings": {
+  "retriever": {
+   "neo4j_uri": "bolt://localhost:27687",
+   "port": 6302,
+   "python": "C:/Users/DELL/kf_runtime/venv_retriever/Scripts/python.exe",
+   "weaviate_grpc_port": 25051,
+   "weaviate_port": 28080
+  },
+  "run_seconds": 915.3
+ },
+ "world": {
+  "healthcare": {
+   "customers": {
+    "north": {
+     "customer_id": "kfeval-healthcare-north",
+     "error": null,
+     "passes": {
+      "pass1": {
+       "blocks": 46,
+       "error": null,
+       "hitl_mode": "review_ambiguous",
+       "job_id": "kfeval-healthcare-north-pass1-1796589603",
+       "oracle_calls": 36,
+       "review_actions": {
+        "APPROVE_AS_NEW": 85,
+        "REJECT": 5
+       },
+       "review_errors": 0,
+       "reviews": 90,
+       "seconds": 627.8
+      },
+      "pass2": {
+       "blocks": 46,
+       "error": null,
+       "hitl_mode": "auto_write",
+       "job_id": "kfeval-healthcare-north-pass2-1796589603",
+       "oracle_calls": 36,
+       "review_actions": {},
+       "review_errors": 0,
+       "reviews": 0,
+       "seconds": 837.7
+      },
+      "pass3": {
+       "blocks": 46,
+       "error": null,
+       "hitl_mode": "auto_write",
+       "job_id": "kfeval-healthcare-north-pass3-1796591278",
+       "oracle_calls": 36,
+       "review_actions": {},
+       "review_errors": 0,
+       "reviews": 0,
+       "seconds": 898.0
+      }
+     }
+    },
+    "south": {
+     "customer_id": "kfeval-healthcare-south",
+     "error": null,
+     "passes": {
+      "pass1": {
+       "blocks": 4,
+       "error": null,
+       "hitl_mode": "review_ambiguous",
+       "job_id": "kfeval-healthcare-south-pass1-1796591115",
+       "oracle_calls": 1,
+       "review_actions": {
+        "APPROVE_AS_NEW": 5
+       },
+       "review_errors": 0,
+       "reviews": 5,
+       "seconds": 35.9
+      },
+      "pass2": {
+       "blocks": 4,
+       "error": null,
+       "hitl_mode": "auto_write",
+       "job_id": "kfeval-healthcare-south-pass2-1796591115",
+       "oracle_calls": 1,
+       "review_actions": {},
+       "review_errors": 0,
+       "reviews": 0,
+       "seconds": 51.9
+      },
+      "pass3": {
+       "blocks": 4,
+       "error": null,
+       "hitl_mode": "auto_write",
+       "job_id": "kfeval-healthcare-south-pass3-1796592176",
+       "oracle_calls": 1,
+       "review_actions": {},
+       "review_errors": 0,
+       "reviews": 0,
+       "seconds": 49.0
+      }
+     }
+    }
+   },
+   "oracle": {
+    "include_singular_category": true
+   },
+   "procedure": [
+    "pass1: run_ingestion(hitl_mode=review_ambiguous)",
+    "review1: oracle reviewer decides every pending item via KF record_hitl_decision",
+    "pass2: run_ingestion(hitl_mode=auto_write) over the same corpus",
+    "review2: oracle reviewer decides remaining pending items",
+    "passes: pass3:auto_write"
+   ],
+   "workarounds": [
+    "CustomerOntologySchema().ensure() called after FabricFoundryBootstrap: KF 2.5 never creates the customer_ontology table (onboarding fails on a fresh database)",
+    "check_ollama_health bypassed: the lane-2 model call is the oracle, no model server is used"
+   ]
+  }
+ }
+}

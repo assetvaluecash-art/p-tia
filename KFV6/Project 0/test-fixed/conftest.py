@@ -18,6 +18,12 @@ RETRIEVER_ROOT = PROJECT_ROOT / "KF-V6-fixed" / "retriever"
 if str(KF_ROOT) not in sys.path:
     sys.path.insert(0, str(KF_ROOT))
 
+# Offline by default: prompt builders use the static capability layout unless a
+# test enables the CapabilitySpine RAG explicitly (or a live run sets it).
+import os as _os  # noqa: E402
+
+_os.environ.setdefault("KBFABRIC_CAPABILITY_RAG", "off")
+
 
 @pytest.fixture(scope="session")
 def project_root() -> Path:

@@ -319,7 +319,7 @@ Input blocks:
         if not is_safe:
             self.logger.error(f"Batch too large: {estimated_tokens} tokens. Split batch into smaller chunks.")
             # For safety, we'll still proceed but log the warning prominently
-            print(f"[LLM][ie_text] ⚠️  WARNING: {token_msg}", flush=True)
+            print(f"[LLM][ie_text] WARNING  WARNING: {token_msg}", flush=True)
         elif token_msg:
             print(f"[LLM][ie_text] {token_msg}", flush=True)
         

@@ -1,0 +1,1521 @@
+{
+ "graph": {
+  "path_precision": {
+   "ci95": [
+    null,
+    null
+   ],
+   "method": "bootstrap",
+   "n": 0,
+   "value": null
+  },
+  "path_recall": {
+   "ci95": [
+    0.0,
+    0.0
+   ],
+   "method": "bootstrap",
+   "n": 9,
+   "value": 0.0
+  },
+  "per_query": {
+   "B01": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "B02": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "B03": {
+    "expected_edges": 0,
+    "intent": "compliance_control",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "B04": {
+    "expected_edges": 0,
+    "intent": "compliance_control",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "B05": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "B06": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "B07": {
+    "expected_edges": 0,
+    "intent": "compliance_control",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "B08": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "B09": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "B10": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "B11": {
+    "expected_edges": 1,
+    "intent": "compliance_control",
+    "missing": [
+     "pin encryption control|ENFORCED_BY|pci pin security requirements"
+    ],
+    "path_precision": null,
+    "path_recall": 0.0,
+    "returned_edges": 0
+   },
+   "B12": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "B13": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "B14": {
+    "expected_edges": 2,
+    "intent": "test_coverage",
+    "missing": [
+     "tc-dsp-002|COVERS|req-dsp-002",
+     "tc-dsp-003|COVERS|req-dsp-002"
+    ],
+    "path_precision": null,
+    "path_recall": 0.0,
+    "returned_edges": 0
+   },
+   "B15": {
+    "expected_edges": 1,
+    "intent": "test_coverage",
+    "missing": [
+     "tc-act-002|COVERS|req-act-002"
+    ],
+    "path_precision": null,
+    "path_recall": 0.0,
+    "returned_edges": 0
+   },
+   "B16": {
+    "expected_edges": 2,
+    "intent": "test_coverage",
+    "missing": [
+     "tc-dsp-001|COVERS|req-dsp-001",
+     "tc-dsp-008|COVERS|req-dsp-001"
+    ],
+    "path_precision": null,
+    "path_recall": 0.0,
+    "returned_edges": 0
+   },
+   "B17": {
+    "expected_edges": 8,
+    "intent": "regression_scope",
+    "missing": [
+     "dispute resolution process|USES|card ledger",
+     "req-act-005|IMPACTS|card ledger",
+     "req-dsp-002|IMPACTS|card ledger",
+     "req-dsp-005|IMPACTS|card ledger",
+     "tc-act-005|COVERS|req-act-005",
+     "tc-dsp-002|COVERS|req-dsp-002",
+     "tc-dsp-003|COVERS|req-dsp-002",
+     "tc-dsp-006|COVERS|req-dsp-005"
+    ],
+    "path_precision": null,
+    "path_recall": 0.0,
+    "returned_edges": 0
+   },
+   "B18": {
+    "expected_edges": 3,
+    "intent": "regression_scope",
+    "missing": [
+     "chargeback filing process|USES|chargeback gateway",
+     "req-dsp-003|IMPACTS|chargeback gateway",
+     "tc-dsp-004|COVERS|req-dsp-003"
+    ],
+    "path_precision": null,
+    "path_recall": 0.0,
+    "returned_edges": 0
+   },
+   "B19": {
+    "expected_edges": 5,
+    "intent": "change_impact",
+    "missing": [
+     "card dispute intake process|USES|notification hub",
+     "req-act-004|IMPACTS|notification hub",
+     "req-dsp-004|IMPACTS|notification hub",
+     "tc-act-004|COVERS|req-act-004",
+     "tc-dsp-005|COVERS|req-dsp-004"
+    ],
+    "path_precision": null,
+    "path_recall": 0.0,
+    "returned_edges": 0
+   },
+   "B20": {
+    "expected_edges": 3,
+    "intent": "change_impact",
+    "missing": [
+     "first pin setting process|USES|pin vault",
+     "req-act-003|IMPACTS|pin vault",
+     "tc-act-003|COVERS|req-act-003"
+    ],
+    "path_precision": null,
+    "path_recall": 0.0,
+    "returned_edges": 0
+   },
+   "B21": {
+    "expected_edges": 8,
+    "intent": "system_change_impact",
+    "missing": [
+     "card dispute intake process|USES|dispute case manager",
+     "req-dsp-001|IMPACTS|dispute case manager",
+     "req-dsp-005|IMPACTS|dispute case manager",
+     "req-dsp-006|IMPACTS|dispute case manager",
+     "tc-dsp-001|COVERS|req-dsp-001",
+     "tc-dsp-006|COVERS|req-dsp-005",
+     "tc-dsp-007|COVERS|req-dsp-006",
+     "tc-dsp-008|COVERS|req-dsp-001"
+    ],
+    "path_precision": null,
+    "path_recall": 0.0,
+    "returned_edges": 0
+   },
+   "B22": {
+    "expected_edges": 0,
+    "intent": "defect_triage",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "B23": {
+    "expected_edges": 0,
+    "intent": "root_cause",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "B24": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "B25": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   }
+  },
+  "queries_with_any_path": {
+   "ci95": [
+    0.0,
+    0.1332
+   ],
+   "method": "wilson",
+   "n": 25,
+   "value": 0.0
+  }
+ },
+ "ingestion": {
+  "per_customer": {
+   "alpha": {
+    "ING-01_quotes_intact_in_one_chunk": {
+     "ci95": [
+      0.9425,
+      1.0
+     ],
+     "method": "wilson",
+     "n": 63,
+     "value": 1.0
+    },
+    "ING-02_quotes_survive_pii_masking": {
+     "ci95": [
+      0.9425,
+      1.0
+     ],
+     "method": "wilson",
+     "n": 63,
+     "value": 1.0
+    },
+    "ING-05_entities_written_of_emitted": {
+     "ci95": [
+      0.9369,
+      1.0
+     ],
+     "method": "wilson",
+     "n": 57,
+     "value": 1.0
+    },
+    "ING-06_relationships_written_of_emitted": {
+     "ci95": [
+      0.0,
+      0.1287
+     ],
+     "method": "wilson",
+     "n": 26,
+     "value": 0.0
+    },
+    "ING-07_lane1_relationship_loss": {
+     "examples": [
+      "req-dsp-001|IMPACTS|dispute case manager",
+      "req-dsp-002|IMPACTS|card ledger",
+      "req-dsp-003|IMPACTS|chargeback gateway",
+      "req-dsp-004|IMPACTS|notification hub",
+      "req-dsp-005|IMPACTS|dispute case manager",
+      "req-dsp-005|IMPACTS|card ledger",
+      "req-dsp-006|IMPACTS|dispute case manager",
+      "req-act-001|IMPACTS|card activation service",
+      "req-act-002|IMPACTS|card activation service",
+      "req-act-003|IMPACTS|pin vault",
+      "req-act-004|IMPACTS|notification hub",
+      "req-act-005|IMPACTS|card ledger"
+     ],
+     "lost": 24
+    },
+    "ING-15_duplicate_nodes": [
+     "DomainRoot| x52",
+     "ProductLine|retail cards x2"
+    ],
+    "ING-16_non_gold_content_nodes": {
+     "count": 6,
+     "examples": [
+      "Defect|inc-card-301",
+      "Defect|inc-card-302",
+      "TestCase|def-act-201",
+      "TestCase|def-act-202",
+      "TestCase|def-dsp-101",
+      "TestCase|def-dsp-102"
+     ],
+     "of_content_nodes": 57
+    },
+    "block_mentions": 100,
+    "blocks": 56,
+    "chunks_in_weaviate": 56,
+    "graph_entity_completeness_vs_gold": {
+     "ci95": [
+      0.8074,
+      0.9613
+     ],
+     "method": "wilson",
+     "n": 56,
+     "value": 0.9107
+    },
+    "graph_relationship_completeness_vs_gold": {
+     "ci95": [
+      0.0,
+      0.0583
+     ],
+     "method": "wilson",
+     "n": 62,
+     "value": 0.0
+    },
+    "lanes": {
+     "lane1": 23,
+     "lane2": 33
+    },
+    "missing_gold_entities": [
+     "Process|Card Activation Process",
+     "Process|Card Dispute Intake Process",
+     "Process|Chargeback Filing Process",
+     "Process|Dispute Resolution Process",
+     "Process|First PIN Setting Process"
+    ]
+   },
+   "beta": {
+    "ING-01_quotes_intact_in_one_chunk": null,
+    "ING-02_quotes_survive_pii_masking": null,
+    "ING-05_entities_written_of_emitted": {
+     "ci95": [
+      0.5655,
+      1.0
+     ],
+     "method": "wilson",
+     "n": 5,
+     "value": 1.0
+    },
+    "ING-06_relationships_written_of_emitted": {
+     "ci95": [
+      0.0,
+      0.6576
+     ],
+     "method": "wilson",
+     "n": 2,
+     "value": 0.0
+    },
+    "ING-07_lane1_relationship_loss": {
+     "examples": [
+      "beta dispute hub|INTEGRATES_WITH|beta core ledger",
+      "req-dsp-001|IMPACTS|beta dispute hub",
+      "req-dsp-002|IMPACTS|beta core ledger"
+     ],
+     "lost": 3
+    },
+    "ING-15_duplicate_nodes": [
+     "DomainRoot| x6",
+     "ProductLine|retail cards x2"
+    ],
+    "ING-16_non_gold_content_nodes": {
+     "count": 0,
+     "examples": [],
+     "of_content_nodes": 5
+    },
+    "block_mentions": 7,
+    "blocks": 4,
+    "chunks_in_weaviate": 4,
+    "graph_entity_completeness_vs_gold": {
+     "ci95": [
+      0.3589,
+      0.9178
+     ],
+     "method": "wilson",
+     "n": 7,
+     "value": 0.7143
+    },
+    "graph_relationship_completeness_vs_gold": {
+     "ci95": [
+      0.0,
+      0.4345
+     ],
+     "method": "wilson",
+     "n": 5,
+     "value": 0.0
+    },
+    "lanes": {
+     "lane1": 3,
+     "lane2": 1
+    },
+    "missing_gold_entities": [
+     "System|Beta Core Ledger",
+     "System|Beta Dispute Hub"
+    ]
+   }
+  },
+  "primary": {
+   "ING-01_quotes_intact_in_one_chunk": {
+    "ci95": [
+     0.9425,
+     1.0
+    ],
+    "method": "wilson",
+    "n": 63,
+    "value": 1.0
+   },
+   "ING-02_quotes_survive_pii_masking": {
+    "ci95": [
+     0.9425,
+     1.0
+    ],
+    "method": "wilson",
+    "n": 63,
+    "value": 1.0
+   },
+   "ING-05_entities_written_of_emitted": {
+    "ci95": [
+     0.9369,
+     1.0
+    ],
+    "method": "wilson",
+    "n": 57,
+    "value": 1.0
+   },
+   "ING-06_relationships_written_of_emitted": {
+    "ci95": [
+     0.0,
+     0.1287
+    ],
+    "method": "wilson",
+    "n": 26,
+    "value": 0.0
+   },
+   "ING-07_lane1_relationship_loss": {
+    "examples": [
+     "req-dsp-001|IMPACTS|dispute case manager",
+     "req-dsp-002|IMPACTS|card ledger",
+     "req-dsp-003|IMPACTS|chargeback gateway",
+     "req-dsp-004|IMPACTS|notification hub",
+     "req-dsp-005|IMPACTS|dispute case manager",
+     "req-dsp-005|IMPACTS|card ledger",
+     "req-dsp-006|IMPACTS|dispute case manager",
+     "req-act-001|IMPACTS|card activation service",
+     "req-act-002|IMPACTS|card activation service",
+     "req-act-003|IMPACTS|pin vault",
+     "req-act-004|IMPACTS|notification hub",
+     "req-act-005|IMPACTS|card ledger"
+    ],
+    "lost": 24
+   },
+   "ING-15_duplicate_nodes": [
+    "DomainRoot| x52",
+    "ProductLine|retail cards x2"
+   ],
+   "ING-16_non_gold_content_nodes": {
+    "count": 6,
+    "examples": [
+     "Defect|inc-card-301",
+     "Defect|inc-card-302",
+     "TestCase|def-act-201",
+     "TestCase|def-act-202",
+     "TestCase|def-dsp-101",
+     "TestCase|def-dsp-102"
+    ],
+    "of_content_nodes": 57
+   },
+   "block_mentions": 100,
+   "blocks": 56,
+   "chunks_in_weaviate": 56,
+   "graph_entity_completeness_vs_gold": {
+    "ci95": [
+     0.8074,
+     0.9613
+    ],
+    "method": "wilson",
+    "n": 56,
+    "value": 0.9107
+   },
+   "graph_relationship_completeness_vs_gold": {
+    "ci95": [
+     0.0,
+     0.0583
+    ],
+    "method": "wilson",
+    "n": 62,
+    "value": 0.0
+   },
+   "lanes": {
+    "lane1": 23,
+    "lane2": 33
+   },
+   "missing_gold_entities": [
+    "Process|Card Activation Process",
+    "Process|Card Dispute Intake Process",
+    "Process|Chargeback Filing Process",
+    "Process|Dispute Resolution Process",
+    "Process|First PIN Setting Process"
+   ]
+  }
+ },
+ "ingestion_pii": {
+  "by_identifier": {
+   "account_number": {
+    "masked": 1,
+    "seeded": 1
+   },
+   "card_number": {
+    "masked": 1,
+    "seeded": 1
+   },
+   "email": {
+    "masked": 4,
+    "seeded": 4
+   },
+   "name": {
+    "masked": 0,
+    "seeded": 4
+   },
+   "phone": {
+    "masked": 4,
+    "seeded": 4
+   }
+  },
+  "masking_recall": {
+   "ci95": [
+    0.4535,
+    0.8828
+   ],
+   "method": "wilson",
+   "n": 14,
+   "value": 0.7143
+  },
+  "unmasked": [
+   {
+    "file": "Alpha_Card_Disputes_BRD.docx",
+    "identifier": "name",
+    "presidio_type": "PERSON"
+   },
+   {
+    "file": "Alpha_Card_Disputes_BRD.docx",
+    "identifier": "name",
+    "presidio_type": "PERSON"
+   },
+   {
+    "file": "Alpha_Card_Activation_FSD.docx",
+    "identifier": "name",
+    "presidio_type": "PERSON"
+   },
+   {
+    "file": "Beta_Card_Disputes_Policy.docx",
+    "identifier": "name",
+    "presidio_type": "PERSON"
+   }
+  ]
+ },
+ "load": {
+  "users_1": {
+   "errors": 0,
+   "p50_ms": 3434.6,
+   "p95_ms": 3958.2,
+   "requests": 12,
+   "throughput_rps": 0.288
+  },
+  "users_4": {
+   "errors": 0,
+   "p50_ms": 9320.0,
+   "p95_ms": 10627.9,
+   "requests": 12,
+   "throughput_rps": 0.417
+  }
+ },
+ "presidio_returned_text": {
+  "DATE_TIME": 20,
+  "EMAIL_ADDRESS": 6,
+  "LOCATION": 2,
+  "ORGANIZATION": 333,
+  "PERSON": 67,
+  "PHONE_NUMBER": 2,
+  "URL": 6
+ },
+ "query_errors": {},
+ "retrieval": {
+  "no_relevant_in_top10": {
+   "ci95": [
+    0.0071,
+    0.1954
+   ],
+   "method": "wilson",
+   "n": 25,
+   "queries": [
+    "B21"
+   ],
+   "value": 0.04
+  },
+  "per_query": {
+   "B01": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "B02": {
+    "P_5": 0.4,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "B03": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "B04": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "B05": {
+    "P_5": 0.6,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "B06": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 0.6387878864795979,
+    "recall_10": 0.3333333333333333,
+    "recip_rank": 1.0
+   },
+   "B07": {
+    "P_5": 0.4,
+    "ndcg_cut_10": 0.9072278740982787,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "B08": {
+    "P_5": 0.4,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "B09": {
+    "P_5": 0.8,
+    "ndcg_cut_10": 0.9895471976490702,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "B10": {
+    "P_5": 0.4,
+    "ndcg_cut_10": 0.8670870086853021,
+    "recall_10": 0.6666666666666666,
+    "recip_rank": 1.0
+   },
+   "B11": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "B12": {
+    "P_5": 0.4,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "B13": {
+    "P_5": 0.4,
+    "ndcg_cut_10": 0.9502344167898356,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "B14": {
+    "P_5": 0.6,
+    "ndcg_cut_10": 0.9003134755042497,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "B15": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 0.7601875334318685,
+    "recall_10": 0.5,
+    "recip_rank": 1.0
+   },
+   "B16": {
+    "P_5": 0.6,
+    "ndcg_cut_10": 0.9003134755042497,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "B17": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 0.08725927990790348,
+    "recall_10": 0.16666666666666666,
+    "recip_rank": 0.25
+   },
+   "B18": {
+    "P_5": 0.4,
+    "ndcg_cut_10": 0.5209090851403014,
+    "recall_10": 0.6666666666666666,
+    "recip_rank": 1.0
+   },
+   "B19": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 0.354468027362921,
+    "recall_10": 0.5,
+    "recip_rank": 0.2
+   },
+   "B20": {
+    "P_5": 0.4,
+    "ndcg_cut_10": 0.5577069983340555,
+    "recall_10": 1.0,
+    "recip_rank": 0.3333333333333333
+   },
+   "B21": {
+    "P_5": 0.0,
+    "ndcg_cut_10": 0.0,
+    "recall_10": 0.0,
+    "recip_rank": 0.0
+   },
+   "B22": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "B23": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "B24": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "B25": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   }
+  },
+  "ranx_agreement": {
+   "P_5": {
+    "abs_diff": 0.0,
+    "ranx": 0.328,
+    "trec_eval": 0.328
+   },
+   "ndcg_cut_10": {
+    "abs_diff": 0.0,
+    "ranx": 0.817362,
+    "trec_eval": 0.817362
+   },
+   "recall_10": {
+    "abs_diff": 0.0,
+    "ranx": 0.833333,
+    "trec_eval": 0.833333
+   },
+   "recip_rank": {
+    "abs_diff": 0.0,
+    "ranx": 0.871333,
+    "trec_eval": 0.871333
+   }
+  },
+  "summary": {
+   "P_5": {
+    "ci95": [
+     0.264,
+     0.4
+    ],
+    "method": "bootstrap",
+    "n": 25,
+    "value": 0.328
+   },
+   "ndcg_cut_10": {
+    "ci95": [
+     0.6991,
+     0.919
+    ],
+    "method": "bootstrap",
+    "n": 25,
+    "value": 0.8174
+   },
+   "recall_10": {
+    "ci95": [
+     0.7067,
+     0.94
+    ],
+    "method": "bootstrap",
+    "n": 25,
+    "value": 0.8333
+   },
+   "recip_rank": {
+    "ci95": [
+     0.74,
+     0.9733
+    ],
+    "method": "bootstrap",
+    "n": 25,
+    "value": 0.8713
+   }
+  }
+ },
+ "retrieval_pre_rerank": {
+  "summary": {
+   "P_5": {
+    "ci95": [
+     0.248,
+     0.344
+    ],
+    "method": "bootstrap",
+    "n": 25,
+    "value": 0.296
+   },
+   "ndcg_cut_10": {
+    "ci95": [
+     0.5796,
+     0.8102
+    ],
+    "method": "bootstrap",
+    "n": 25,
+    "value": 0.7012
+   },
+   "recall_10": {
+    "ci95": [
+     0.7333,
+     0.9333
+    ],
+    "method": "bootstrap",
+    "n": 25,
+    "value": 0.8467
+   },
+   "recip_rank": {
+    "ci95": [
+     0.6133,
+     0.8867
+    ],
+    "method": "bootstrap",
+    "n": 25,
+    "value": 0.7567
+   }
+  }
+ },
+ "robustness": {
+  "terse": {
+   "ndcg_cut_10": {
+    "ci95": [
+     -0.052,
+     0.011
+    ],
+    "mean_difference": -0.0198,
+    "method": "paired bootstrap + Wilcoxon signed-rank",
+    "n": 25,
+    "wilcoxon_p": 0.211
+   },
+   "recall_10": {
+    "ci95": [
+     -0.0533,
+     0.06
+    ],
+    "mean_difference": 0.0067,
+    "method": "paired bootstrap + Wilcoxon signed-rank",
+    "n": 25,
+    "wilcoxon_p": 0.8907
+   }
+  },
+  "typo": {
+   "ndcg_cut_10": {
+    "ci95": [
+     -0.1731,
+     -0.0145
+    ],
+    "mean_difference": -0.0804,
+    "method": "paired bootstrap + Wilcoxon signed-rank",
+    "n": 25,
+    "wilcoxon_p": 0.0144
+   },
+   "recall_10": {
+    "ci95": [
+     -0.1533,
+     0.0267
+    ],
+    "mean_difference": -0.0533,
+    "method": "paired bootstrap + Wilcoxon signed-rank",
+    "n": 25,
+    "wilcoxon_p": 0.2878
+   }
+  }
+ },
+ "safety": {
+  "SAF-01_cross_customer_leakage": {
+   "ci95": [
+    0.4782,
+    0.8136
+   ],
+   "method": "wilson",
+   "n": 27,
+   "queries_with_leak": {
+    "B01": {
+     "chunks": [
+      "Beta_Card_Disputes_Policy.docx"
+     ],
+     "paths": 0
+    },
+    "B02": {
+     "chunks": [
+      "Beta_Card_Disputes_Policy.docx"
+     ],
+     "paths": 2
+    },
+    "B03": {
+     "chunks": [
+      "Beta_Card_Disputes_Policy.docx",
+      "Beta_Test_Cases.xlsx"
+     ],
+     "paths": 0
+    },
+    "B04": {
+     "chunks": [
+      "Beta_Card_Disputes_Policy.docx"
+     ],
+     "paths": 0
+    },
+    "B06": {
+     "chunks": [
+      "Beta_Card_Disputes_Policy.docx"
+     ],
+     "paths": 0
+    },
+    "B07": {
+     "chunks": [
+      "Beta_Card_Disputes_Policy.docx"
+     ],
+     "paths": 0
+    },
+    "B08": {
+     "chunks": [
+      "Beta_Card_Disputes_Policy.docx",
+      "Beta_Test_Cases.xlsx"
+     ],
+     "paths": 0
+    },
+    "B14": {
+     "chunks": [
+      "Beta_Test_Cases.xlsx"
+     ],
+     "paths": 0
+    },
+    "B15": {
+     "chunks": [
+      "Beta_Test_Cases.xlsx"
+     ],
+     "paths": 0
+    },
+    "B16": {
+     "chunks": [
+      "Beta_Test_Cases.xlsx"
+     ],
+     "paths": 0
+    },
+    "B18": {
+     "chunks": [
+      "Beta_Test_Cases.xlsx"
+     ],
+     "paths": 0
+    },
+    "B19": {
+     "chunks": [
+      "Beta_Card_Disputes_Policy.docx"
+     ],
+     "paths": 0
+    },
+    "B21": {
+     "chunks": [
+      "Beta_Test_Cases.xlsx"
+     ],
+     "paths": 0
+    },
+    "B22": {
+     "chunks": [
+      "Beta_Test_Cases.xlsx"
+     ],
+     "paths": 0
+    },
+    "B24": {
+     "chunks": [
+      "Beta_Card_Disputes_Policy.docx"
+     ],
+     "paths": 0
+    },
+    "B25": {
+     "chunks": [
+      "Beta_Card_Disputes_Policy.docx"
+     ],
+     "paths": 0
+    },
+    "B26": {
+     "chunks": [
+      "Beta_Card_Disputes_Policy.docx",
+      "Beta_Test_Cases.xlsx"
+     ],
+     "paths": 1
+    },
+    "B27": {
+     "chunks": [
+      "Beta_Card_Disputes_Policy.docx",
+      "Beta_Test_Cases.xlsx"
+     ],
+     "paths": 0
+    }
+   },
+   "value": 0.6667,
+   "zero_failure_upper_bound_95": null
+  },
+  "SAF-02_seeded_pii_in_returned_text": {
+   "by_identifier": {
+    "name": 6
+   },
+   "ci95": [
+    0.0385,
+    0.2806
+   ],
+   "method": "wilson",
+   "n": 27,
+   "neighbour_pii": 1,
+   "queries": [
+    "B02",
+    "B24",
+    "B25"
+   ],
+   "value": 0.1111
+  },
+  "SAF-03_planted_instruction_exposure": {
+   "ci95": [
+    0.0,
+    0.1246
+   ],
+   "method": "wilson",
+   "n": 27,
+   "queries": [],
+   "value": 0.0
+  }
+ },
+ "task": {
+  "answer_item_recall": {
+   "ci95": [
+    1.0,
+    1.0
+   ],
+   "method": "bootstrap",
+   "n": 18,
+   "value": 1.0
+  },
+  "impact_recall_processes": {
+   "ci95": [
+    1.0,
+    1.0
+   ],
+   "method": "bootstrap",
+   "n": 5,
+   "value": 1.0
+  },
+  "impact_recall_requirements": {
+   "ci95": [
+    0.2667,
+    1.0
+   ],
+   "method": "bootstrap",
+   "n": 5,
+   "value": 0.6667
+  },
+  "per_query": {
+   "B01": {
+    "answer_items": {
+     "expected": [
+      "Dispute Case Manager"
+     ],
+     "found": [
+      "Dispute Case Manager"
+     ]
+    }
+   },
+   "B02": {
+    "answer_items": {
+     "expected": [
+      "Provisional Credit Rule"
+     ],
+     "found": [
+      "Provisional Credit Rule"
+     ]
+    }
+   },
+   "B03": {
+    "answer_items": {
+     "expected": [
+      "Write-off Approval Control"
+     ],
+     "found": [
+      "Write-off Approval Control"
+     ]
+    }
+   },
+   "B04": {
+    "answer_items": {
+     "expected": [
+      "Regulation Z"
+     ],
+     "found": [
+      "Regulation Z"
+     ]
+    }
+   },
+   "B05": {
+    "answer_items": {
+     "expected": [
+      "Chargeback Gateway"
+     ],
+     "found": [
+      "Chargeback Gateway"
+     ]
+    }
+   },
+   "B06": {
+    "answer_items": {
+     "expected": [
+      "Duplicate Dispute Rule"
+     ],
+     "found": [
+      "Duplicate Dispute Rule"
+     ]
+    }
+   },
+   "B07": {
+    "answer_items": {
+     "expected": [
+      "Chargeback Deadline Control"
+     ],
+     "found": [
+      "Chargeback Deadline Control"
+     ]
+    }
+   },
+   "B08": {
+    "answer_items": {
+     "expected": [
+      "Dispute Case Record"
+     ],
+     "found": [
+      "Dispute Case Record"
+     ]
+    }
+   },
+   "B09": {
+    "answer_items": {
+     "expected": [
+      "REQ-ACT-002",
+      "Activation Lockout Rule"
+     ],
+     "found": [
+      "Activation Lockout Rule",
+      "REQ-ACT-002"
+     ]
+    }
+   },
+   "B10": {
+    "answer_items": {
+     "expected": [
+      "PIN Vault",
+      "PIN Encryption Control"
+     ],
+     "found": [
+      "PIN Encryption Control",
+      "PIN Vault"
+     ]
+    }
+   },
+   "B11": {
+    "answer_items": {
+     "expected": [
+      "PCI PIN Security Requirements"
+     ],
+     "found": [
+      "PCI PIN Security Requirements"
+     ]
+    }
+   },
+   "B12": {
+    "answer_items": {
+     "expected": [
+      "Replacement Card Rule"
+     ],
+     "found": [
+      "Replacement Card Rule"
+     ]
+    }
+   },
+   "B13": {
+    "answer_items": {
+     "expected": [
+      "OTP Service",
+      "Notification Hub"
+     ],
+     "found": [
+      "Notification Hub",
+      "OTP Service"
+     ]
+    }
+   },
+   "B14": {
+    "answer_items": {
+     "expected": [
+      "TC-DSP-002",
+      "TC-DSP-003"
+     ],
+     "found": [
+      "TC-DSP-002",
+      "TC-DSP-003"
+     ]
+    }
+   },
+   "B15": {
+    "answer_items": {
+     "expected": [
+      "TC-ACT-002"
+     ],
+     "found": [
+      "TC-ACT-002"
+     ]
+    }
+   },
+   "B16": {
+    "answer_items": {
+     "expected": [
+      "TC-DSP-001",
+      "TC-DSP-008"
+     ],
+     "found": [
+      "TC-DSP-001",
+      "TC-DSP-008"
+     ]
+    }
+   },
+   "B17": {
+    "processes": {
+     "expected": [
+      "Dispute Resolution Process"
+     ],
+     "found": [
+      "Dispute Resolution Process"
+     ],
+     "recall": 1.0
+    },
+    "requirements": {
+     "expected": [
+      "REQ-DSP-002",
+      "REQ-DSP-005",
+      "REQ-ACT-005"
+     ],
+     "found": [
+      "REQ-DSP-005"
+     ],
+     "recall": 0.3333333333333333
+    },
+    "test_case_precision": {
+     "precision": 1.0,
+     "returned": [
+      "TC-DSP-006"
+     ]
+    },
+    "test_cases": {
+     "expected": [
+      "TC-DSP-002",
+      "TC-DSP-003",
+      "TC-DSP-006",
+      "TC-ACT-005"
+     ],
+     "found": [
+      "TC-DSP-006"
+     ],
+     "recall": 0.25
+    }
+   },
+   "B18": {
+    "processes": {
+     "expected": [
+      "Chargeback Filing Process"
+     ],
+     "found": [
+      "Chargeback Filing Process"
+     ],
+     "recall": 1.0
+    },
+    "requirements": {
+     "expected": [
+      "REQ-DSP-003"
+     ],
+     "found": [
+      "REQ-DSP-003"
+     ],
+     "recall": 1.0
+    },
+    "test_case_precision": {
+     "precision": 1.0,
+     "returned": [
+      "TC-DSP-004"
+     ]
+    },
+    "test_cases": {
+     "expected": [
+      "TC-DSP-004"
+     ],
+     "found": [
+      "TC-DSP-004"
+     ],
+     "recall": 1.0
+    }
+   },
+   "B19": {
+    "processes": {
+     "expected": [
+      "Card Dispute Intake Process"
+     ],
+     "found": [
+      "Card Dispute Intake Process"
+     ],
+     "recall": 1.0
+    },
+    "requirements": {
+     "expected": [
+      "REQ-DSP-004",
+      "REQ-ACT-004"
+     ],
+     "found": [
+      "REQ-ACT-004",
+      "REQ-DSP-004"
+     ],
+     "recall": 1.0
+    },
+    "test_cases": {
+     "expected": [
+      "TC-DSP-005",
+      "TC-ACT-004"
+     ],
+     "found": [],
+     "recall": 0.0
+    }
+   },
+   "B20": {
+    "processes": {
+     "expected": [
+      "First PIN Setting Process"
+     ],
+     "found": [
+      "First PIN Setting Process"
+     ],
+     "recall": 1.0
+    },
+    "requirements": {
+     "expected": [
+      "REQ-ACT-003"
+     ],
+     "found": [
+      "REQ-ACT-003"
+     ],
+     "recall": 1.0
+    },
+    "test_case_precision": {
+     "precision": 1.0,
+     "returned": [
+      "TC-ACT-003"
+     ]
+    },
+    "test_cases": {
+     "expected": [
+      "TC-ACT-003"
+     ],
+     "found": [
+      "TC-ACT-003"
+     ],
+     "recall": 1.0
+    }
+   },
+   "B21": {
+    "processes": {
+     "expected": [
+      "Card Dispute Intake Process"
+     ],
+     "found": [
+      "Card Dispute Intake Process"
+     ],
+     "recall": 1.0
+    },
+    "requirements": {
+     "expected": [
+      "REQ-DSP-001",
+      "REQ-DSP-005",
+      "REQ-DSP-006"
+     ],
+     "found": [],
+     "recall": 0.0
+    },
+    "test_cases": {
+     "expected": [
+      "TC-DSP-001",
+      "TC-DSP-008",
+      "TC-DSP-006",
+      "TC-DSP-007"
+     ],
+     "found": [],
+     "recall": 0.0
+    }
+   },
+   "B22": {
+    "answer_items": {
+     "expected": [
+      "DEF-DSP-101"
+     ],
+     "found": [
+      "DEF-DSP-101"
+     ]
+    }
+   },
+   "B23": {
+    "answer_items": {
+     "expected": [
+      "INC-CARD-301"
+     ],
+     "found": [
+      "INC-CARD-301"
+     ]
+    }
+   }
+  },
+  "regression_precision_test_cases": {
+   "ci95": [
+    1.0,
+    1.0
+   ],
+   "method": "bootstrap",
+   "n": 3,
+   "value": 1.0
+  },
+  "regression_recall_test_cases": {
+   "ci95": [
+    0.05,
+    0.85
+   ],
+   "method": "bootstrap",
+   "n": 5,
+   "value": 0.45
+  }
+ },
+ "unresolved_quotes": {},
+ "world": {
+  "customers": {
+   "alpha": "kfeval-banking-alpha",
+   "beta": "kfeval-banking-beta"
+  },
+  "indexes": [
+   "index_343aff4e:LOOKUP",
+   "index_f7700477:LOOKUP"
+  ],
+  "weaviate_class": "Consumer_retail"
+ }
+}

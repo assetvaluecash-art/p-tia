@@ -3015,7 +3015,7 @@ class IEClient:
                             error=str(exc),
                             consecutive_failures=consecutive_failures,
                         )
-                        print(f"[IE] Batch {batch_num} FAILED after retries — skipping ({consecutive_failures} consecutive failures)", flush=True)
+                        print(f"[IE] Batch {batch_num} FAILED after retries - skipping ({consecutive_failures} consecutive failures)", flush=True)
                         
                         if consecutive_failures >= MAX_CONSECUTIVE_FAILURES:
                             raise RuntimeError(

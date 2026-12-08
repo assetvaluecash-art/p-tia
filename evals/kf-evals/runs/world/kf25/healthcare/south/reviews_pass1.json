@@ -1,0 +1,272 @@
+[
+ {
+  "review_id": "rv-c7c394df5a7b",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Clm-001",
+   "domain": "health_insurance",
+   "block_id": "d4dddf8a-5af9-5362-8a82-a4a31788194e",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqClm001",
+     "Req Clm 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The South Claims Platform shall deny claims when the member has no active coverage in the South Eligibility Hub.",
+   "source_file": "South_Claims_Policy.docx",
+   "temporary_id": "d4dddf8a-5af9-5362-8a82-a4a31788194e:ent:0:4d784ba8",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-c7c394df5a7b",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 21:05:51.452816+00:00",
+   "resolved_at": "2026-12-06 21:05:51.452816+00:00",
+   "event_id": "982c15e3-7de4-4db8-9123-4911304ec861",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-524e13fdf2d3",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Clm-001",
+   "domain": "health_insurance",
+   "block_id": "1ac93009-db29-52a8-b5cf-726f58a75f8a",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcClm001",
+     "Tc Clm 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "South claim denied without active coverage",
+   "source_file": "South_Test_Cases.xlsx",
+   "temporary_id": "1ac93009-db29-52a8-b5cf-726f58a75f8a:ent:0:282880c4",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-524e13fdf2d3",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 21:05:51.905535+00:00",
+   "resolved_at": "2026-12-06 21:05:51.905535+00:00",
+   "event_id": "c6fe7c3e-8559-40e7-9520-2496922979fc",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-6af421b0fef2",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Clm-001",
+   "domain": "health_insurance",
+   "block_id": "1ac93009-db29-52a8-b5cf-726f58a75f8a",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqClm001",
+     "Req Clm 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "South_Test_Cases.xlsx",
+   "temporary_id": "1ac93009-db29-52a8-b5cf-726f58a75f8a:ent:1:014cbcde",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-6af421b0fef2",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 21:05:52.360343+00:00",
+   "resolved_at": "2026-12-06 21:05:52.360343+00:00",
+   "event_id": "a7ef9031-168e-4cd5-8dc4-a649d5c4532e",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-4c720ae26b15",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Clm-090",
+   "domain": "health_insurance",
+   "block_id": "9e8d921f-6ac3-508e-a07f-48373a06bfd7",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcClm090",
+     "Tc Clm 090"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "South physical therapy authorization after twelve visits",
+   "source_file": "South_Test_Cases.xlsx",
+   "temporary_id": "9e8d921f-6ac3-508e-a07f-48373a06bfd7:ent:0:29469e20",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-4c720ae26b15",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 21:05:52.779454+00:00",
+   "resolved_at": "2026-12-06 21:05:52.779454+00:00",
+   "event_id": "5862c63a-fd03-40ca-8156-cc3081515ce5",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-2d7f5e37b345",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Clm-001",
+   "domain": "health_insurance",
+   "block_id": "9e8d921f-6ac3-508e-a07f-48373a06bfd7",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqClm001",
+     "Req Clm 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Claims",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "South_Test_Cases.xlsx",
+   "temporary_id": "9e8d921f-6ac3-508e-a07f-48373a06bfd7:ent:1:b41a38b7",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-2d7f5e37b345",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 21:05:53.259744+00:00",
+   "resolved_at": "2026-12-06 21:05:53.259744+00:00",
+   "event_id": "6f4274a5-6a81-4d75-b76f-206e02c3c6b6",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ }
+]

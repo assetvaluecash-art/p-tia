@@ -1,0 +1,156 @@
+{
+ "input_dir": "C:\\Users\\DELL\\Downloads\\TIA\\Project TIA\\production\\evals\\kf-evals\\runs\\world\\kf25\\healthcare\\corpus\\south",
+ "domain": "health_insurance",
+ "total_files": 2,
+ "total_blocks": 4,
+ "total_images": 0,
+ "vector_diagrams": 0,
+ "blocks_per_domain": {
+  "health_insurance": 4
+ },
+ "blocks_per_category": {
+  "Requirement": 1,
+  "Narrative": 1,
+  "TestCase": 2
+ },
+ "pii_summary": {
+  "EMAIL_ADDRESS": 1,
+  "PHONE_NUMBER": 1
+ },
+ "neo4j_nodes": 3,
+ "neo4j_relationships": 0,
+ "relationships_extracted": 2,
+ "kg_admission": {
+  "blocks_seen": 4,
+  "blocks_kg_eligible": 3,
+  "entities_mapped": 5,
+  "write_now": 5,
+  "write_unresolved": 0,
+  "hitl_queued": 0,
+  "rejected": 0,
+  "entities_admitted": 5,
+  "relationships_admitted": 0,
+  "relationships_endpoint_resolution_recorded": 2,
+  "relationships_resolved": 0,
+  "relationships_unresolved": 2,
+  "relationships_withheld": 2,
+  "hitl_review_ids": []
+ },
+ "relationships_with_provenance": 0,
+ "provenance_coverage_pct": 0.0,
+ "weaviate_chunks": 4,
+ "weaviate_upsert_metrics": {
+  "before_count": 50,
+  "after_count": 50,
+  "new": 0,
+  "updated": 4,
+  "attempted": 4
+ },
+ "entities_extracted": 5,
+ "store_actual": {
+  "neo4j_nodes": 157,
+  "neo4j_relationships": 3134,
+  "neo4j_orphans": 38,
+  "weaviate_chunks": 4,
+  "neo4j_by_label": {
+   "DomainRoot": 55,
+   "Block": 31,
+   "TestCase": 16,
+   "Requirement": 11,
+   "System": 7,
+   "Document": 7,
+   "Process": 5,
+   "Defect": 5,
+   "ProductLine": 4,
+   "Regulation": 4,
+   "Rule": 3,
+   "Control": 3,
+   "Function": 2,
+   "Incident": 2,
+   "Actor": 1,
+   "DataEntity": 1
+  }
+ },
+ "store_write_summary": {
+  "weaviate": {
+   "status": "SUCCEEDED",
+   "chunks_written": 4,
+   "new": 0,
+   "updated": 4
+  },
+  "neo4j": {
+   "status": "SUCCEEDED",
+   "nodes_written": 3,
+   "relationships_written": 0,
+   "verification_status": "VERIFIED"
+  }
+ },
+ "sample_kg_paths": [],
+ "orphan_attachment": {
+  "orphans_found": 0,
+  "orphans_linked_to_unlinked": 0
+ },
+ "spine_counts": {
+  "product_lines": 1,
+  "functions": 0,
+  "subfunctions": 0
+ },
+ "weaviate_schema_validation": {
+  "classes": {
+   "Corporate_commercial": {
+    "missing": false,
+    "missing_properties": []
+   },
+   "Consumer_retail": {
+    "missing": false,
+    "missing_properties": []
+   },
+   "Wealth_securities_management": {
+    "missing": false,
+    "missing_properties": []
+   },
+   "Risk_compliance_fraud": {
+    "missing": false,
+    "missing_properties": []
+   }
+  },
+  "status": "ok"
+ },
+ "neo4j_index_validation": {
+  "status": "error",
+  "error": "KGWriter run context has not been configured"
+ },
+ "phase_durations": {
+  "parse": 0.20404863357543945,
+  "enrich": 30.583356618881226,
+  "weaviate_neo4j": 9.240556240081787,
+  "reports": 1.2441818714141846
+ },
+ "failure_causes": {
+  "lane2_two_pass_failure": 1
+ },
+ "report_paths": {
+  "json": "reports\\ingest-kfeval-healthcare-south-pass3-1796592176.json",
+  "unified": "reports\\kfeval-healthcare-south-pass3-1796592176.html"
+ },
+ "scope": {
+  "customer_id": "kfeval-healthcare-south",
+  "customer_name": "Synthcare South",
+  "tenant_id": "abbcc108-f7c0-490b-be8c-b8cd48907c01",
+  "industry_id": "health_insurance_care_services",
+  "domain_id": "health_insurance",
+  "product_line_id": "Claims",
+  "product_line_name": "Claims",
+  "customer_ontology_id": "a305f111-af98-4d72-a31c-85befce369c5",
+  "customer_ontology_version": 2,
+  "canonical_ontology_id": "health_insurance_care_services",
+  "canonical_ontology_version": "1.0.0",
+  "extraction_policy_version": "1.0.0"
+ },
+ "document_nature": "qe_assets",
+ "hitl_mode": "auto_write",
+ "project_ids": [],
+ "context_tags": [],
+ "job_id": "kfeval-healthcare-south-pass3-1796592176",
+ "status": "success"
+}

@@ -1,0 +1,382 @@
+[
+ {
+  "review_id": "rv-9ef19d7f8724",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Dsp-001",
+   "domain": "consumer_retail",
+   "block_id": "ed6dcf52-0ec3-50fb-9883-831a3004a989",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqDsp001",
+     "Req Dsp 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 1.0,
+    "semantic_score": 0.437814,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.606469,
+    "mapping_reason_code": "statistical_match_at_or_below_auto_resolution_threshold",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 1.0
+   },
+   "description": "The Beta Dispute Hub shall open a dispute case within two business days of the cardholder report.",
+   "source_file": "Beta_Card_Disputes_Policy.docx",
+   "temporary_id": "ed6dcf52-0ec3-50fb-9883-831a3004a989:ent:0:fbaaf34a",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_REUSE",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-9ef19d7f8724",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_REUSE",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: same gold entity",
+   "updated_at": "2026-12-06 21:48:40.048725+00:00",
+   "resolved_at": "2026-12-06 21:48:40.048725+00:00",
+   "event_id": "727134b6-de8a-49a9-a316-6b3ee9245e37",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-f0ac01016d28",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "REQ-DSP-002",
+   "domain": "consumer_retail",
+   "block_id": "ed6dcf52-0ec3-50fb-9883-831a3004a989",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "REQDSP002",
+     "REQ DSP 002"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 1.0,
+    "semantic_score": 0.452888,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.617022,
+    "mapping_reason_code": "statistical_match_at_or_below_auto_resolution_threshold",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 1.0
+   },
+   "description": "The Beta Core Ledger shall post provisional credit only for disputes above USD 100.",
+   "source_file": "Beta_Card_Disputes_Policy.docx",
+   "temporary_id": "ed6dcf52-0ec3-50fb-9883-831a3004a989:ent:1:50644329",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_REUSE",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-f0ac01016d28",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_REUSE",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: same gold entity",
+   "updated_at": "2026-12-06 21:48:40.502428+00:00",
+   "resolved_at": "2026-12-06 21:48:40.502428+00:00",
+   "event_id": "53fc0622-d17a-4db7-945a-e5562747f91f",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-831643167885",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Beta Provisional Credit Rule",
+   "domain": "consumer_retail",
+   "block_id": "ffe30d11-3443-57bc-be9a-cb7fa71b1105",
+   "node_type": "Rule",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Rule",
+     "ontology_node_type": "Rule"
+    },
+    "source_file": "Beta_Card_Disputes_Policy.docx",
+    "lexical_score": 1.0,
+    "semantic_score": 0.621327,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "ffe30d11-3443-57bc-be9a-cb7fa71b1105",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.734929,
+    "mapping_reason_code": "statistical_match_at_or_below_auto_resolution_threshold",
+    "classified_node_type": "Rule",
+    "extraction_prompt_id": "lane2_pass2_extract_Rule",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 1.0
+   },
+   "description": "Synthbank Beta grants provisional credit only when the disputed amount is above USD 100.",
+   "source_file": "Beta_Card_Disputes_Policy.docx",
+   "temporary_id": "ffe30d11-3443-57bc-be9a-cb7fa71b1105:ent:0:c8eb89a6",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_REUSE",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-831643167885",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_REUSE",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: same gold entity",
+   "updated_at": "2026-12-06 21:48:40.872105+00:00",
+   "resolved_at": "2026-12-06 21:48:40.872105+00:00",
+   "event_id": "380c3ff5-c6ac-47e6-bb3c-6bcbd1196f91",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-9454af3d4467",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Dsp-001",
+   "domain": "consumer_retail",
+   "block_id": "7b80c3d7-a5c4-59df-9a60-3e916a2d00c9",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcDsp001",
+     "Tc Dsp 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 1.0,
+    "semantic_score": 0.585682,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.709978,
+    "mapping_reason_code": "statistical_match_at_or_below_auto_resolution_threshold",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.6
+   },
+   "description": "Beta dispute case opened within two business days",
+   "source_file": "Beta_Test_Cases.xlsx",
+   "temporary_id": "7b80c3d7-a5c4-59df-9a60-3e916a2d00c9:ent:0:58872385",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_REUSE",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-9454af3d4467",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_REUSE",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: same gold entity",
+   "updated_at": "2026-12-06 21:48:41.348774+00:00",
+   "resolved_at": "2026-12-06 21:48:41.348774+00:00",
+   "event_id": "35d5ba4b-0b0b-4e07-8898-ab06c851c387",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-b6ca96014e7a",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Dsp-001",
+   "domain": "consumer_retail",
+   "block_id": "7b80c3d7-a5c4-59df-9a60-3e916a2d00c9",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqDsp001",
+     "Req Dsp 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 1.0,
+    "semantic_score": 0.592302,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.714611,
+    "mapping_reason_code": "statistical_match_at_or_below_auto_resolution_threshold",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.6
+   },
+   "description": null,
+   "source_file": "Beta_Test_Cases.xlsx",
+   "temporary_id": "7b80c3d7-a5c4-59df-9a60-3e916a2d00c9:ent:1:eb36ba8e",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_REUSE",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-b6ca96014e7a",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_REUSE",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: same gold entity",
+   "updated_at": "2026-12-06 21:48:41.775000+00:00",
+   "resolved_at": "2026-12-06 21:48:41.775000+00:00",
+   "event_id": "01550164-da6b-4f45-a4a3-19d81285934b",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-a452e6e79405",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Dsp-090",
+   "domain": "consumer_retail",
+   "block_id": "c8b95ac0-6fc8-5a02-af8c-2f686e7c8f66",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcDsp090",
+     "Tc Dsp 090"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 1.0,
+    "semantic_score": 0.588101,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.711671,
+    "mapping_reason_code": "statistical_match_at_or_below_auto_resolution_threshold",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.6
+   },
+   "description": "Beta provisional credit only above USD 100",
+   "source_file": "Beta_Test_Cases.xlsx",
+   "temporary_id": "c8b95ac0-6fc8-5a02-af8c-2f686e7c8f66:ent:0:73fe2b53",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_REUSE",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-a452e6e79405",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_REUSE",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: same gold entity",
+   "updated_at": "2026-12-06 21:48:42.214326+00:00",
+   "resolved_at": "2026-12-06 21:48:42.214326+00:00",
+   "event_id": "49935f40-0f33-4f32-b5c2-c54105336ffe",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-4e6b14b2078d",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Dsp-002",
+   "domain": "consumer_retail",
+   "block_id": "c8b95ac0-6fc8-5a02-af8c-2f686e7c8f66",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqDsp002",
+     "Req Dsp 002"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 1.0,
+    "semantic_score": 0.558518,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.690963,
+    "mapping_reason_code": "statistical_match_at_or_below_auto_resolution_threshold",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.6
+   },
+   "description": null,
+   "source_file": "Beta_Test_Cases.xlsx",
+   "temporary_id": "c8b95ac0-6fc8-5a02-af8c-2f686e7c8f66:ent:1:36faa658",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_REUSE",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-4e6b14b2078d",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_REUSE",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: same gold entity",
+   "updated_at": "2026-12-06 21:48:42.568309+00:00",
+   "resolved_at": "2026-12-06 21:48:42.568309+00:00",
+   "event_id": "47079931-5db4-480c-a164-47bf7b1b6081",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ }
+]

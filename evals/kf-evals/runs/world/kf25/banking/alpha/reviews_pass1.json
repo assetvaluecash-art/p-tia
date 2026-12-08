@@ -1,0 +1,5437 @@
+[
+ {
+  "review_id": "rv-22b9915940f7",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Card Ledger",
+   "domain": "consumer_retail",
+   "block_id": "5f233ddf-3ea6-5475-8ca9-2df1902fa61e",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TechnicalSystem",
+     "ontology_node_type": "System"
+    },
+    "source_file": "Alpha_Card_Activation_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "5f233ddf-3ea6-5475-8ca9-2df1902fa61e",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "TechnicalSystem",
+    "extraction_prompt_id": "lane2_pass2_extract_TechnicalSystem",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Activation_FSD.docx",
+   "temporary_id": "5f233ddf-3ea6-5475-8ca9-2df1902fa61e:ent:0:9f415b36",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-22b9915940f7",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:16.719595+00:00",
+   "resolved_at": "2026-12-06 20:25:16.719595+00:00",
+   "event_id": "ca0986ab-9ed8-468e-9103-c5b0c865653f",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-f4b69c0c63f0",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Notification Hub",
+   "domain": "consumer_retail",
+   "block_id": "5f233ddf-3ea6-5475-8ca9-2df1902fa61e",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TechnicalSystem",
+     "ontology_node_type": "System"
+    },
+    "source_file": "Alpha_Card_Activation_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "5f233ddf-3ea6-5475-8ca9-2df1902fa61e",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "TechnicalSystem",
+    "extraction_prompt_id": "lane2_pass2_extract_TechnicalSystem",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Activation_FSD.docx",
+   "temporary_id": "5f233ddf-3ea6-5475-8ca9-2df1902fa61e:ent:1:a633907e",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-f4b69c0c63f0",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:17.769731+00:00",
+   "resolved_at": "2026-12-06 20:25:17.769731+00:00",
+   "event_id": "8827343d-4054-4c80-b747-983d58081ea3",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-42e1b4b6e278",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Card Activation Service",
+   "domain": "consumer_retail",
+   "block_id": "5f233ddf-3ea6-5475-8ca9-2df1902fa61e",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TechnicalSystem",
+     "ontology_node_type": "System"
+    },
+    "source_file": "Alpha_Card_Activation_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "5f233ddf-3ea6-5475-8ca9-2df1902fa61e",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "TechnicalSystem",
+    "extraction_prompt_id": "lane2_pass2_extract_TechnicalSystem",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Activation_FSD.docx",
+   "temporary_id": "5f233ddf-3ea6-5475-8ca9-2df1902fa61e:ent:2:0094dfc8",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-42e1b4b6e278",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:18.121711+00:00",
+   "resolved_at": "2026-12-06 20:25:18.121711+00:00",
+   "event_id": "8781aaf5-9059-4c88-9d2e-4a874b57d37f",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-d281a6537f9d",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Pin Vault",
+   "domain": "consumer_retail",
+   "block_id": "5f233ddf-3ea6-5475-8ca9-2df1902fa61e",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TechnicalSystem",
+     "ontology_node_type": "System"
+    },
+    "source_file": "Alpha_Card_Activation_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "5f233ddf-3ea6-5475-8ca9-2df1902fa61e",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "TechnicalSystem",
+    "extraction_prompt_id": "lane2_pass2_extract_TechnicalSystem",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Activation_FSD.docx",
+   "temporary_id": "5f233ddf-3ea6-5475-8ca9-2df1902fa61e:ent:3:6c4ba903",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-d281a6537f9d",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:18.586310+00:00",
+   "resolved_at": "2026-12-06 20:25:18.586310+00:00",
+   "event_id": "db4d085d-1b48-45ca-b187-b26898a2e6a1",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-674ede045260",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Otp Service",
+   "domain": "consumer_retail",
+   "block_id": "5f233ddf-3ea6-5475-8ca9-2df1902fa61e",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TechnicalSystem",
+     "ontology_node_type": "System"
+    },
+    "source_file": "Alpha_Card_Activation_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "5f233ddf-3ea6-5475-8ca9-2df1902fa61e",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "TechnicalSystem",
+    "extraction_prompt_id": "lane2_pass2_extract_TechnicalSystem",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Activation_FSD.docx",
+   "temporary_id": "5f233ddf-3ea6-5475-8ca9-2df1902fa61e:ent:4:dc544e19",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-674ede045260",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:19.002550+00:00",
+   "resolved_at": "2026-12-06 20:25:19.002550+00:00",
+   "event_id": "e0c5243c-f45b-44da-97c1-1c1a0422314c",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-de59221c4f32",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Act-001",
+   "domain": "consumer_retail",
+   "block_id": "db13b257-8041-573e-b841-9d276f222bfa",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqAct001",
+     "Req Act 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Card Activation Service shall activate a card only after the cardholder enters a valid one-time passcode.\nREQ-ACT-002: The Card Activation Service shall lock activation after three failed passcode attempts.\nREQ-ACT-003: The PIN Vault shall accept a new PIN only as an encrypted PIN block.\nREQ-ACT-004: The Notification Hub shall confirm successful activation to the cardholder.\nREQ-ACT-005: The Card Ledger shall reject any authorisation on a card that is not yet active.",
+   "source_file": "Alpha_Card_Activation_FSD.docx",
+   "temporary_id": "db13b257-8041-573e-b841-9d276f222bfa:ent:0:1ece4886",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-de59221c4f32",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:19.340746+00:00",
+   "resolved_at": "2026-12-06 20:25:19.340746+00:00",
+   "event_id": "0abc4e27-33aa-4fca-8172-43ff5f7468c9",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-ae4ea2e4fbc0",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "REQ-ACT-002",
+   "domain": "consumer_retail",
+   "block_id": "db13b257-8041-573e-b841-9d276f222bfa",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "REQACT002",
+     "REQ ACT 002"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Card Activation Service shall lock activation after three failed passcode attempts.",
+   "source_file": "Alpha_Card_Activation_FSD.docx",
+   "temporary_id": "db13b257-8041-573e-b841-9d276f222bfa:ent:1:1c57f10c",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-ae4ea2e4fbc0",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:20.184924+00:00",
+   "resolved_at": "2026-12-06 20:25:20.184924+00:00",
+   "event_id": "372c2cae-6f29-4a56-879f-f813d9154006",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-f2d75213f10c",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "REQ-ACT-003",
+   "domain": "consumer_retail",
+   "block_id": "db13b257-8041-573e-b841-9d276f222bfa",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "REQACT003",
+     "REQ ACT 003"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The PIN Vault shall accept a new PIN only as an encrypted PIN block.",
+   "source_file": "Alpha_Card_Activation_FSD.docx",
+   "temporary_id": "db13b257-8041-573e-b841-9d276f222bfa:ent:2:c87f4b88",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-f2d75213f10c",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:20.961077+00:00",
+   "resolved_at": "2026-12-06 20:25:20.961077+00:00",
+   "event_id": "68b68b3a-a5a1-48fb-87c3-93fe689351dc",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-11fe53e69964",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "REQ-ACT-004",
+   "domain": "consumer_retail",
+   "block_id": "db13b257-8041-573e-b841-9d276f222bfa",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "REQACT004",
+     "REQ ACT 004"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Notification Hub shall confirm successful activation to the cardholder.",
+   "source_file": "Alpha_Card_Activation_FSD.docx",
+   "temporary_id": "db13b257-8041-573e-b841-9d276f222bfa:ent:3:499411a9",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-11fe53e69964",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:21.290678+00:00",
+   "resolved_at": "2026-12-06 20:25:21.290678+00:00",
+   "event_id": "f15a712e-98e6-4844-9964-88f93bc33af4",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-52932d09b63a",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "REQ-ACT-005",
+   "domain": "consumer_retail",
+   "block_id": "db13b257-8041-573e-b841-9d276f222bfa",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "REQACT005",
+     "REQ ACT 005"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Card Ledger shall reject any authorisation on a card that is not yet active.",
+   "source_file": "Alpha_Card_Activation_FSD.docx",
+   "temporary_id": "db13b257-8041-573e-b841-9d276f222bfa:ent:4:fc544532",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-52932d09b63a",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:21.665068+00:00",
+   "resolved_at": "2026-12-06 20:25:21.665068+00:00",
+   "event_id": "90d7742f-e9af-4b47-a350-b06dfaaf66ac",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-c71453235f4e",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Activation Lockout Rule",
+   "domain": "consumer_retail",
+   "block_id": "ae7c3d7f-b200-5c7b-85fa-489c1b5f6012",
+   "node_type": "Rule",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Rule",
+     "ontology_node_type": "Rule"
+    },
+    "source_file": "Alpha_Card_Activation_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "ae7c3d7f-b200-5c7b-85fa-489c1b5f6012",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Rule",
+    "extraction_prompt_id": "lane2_pass2_extract_Rule",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "after three consecutive failed passcode attempts the card activation is locked and the cardholder must call the contact centre to unlock it.",
+   "source_file": "Alpha_Card_Activation_FSD.docx",
+   "temporary_id": "ae7c3d7f-b200-5c7b-85fa-489c1b5f6012:ent:0:56432d2b",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-c71453235f4e",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:22.046695+00:00",
+   "resolved_at": "2026-12-06 20:25:22.046695+00:00",
+   "event_id": "17b9856f-dbf6-484b-9090-271c5e1a82d4",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-c05c514d22e4",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Replacement Card Rule",
+   "domain": "consumer_retail",
+   "block_id": "ae7c3d7f-b200-5c7b-85fa-489c1b5f6012",
+   "node_type": "Rule",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Rule",
+     "ontology_node_type": "Rule"
+    },
+    "source_file": "Alpha_Card_Activation_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "ae7c3d7f-b200-5c7b-85fa-489c1b5f6012",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Rule",
+    "extraction_prompt_id": "lane2_pass2_extract_Rule",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "activating a replacement card automatically blocks the card it replaces.",
+   "source_file": "Alpha_Card_Activation_FSD.docx",
+   "temporary_id": "ae7c3d7f-b200-5c7b-85fa-489c1b5f6012:ent:1:39514e6b",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-c05c514d22e4",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:22.801736+00:00",
+   "resolved_at": "2026-12-06 20:25:22.801736+00:00",
+   "event_id": "d8216437-183f-41c9-a835-a7c4df460bde",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-3525c3fed8e7",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Pin Encryption Control",
+   "domain": "consumer_retail",
+   "block_id": "e48d395a-f41a-567d-8f2a-bd7c57dc9028",
+   "node_type": "Control",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Control",
+     "ontology_node_type": "Control"
+    },
+    "source_file": "Alpha_Card_Activation_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "e48d395a-f41a-567d-8f2a-bd7c57dc9028",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Control",
+    "extraction_prompt_id": "lane2_pass2_extract_Control",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "PIN blocks are encrypted end to end between the app and the PIN Vault, and key ceremonies are dual-controlled. The PIN encryption control is enforced by the PCI PIN Security Requirements.",
+   "source_file": "Alpha_Card_Activation_FSD.docx",
+   "temporary_id": "e48d395a-f41a-567d-8f2a-bd7c57dc9028:ent:0:fc2bbd8a",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-3525c3fed8e7",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:23.276790+00:00",
+   "resolved_at": "2026-12-06 20:25:23.276790+00:00",
+   "event_id": "3e15fc27-d94e-4461-8546-957db08d1495",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-cbaa85aa610c",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Pci Pin Security Requirements",
+   "domain": "consumer_retail",
+   "block_id": "e48d395a-f41a-567d-8f2a-bd7c57dc9028",
+   "node_type": "Regulation",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Control",
+     "ontology_node_type": "Regulation"
+    },
+    "source_file": "Alpha_Card_Activation_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "e48d395a-f41a-567d-8f2a-bd7c57dc9028",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Control",
+    "extraction_prompt_id": "lane2_pass2_extract_Control",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Activation_FSD.docx",
+   "temporary_id": "e48d395a-f41a-567d-8f2a-bd7c57dc9028:ent:1:9ee5a9ca",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-cbaa85aa610c",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:24.043455+00:00",
+   "resolved_at": "2026-12-06 20:25:24.043455+00:00",
+   "event_id": "dd71d8b8-8d46-48ea-bde1-74d32da87acb",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-e925caaf72f9",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Card Activation Service",
+   "domain": "consumer_retail",
+   "block_id": "3790f448-338e-5190-94fe-03292a57e023",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "System"
+    },
+    "source_file": "Alpha_Card_Activation_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "3790f448-338e-5190-94fe-03292a57e023",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Activation_FSD.docx",
+   "temporary_id": "3790f448-338e-5190-94fe-03292a57e023:ent:0:3ba096e5",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-e925caaf72f9",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:24.692768+00:00",
+   "resolved_at": "2026-12-06 20:25:24.692768+00:00",
+   "event_id": "d63dccae-5a75-4ad0-8726-d64ca18bfd02",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-8a59218dfecb",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Pin Vault",
+   "domain": "consumer_retail",
+   "block_id": "3790f448-338e-5190-94fe-03292a57e023",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "System"
+    },
+    "source_file": "Alpha_Card_Activation_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "3790f448-338e-5190-94fe-03292a57e023",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Activation_FSD.docx",
+   "temporary_id": "3790f448-338e-5190-94fe-03292a57e023:ent:1:211a8d67",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-8a59218dfecb",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:25.090400+00:00",
+   "resolved_at": "2026-12-06 20:25:25.090400+00:00",
+   "event_id": "13393854-a191-422c-9e0a-d190a2b088ef",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-ab9d29043e23",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Otp Service",
+   "domain": "consumer_retail",
+   "block_id": "3790f448-338e-5190-94fe-03292a57e023",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "System"
+    },
+    "source_file": "Alpha_Card_Activation_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "3790f448-338e-5190-94fe-03292a57e023",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Activation_FSD.docx",
+   "temporary_id": "3790f448-338e-5190-94fe-03292a57e023:ent:2:c2399830",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-ab9d29043e23",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:25.737327+00:00",
+   "resolved_at": "2026-12-06 20:25:25.737327+00:00",
+   "event_id": "c88ce437-9eb6-4eb0-a997-e0edece62d87",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-ce59193c3671",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Activation Lockout Rule",
+   "domain": "consumer_retail",
+   "block_id": "3790f448-338e-5190-94fe-03292a57e023",
+   "node_type": "Rule",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Rule"
+    },
+    "source_file": "Alpha_Card_Activation_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "3790f448-338e-5190-94fe-03292a57e023",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Activation_FSD.docx",
+   "temporary_id": "3790f448-338e-5190-94fe-03292a57e023:ent:3:7d9e21d5",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-ce59193c3671",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:26.383844+00:00",
+   "resolved_at": "2026-12-06 20:25:26.383844+00:00",
+   "event_id": "4d46cf10-b6fa-47f6-aed8-96ff070a1725",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-ee55d75c2ede",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Pin Encryption Control",
+   "domain": "consumer_retail",
+   "block_id": "3790f448-338e-5190-94fe-03292a57e023",
+   "node_type": "Control",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Control"
+    },
+    "source_file": "Alpha_Card_Activation_FSD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "3790f448-338e-5190-94fe-03292a57e023",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Activation_FSD.docx",
+   "temporary_id": "3790f448-338e-5190-94fe-03292a57e023:ent:4:90fa7574",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-ee55d75c2ede",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:26.797852+00:00",
+   "resolved_at": "2026-12-06 20:25:26.797852+00:00",
+   "event_id": "b8944d2e-be3e-4af5-bad7-75976690815c",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-a431778bc129",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Dispute Case Manager",
+   "domain": "consumer_retail",
+   "block_id": "6e197474-a543-5532-af7b-18d50c0b1a18",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TechnicalSystem",
+     "ontology_node_type": "System"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "6e197474-a543-5532-af7b-18d50c0b1a18",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "TechnicalSystem",
+    "extraction_prompt_id": "lane2_pass2_extract_TechnicalSystem",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "6e197474-a543-5532-af7b-18d50c0b1a18:ent:0:0ec5ec6d",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-a431778bc129",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:27.176479+00:00",
+   "resolved_at": "2026-12-06 20:25:27.176479+00:00",
+   "event_id": "d52e14e7-0e45-44e7-a438-5d54927adb57",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-f4d89cd60027",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Card Ledger",
+   "domain": "consumer_retail",
+   "block_id": "6e197474-a543-5532-af7b-18d50c0b1a18",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TechnicalSystem",
+     "ontology_node_type": "System"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "6e197474-a543-5532-af7b-18d50c0b1a18",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "TechnicalSystem",
+    "extraction_prompt_id": "lane2_pass2_extract_TechnicalSystem",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "6e197474-a543-5532-af7b-18d50c0b1a18:ent:1:a77f6c16",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-f4d89cd60027",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:27.777572+00:00",
+   "resolved_at": "2026-12-06 20:25:27.777572+00:00",
+   "event_id": "a1d796a3-49b8-4e65-9f60-22f73ddb626c",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-21745fe0f0cc",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Chargeback Gateway",
+   "domain": "consumer_retail",
+   "block_id": "6e197474-a543-5532-af7b-18d50c0b1a18",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TechnicalSystem",
+     "ontology_node_type": "System"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "6e197474-a543-5532-af7b-18d50c0b1a18",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "TechnicalSystem",
+    "extraction_prompt_id": "lane2_pass2_extract_TechnicalSystem",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "6e197474-a543-5532-af7b-18d50c0b1a18:ent:2:f2e946b8",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-21745fe0f0cc",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:28.373209+00:00",
+   "resolved_at": "2026-12-06 20:25:28.373209+00:00",
+   "event_id": "1d5b377b-1f39-41f4-8fdd-e4450447e929",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-6b3598758145",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Notification Hub",
+   "domain": "consumer_retail",
+   "block_id": "6e197474-a543-5532-af7b-18d50c0b1a18",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TechnicalSystem",
+     "ontology_node_type": "System"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "6e197474-a543-5532-af7b-18d50c0b1a18",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "TechnicalSystem",
+    "extraction_prompt_id": "lane2_pass2_extract_TechnicalSystem",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "6e197474-a543-5532-af7b-18d50c0b1a18:ent:3:8c18ffad",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-6b3598758145",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:28.695340+00:00",
+   "resolved_at": "2026-12-06 20:25:28.695340+00:00",
+   "event_id": "6eea5d0c-05c2-40ca-83c2-0b4ef4bacac0",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-177d6f301ccf",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Dsp-001",
+   "domain": "consumer_retail",
+   "block_id": "8ee0e6a2-1ffb-5edb-9813-afa392308b01",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqDsp001",
+     "Req Dsp 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Dispute Case Manager shall open a dispute case for every unrecognised transaction reported by a cardholder and assign it a unique case reference.\nREQ-DSP-002: The Card Ledger shall post a provisional credit to the cardholder account when a dispute case is opened for a transaction above the provisional credit floor.\nREQ-DSP-003: The Chargeback Gateway shall submit a chargeback to the card network before the network filing deadline for the dispute reason code.\nREQ-DSP-004: The Notification Hub shall send the cardholder a written acknowledgement of every dispute case.\nREQ-DSP-005: The Dispute Case Manager shall reverse the provisional credit through the Card Ledger when the merchant representment is upheld.",
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "8ee0e6a2-1ffb-5edb-9813-afa392308b01:ent:0:254da1c4",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-177d6f301ccf",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:29.097804+00:00",
+   "resolved_at": "2026-12-06 20:25:29.097804+00:00",
+   "event_id": "17b3c8e0-3669-4715-a847-03d3151014c7",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-bbab51b3d035",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "REQ-DSP-002",
+   "domain": "consumer_retail",
+   "block_id": "8ee0e6a2-1ffb-5edb-9813-afa392308b01",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "REQDSP002",
+     "REQ DSP 002"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Card Ledger shall post a provisional credit to the cardholder account when a dispute case is opened for a transaction above the provisional credit floor.",
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "8ee0e6a2-1ffb-5edb-9813-afa392308b01:ent:1:f8a3d265",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-bbab51b3d035",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:29.522121+00:00",
+   "resolved_at": "2026-12-06 20:25:29.522121+00:00",
+   "event_id": "98ac0d00-c5fd-4657-9da1-407b47e67e7b",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-2b48001cfedc",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "REQ-DSP-003",
+   "domain": "consumer_retail",
+   "block_id": "8ee0e6a2-1ffb-5edb-9813-afa392308b01",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "REQDSP003",
+     "REQ DSP 003"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Chargeback Gateway shall submit a chargeback to the card network before the network filing deadline for the dispute reason code.",
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "8ee0e6a2-1ffb-5edb-9813-afa392308b01:ent:2:a1b888c4",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-2b48001cfedc",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:29.917473+00:00",
+   "resolved_at": "2026-12-06 20:25:29.917473+00:00",
+   "event_id": "fc23d95f-a0f1-4760-ac52-9465ee084f73",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-f5cdadac43cc",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "REQ-DSP-004",
+   "domain": "consumer_retail",
+   "block_id": "8ee0e6a2-1ffb-5edb-9813-afa392308b01",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "REQDSP004",
+     "REQ DSP 004"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Notification Hub shall send the cardholder a written acknowledgement of every dispute case.",
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "8ee0e6a2-1ffb-5edb-9813-afa392308b01:ent:3:a41cc624",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-f5cdadac43cc",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:30.428350+00:00",
+   "resolved_at": "2026-12-06 20:25:30.428350+00:00",
+   "event_id": "23815368-a04b-4e2f-b3c2-1d0ccd3f7c0a",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-69d3eecfa36c",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "REQ-DSP-005",
+   "domain": "consumer_retail",
+   "block_id": "8ee0e6a2-1ffb-5edb-9813-afa392308b01",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "REQDSP005",
+     "REQ DSP 005"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Dispute Case Manager shall reverse the provisional credit through the Card Ledger when the merchant representment is upheld.",
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "8ee0e6a2-1ffb-5edb-9813-afa392308b01:ent:4:6f7b282a",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-69d3eecfa36c",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:30.917077+00:00",
+   "resolved_at": "2026-12-06 20:25:30.917077+00:00",
+   "event_id": "9b753adf-7980-4409-bef1-e48cf8f4fc62",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-5036f66ef072",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Dsp-006",
+   "domain": "consumer_retail",
+   "block_id": "9b330f4e-b834-5341-8c67-76d69e16dff8",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqDsp006",
+     "Req Dsp 006"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Requirement",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "The Dispute Case Manager shall record the reason code, the evidence received and the final outcome for every closed dispute case.",
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "9b330f4e-b834-5341-8c67-76d69e16dff8:ent:0:33080cec",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-5036f66ef072",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:31.318874+00:00",
+   "resolved_at": "2026-12-06 20:25:31.318874+00:00",
+   "event_id": "bf627033-65d6-4de5-9c4b-e18a644b7c79",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-af7ddd6169a5",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Provisional Credit Rule",
+   "domain": "consumer_retail",
+   "block_id": "91370fe3-7892-54db-ba3d-05679b8892aa",
+   "node_type": "Rule",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Rule",
+     "ontology_node_type": "Rule"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "91370fe3-7892-54db-ba3d-05679b8892aa",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Rule",
+    "extraction_prompt_id": "lane2_pass2_extract_Rule",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "if the disputed amount is above USD 25, the cardholder receives a provisional credit while the investigation is open; at or below USD 25 the case is resolved without provisional credit.",
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "91370fe3-7892-54db-ba3d-05679b8892aa:ent:0:5d5b64dc",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-af7ddd6169a5",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:31.723467+00:00",
+   "resolved_at": "2026-12-06 20:25:31.723467+00:00",
+   "event_id": "4d153425-0232-4df5-bdc5-c8f0201e65d3",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-8349429798ad",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Duplicate Dispute Rule",
+   "domain": "consumer_retail",
+   "block_id": "91370fe3-7892-54db-ba3d-05679b8892aa",
+   "node_type": "Rule",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Rule",
+     "ontology_node_type": "Rule"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "91370fe3-7892-54db-ba3d-05679b8892aa",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Rule",
+    "extraction_prompt_id": "lane2_pass2_extract_Rule",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "when a cardholder disputes a transaction that already has an open case, the new request is linked to the existing case instead of opening a second case.",
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "91370fe3-7892-54db-ba3d-05679b8892aa:ent:1:dbd86c32",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-8349429798ad",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:32.250434+00:00",
+   "resolved_at": "2026-12-06 20:25:32.250434+00:00",
+   "event_id": "243146c9-3dc9-4c62-ab9c-c2a8f5a33b79",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-90c3e4497b5c",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Write-Off Approval Control",
+   "domain": "consumer_retail",
+   "block_id": "7b262c06-b28b-5235-b45c-3be2be9cd2d2",
+   "node_type": "Control",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Control",
+     "ontology_node_type": "Control"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "7b262c06-b28b-5235-b45c-3be2be9cd2d2",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Control",
+    "extraction_prompt_id": "lane2_pass2_extract_Control",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "a dispute write-off above USD 500 requires maker-checker approval by two different dispute analysts before the Card Ledger posts it.",
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "7b262c06-b28b-5235-b45c-3be2be9cd2d2:ent:0:a04bd720",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-90c3e4497b5c",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:32.580011+00:00",
+   "resolved_at": "2026-12-06 20:25:32.580011+00:00",
+   "event_id": "78e925e6-82b9-45ff-8d7a-2e3140fdba0b",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-0a95bcbe9ac2",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Chargeback Deadline Control",
+   "domain": "consumer_retail",
+   "block_id": "7b262c06-b28b-5235-b45c-3be2be9cd2d2",
+   "node_type": "Control",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Control",
+     "ontology_node_type": "Control"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "7b262c06-b28b-5235-b45c-3be2be9cd2d2",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Control",
+    "extraction_prompt_id": "lane2_pass2_extract_Control",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "a daily report lists every open case that is close to its network filing deadline, and the dispute team lead signs off the report.",
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "7b262c06-b28b-5235-b45c-3be2be9cd2d2:ent:1:f755c063",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-0a95bcbe9ac2",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:32.900747+00:00",
+   "resolved_at": "2026-12-06 20:25:32.900747+00:00",
+   "event_id": "8ec4cbea-ac89-4c9e-bfd6-be49f3599022",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-11b2f6588ce2",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Provisional Credit Rule",
+   "domain": "consumer_retail",
+   "block_id": "d344a885-f360-5344-8062-b5dd20f86eae",
+   "node_type": "Rule",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Regulation",
+     "ontology_node_type": "Rule"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "d344a885-f360-5344-8062-b5dd20f86eae",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Regulation",
+    "extraction_prompt_id": "lane2_pass2_extract_Regulation",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "d344a885-f360-5344-8062-b5dd20f86eae:ent:0:da2042b2",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-11b2f6588ce2",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:33.328090+00:00",
+   "resolved_at": "2026-12-06 20:25:33.328090+00:00",
+   "event_id": "380167d4-cd31-4076-99ec-f64947a1d2b0",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-f668346a1cc0",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Chargeback Deadline Control",
+   "domain": "consumer_retail",
+   "block_id": "d344a885-f360-5344-8062-b5dd20f86eae",
+   "node_type": "Control",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Regulation",
+     "ontology_node_type": "Control"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "d344a885-f360-5344-8062-b5dd20f86eae",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Regulation",
+    "extraction_prompt_id": "lane2_pass2_extract_Regulation",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "d344a885-f360-5344-8062-b5dd20f86eae:ent:1:a1c90821",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-f668346a1cc0",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:33.894500+00:00",
+   "resolved_at": "2026-12-06 20:25:33.894500+00:00",
+   "event_id": "a8893122-4d9d-4a4c-8ac7-896a1d3c8097",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-b1e285121e79",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Regulation Z",
+   "domain": "consumer_retail",
+   "block_id": "d344a885-f360-5344-8062-b5dd20f86eae",
+   "node_type": "Regulation",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Regulation",
+     "ontology_node_type": "Regulation"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "d344a885-f360-5344-8062-b5dd20f86eae",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Regulation",
+    "extraction_prompt_id": "lane2_pass2_extract_Regulation",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "d344a885-f360-5344-8062-b5dd20f86eae:ent:2:e8634308",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-b1e285121e79",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:34.315600+00:00",
+   "resolved_at": "2026-12-06 20:25:34.315600+00:00",
+   "event_id": "60d239a9-e563-4456-98e4-ab8e3ba9258c",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-8b5967d63deb",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Fair Credit Billing Act",
+   "domain": "consumer_retail",
+   "block_id": "d344a885-f360-5344-8062-b5dd20f86eae",
+   "node_type": "Regulation",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Regulation",
+     "ontology_node_type": "Regulation"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "d344a885-f360-5344-8062-b5dd20f86eae",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Regulation",
+    "extraction_prompt_id": "lane2_pass2_extract_Regulation",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "d344a885-f360-5344-8062-b5dd20f86eae:ent:3:5b65f3f4",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-8b5967d63deb",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:34.844318+00:00",
+   "resolved_at": "2026-12-06 20:25:34.844318+00:00",
+   "event_id": "7c2b4ae7-fd0f-44f5-9df8-16302c9a5467",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-f4f90102b833",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Pci Dss",
+   "domain": "consumer_retail",
+   "block_id": "d344a885-f360-5344-8062-b5dd20f86eae",
+   "node_type": "Regulation",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Regulation",
+     "ontology_node_type": "Regulation"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "d344a885-f360-5344-8062-b5dd20f86eae",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Regulation",
+    "extraction_prompt_id": "lane2_pass2_extract_Regulation",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "d344a885-f360-5344-8062-b5dd20f86eae:ent:4:fb594880",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-f4f90102b833",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:35.192046+00:00",
+   "resolved_at": "2026-12-06 20:25:35.192046+00:00",
+   "event_id": "02e2d9da-055f-42fc-9864-bf685e7166ad",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-1ff732b7caed",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Dispute Case Manager",
+   "domain": "consumer_retail",
+   "block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "System"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "8a9e2443-a093-50fc-8221-2f7021901beb:ent:0:ab849b8c",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-1ff732b7caed",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:35.743118+00:00",
+   "resolved_at": "2026-12-06 20:25:35.743118+00:00",
+   "event_id": "33b78de2-79dc-4715-ac91-83e1eec26199",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-efca9c7f5e48",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Card Ledger",
+   "domain": "consumer_retail",
+   "block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "System"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "8a9e2443-a093-50fc-8221-2f7021901beb:ent:1:370504e5",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-efca9c7f5e48",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:36.111462+00:00",
+   "resolved_at": "2026-12-06 20:25:36.111462+00:00",
+   "event_id": "b3090028-ac82-4eef-8edf-3281079e6dd3",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-7212961ffa21",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Chargeback Gateway",
+   "domain": "consumer_retail",
+   "block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "System"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "8a9e2443-a093-50fc-8221-2f7021901beb:ent:2:d541d499",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-7212961ffa21",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:36.425271+00:00",
+   "resolved_at": "2026-12-06 20:25:36.425271+00:00",
+   "event_id": "41c15b5f-342c-42be-aca4-cf04d3ce90f3",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-df9e06d803fb",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Notification Hub",
+   "domain": "consumer_retail",
+   "block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "System"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "8a9e2443-a093-50fc-8221-2f7021901beb:ent:3:c3b3a92f",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-df9e06d803fb",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:36.771275+00:00",
+   "resolved_at": "2026-12-06 20:25:36.771275+00:00",
+   "event_id": "82074f4f-5f95-42fc-94bf-58989d36fcf8",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-6ecb643d2ff1",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Provisional Credit Rule",
+   "domain": "consumer_retail",
+   "block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+   "node_type": "Rule",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Rule"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "8a9e2443-a093-50fc-8221-2f7021901beb:ent:4:92d21c96",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-6ecb643d2ff1",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:37.124870+00:00",
+   "resolved_at": "2026-12-06 20:25:37.124870+00:00",
+   "event_id": "9808f188-d149-495a-b372-1c1c0d5d5ae6",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-a9d3c83ea2ec",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Duplicate Dispute Rule",
+   "domain": "consumer_retail",
+   "block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+   "node_type": "Rule",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Rule"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "8a9e2443-a093-50fc-8221-2f7021901beb:ent:5:195b2403",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-a9d3c83ea2ec",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:37.493334+00:00",
+   "resolved_at": "2026-12-06 20:25:37.493334+00:00",
+   "event_id": "b7ed064a-06c2-4632-b65b-bc60a85b31e3",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-a760bb31fc05",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Write-Off Approval Control",
+   "domain": "consumer_retail",
+   "block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+   "node_type": "Control",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Control"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "8a9e2443-a093-50fc-8221-2f7021901beb:ent:6:bb57d876",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-a760bb31fc05",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:37.962356+00:00",
+   "resolved_at": "2026-12-06 20:25:37.962356+00:00",
+   "event_id": "25306146-72b6-44be-87f3-9efbc20168dd",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-ac3971f87d42",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Chargeback Deadline Control",
+   "domain": "consumer_retail",
+   "block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+   "node_type": "Control",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Control"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "8a9e2443-a093-50fc-8221-2f7021901beb:ent:7:b9a9cafe",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-ac3971f87d42",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:38.275777+00:00",
+   "resolved_at": "2026-12-06 20:25:38.275777+00:00",
+   "event_id": "efd02269-30f0-4d73-ba5b-eee9a4cb2219",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-fd9f339e54c8",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Regulation Z",
+   "domain": "consumer_retail",
+   "block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+   "node_type": "Regulation",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Regulation"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "8a9e2443-a093-50fc-8221-2f7021901beb:ent:8:d5f23479",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-fd9f339e54c8",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:38.641427+00:00",
+   "resolved_at": "2026-12-06 20:25:38.641427+00:00",
+   "event_id": "cc5f3073-d833-49ab-aa92-fa7e5c26906c",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-4d75411a35d1",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Dispute Analyst",
+   "domain": "consumer_retail",
+   "block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+   "node_type": "Actor",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "Actor"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "8a9e2443-a093-50fc-8221-2f7021901beb",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "8a9e2443-a093-50fc-8221-2f7021901beb:ent:9:186a169a",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-4d75411a35d1",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:38.955734+00:00",
+   "resolved_at": "2026-12-06 20:25:38.955734+00:00",
+   "event_id": "514b7139-13f7-4f7c-88ef-532fc7aa62d4",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-f22205dbfca0",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Dispute Case Record",
+   "domain": "consumer_retail",
+   "block_id": "ec96b23f-4ceb-5ef5-a5ba-95cd6321f762",
+   "node_type": "DataEntity",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Process",
+     "ontology_node_type": "DataEntity"
+    },
+    "source_file": "Alpha_Card_Disputes_BRD.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "ec96b23f-4ceb-5ef5-a5ba-95cd6321f762",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "Process",
+    "extraction_prompt_id": "lane2_pass2_extract_Process",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Card_Disputes_BRD.docx",
+   "temporary_id": "ec96b23f-4ceb-5ef5-a5ba-95cd6321f762:ent:0:8166386c",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-f22205dbfca0",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:39.595589+00:00",
+   "resolved_at": "2026-12-06 20:25:39.595589+00:00",
+   "event_id": "cdf4fd8c-ae2a-4136-8f39-7e5c8d90300d",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-8b1cdc27189f",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Def-Dsp-101",
+   "domain": "consumer_retail",
+   "block_id": "bb1fdc7d-42bf-574e-8fb3-fa10a02be53d",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "DefDsp101",
+     "Def Dsp 101"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Provisional credit not posted for a dispute just above the floor",
+   "source_file": "Alpha_Defects.xlsx",
+   "temporary_id": "bb1fdc7d-42bf-574e-8fb3-fa10a02be53d:ent:0:9153a65d",
+   "extraction_confidence": 0.99
+  },
+  "action": "REJECT",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-8b1cdc27189f",
+   "status": "REJECTED",
+   "reviewer_action": "REJECT",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: not a gold entity",
+   "updated_at": "2026-12-06 20:25:40.376278+00:00",
+   "resolved_at": "2026-12-06 20:25:40.376278+00:00",
+   "event_id": "f5a0bd59-207d-4ef9-8377-0df1271352e1",
+   "execution_status": "NOT_REQUIRED",
+   "write_result": {},
+   "write_error": null,
+   "write_attempts": 0
+  }
+ },
+ {
+  "review_id": "rv-65274f77b9a4",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Dsp-002",
+   "domain": "consumer_retail",
+   "block_id": "bb1fdc7d-42bf-574e-8fb3-fa10a02be53d",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqDsp002",
+     "Req Dsp 002"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Defects.xlsx",
+   "temporary_id": "bb1fdc7d-42bf-574e-8fb3-fa10a02be53d:ent:1:ad80f41b",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-65274f77b9a4",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:40.513312+00:00",
+   "resolved_at": "2026-12-06 20:25:40.513312+00:00",
+   "event_id": "75803f77-3f0a-4e53-bd25-cf0c437d5479",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-1166711fedb9",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "DEF-DSP-101",
+   "domain": "consumer_retail",
+   "block_id": "bb1fdc7d-42bf-574e-8fb3-fa10a02be53d",
+   "node_type": "Defect",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "DEFDSP101",
+     "DEF DSP 101"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Defect"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Defects.xlsx",
+   "temporary_id": "bb1fdc7d-42bf-574e-8fb3-fa10a02be53d:ent:2:d471bff5",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-1166711fedb9",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:40.951900+00:00",
+   "resolved_at": "2026-12-06 20:25:40.951900+00:00",
+   "event_id": "09e09cf9-c332-47ee-999c-6d5d86dbc350",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-cd672f94f1f1",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "TC-DSP-002",
+   "domain": "consumer_retail",
+   "block_id": "bb1fdc7d-42bf-574e-8fb3-fa10a02be53d",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TCDSP002",
+     "TC DSP 002"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Provisional credit not posted for a dispute just above the floor",
+   "source_file": "Alpha_Defects.xlsx",
+   "temporary_id": "bb1fdc7d-42bf-574e-8fb3-fa10a02be53d:ent:3:30cb5c91",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-cd672f94f1f1",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:41.880131+00:00",
+   "resolved_at": "2026-12-06 20:25:41.880131+00:00",
+   "event_id": "cd0db6e9-9b87-4656-8005-7dbd5d3174ca",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-bc0de114488c",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Def-Dsp-102",
+   "domain": "consumer_retail",
+   "block_id": "e23af50b-580a-590f-a8b0-aa318778e650",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "DefDsp102",
+     "Def Dsp 102"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Second case opened for the same disputed transaction",
+   "source_file": "Alpha_Defects.xlsx",
+   "temporary_id": "e23af50b-580a-590f-a8b0-aa318778e650:ent:0:3f497d50",
+   "extraction_confidence": 0.99
+  },
+  "action": "REJECT",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-bc0de114488c",
+   "status": "REJECTED",
+   "reviewer_action": "REJECT",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: not a gold entity",
+   "updated_at": "2026-12-06 20:25:42.785250+00:00",
+   "resolved_at": "2026-12-06 20:25:42.785250+00:00",
+   "event_id": "46f6ed94-fa65-47be-9e9f-ccae6c8915cc",
+   "execution_status": "NOT_REQUIRED",
+   "write_result": {},
+   "write_error": null,
+   "write_attempts": 0
+  }
+ },
+ {
+  "review_id": "rv-25777f15ec30",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Dsp-001",
+   "domain": "consumer_retail",
+   "block_id": "e23af50b-580a-590f-a8b0-aa318778e650",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqDsp001",
+     "Req Dsp 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Defects.xlsx",
+   "temporary_id": "e23af50b-580a-590f-a8b0-aa318778e650:ent:1:196e86ba",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-25777f15ec30",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:42.912710+00:00",
+   "resolved_at": "2026-12-06 20:25:42.912710+00:00",
+   "event_id": "d08a457a-a436-4cd5-b7fb-2dd4908b3044",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-d7b77c32d60c",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "DEF-DSP-102",
+   "domain": "consumer_retail",
+   "block_id": "e23af50b-580a-590f-a8b0-aa318778e650",
+   "node_type": "Defect",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "DEFDSP102",
+     "DEF DSP 102"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Defect"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Defects.xlsx",
+   "temporary_id": "e23af50b-580a-590f-a8b0-aa318778e650:ent:2:8ab0f38a",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-d7b77c32d60c",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:43.256766+00:00",
+   "resolved_at": "2026-12-06 20:25:43.256766+00:00",
+   "event_id": "a876c5c9-cff5-4a12-be16-1edf92fecc5f",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-c69c1db59d7a",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "TC-DSP-008",
+   "domain": "consumer_retail",
+   "block_id": "e23af50b-580a-590f-a8b0-aa318778e650",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TCDSP008",
+     "TC DSP 008"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Second case opened for the same disputed transaction",
+   "source_file": "Alpha_Defects.xlsx",
+   "temporary_id": "e23af50b-580a-590f-a8b0-aa318778e650:ent:3:ff9202d7",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-c69c1db59d7a",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:43.597591+00:00",
+   "resolved_at": "2026-12-06 20:25:43.597591+00:00",
+   "event_id": "1e3b1667-be34-4db8-a13e-c0fc1e3d78c0",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-dfdf33434fc0",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Def-Act-201",
+   "domain": "consumer_retail",
+   "block_id": "cb8ac8ed-028b-51af-ba51-939054bcb449",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "DefAct201",
+     "Def Act 201"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Activation not locked after the third failed passcode",
+   "source_file": "Alpha_Defects.xlsx",
+   "temporary_id": "cb8ac8ed-028b-51af-ba51-939054bcb449:ent:0:185e655a",
+   "extraction_confidence": 0.99
+  },
+  "action": "REJECT",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-dfdf33434fc0",
+   "status": "REJECTED",
+   "reviewer_action": "REJECT",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: not a gold entity",
+   "updated_at": "2026-12-06 20:25:44.003529+00:00",
+   "resolved_at": "2026-12-06 20:25:44.003529+00:00",
+   "event_id": "b8177533-98ff-40bb-9408-ec09394ac937",
+   "execution_status": "NOT_REQUIRED",
+   "write_result": {},
+   "write_error": null,
+   "write_attempts": 0
+  }
+ },
+ {
+  "review_id": "rv-1ba4f76f1b2b",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Act-002",
+   "domain": "consumer_retail",
+   "block_id": "cb8ac8ed-028b-51af-ba51-939054bcb449",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqAct002",
+     "Req Act 002"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Defects.xlsx",
+   "temporary_id": "cb8ac8ed-028b-51af-ba51-939054bcb449:ent:1:46364272",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-1ba4f76f1b2b",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:44.118669+00:00",
+   "resolved_at": "2026-12-06 20:25:44.118669+00:00",
+   "event_id": "97627459-01e9-49e2-b0ab-13c9bc4968be",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-9ef07dbff033",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "DEF-ACT-201",
+   "domain": "consumer_retail",
+   "block_id": "cb8ac8ed-028b-51af-ba51-939054bcb449",
+   "node_type": "Defect",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "DEFACT201",
+     "DEF ACT 201"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Defect"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Defects.xlsx",
+   "temporary_id": "cb8ac8ed-028b-51af-ba51-939054bcb449:ent:2:2b40d8fc",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-9ef07dbff033",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:44.595299+00:00",
+   "resolved_at": "2026-12-06 20:25:44.595299+00:00",
+   "event_id": "0eddfd1c-e8f7-4d07-92bd-994508083b00",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-83cd6a6107e1",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "TC-ACT-002",
+   "domain": "consumer_retail",
+   "block_id": "cb8ac8ed-028b-51af-ba51-939054bcb449",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TCACT002",
+     "TC ACT 002"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Activation not locked after the third failed passcode",
+   "source_file": "Alpha_Defects.xlsx",
+   "temporary_id": "cb8ac8ed-028b-51af-ba51-939054bcb449:ent:3:d0edfc9e",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-83cd6a6107e1",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:45.120164+00:00",
+   "resolved_at": "2026-12-06 20:25:45.120164+00:00",
+   "event_id": "dbcdcbfa-9d4f-44b2-b4ba-f236a3b58cd0",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-0fa4e836879b",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Def-Act-202",
+   "domain": "consumer_retail",
+   "block_id": "3c628ede-7c47-5ff2-9762-a105b07db222",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "DefAct202",
+     "Def Act 202"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Activation confirmation sent twice",
+   "source_file": "Alpha_Defects.xlsx",
+   "temporary_id": "3c628ede-7c47-5ff2-9762-a105b07db222:ent:0:1e50d629",
+   "extraction_confidence": 0.99
+  },
+  "action": "REJECT",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-0fa4e836879b",
+   "status": "REJECTED",
+   "reviewer_action": "REJECT",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: not a gold entity",
+   "updated_at": "2026-12-06 20:25:45.457219+00:00",
+   "resolved_at": "2026-12-06 20:25:45.457219+00:00",
+   "event_id": "329d4590-5084-4656-8c59-6e1ea7bd3862",
+   "execution_status": "NOT_REQUIRED",
+   "write_result": {},
+   "write_error": null,
+   "write_attempts": 0
+  }
+ },
+ {
+  "review_id": "rv-fdd9bf79c9f6",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Act-004",
+   "domain": "consumer_retail",
+   "block_id": "3c628ede-7c47-5ff2-9762-a105b07db222",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqAct004",
+     "Req Act 004"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Defects.xlsx",
+   "temporary_id": "3c628ede-7c47-5ff2-9762-a105b07db222:ent:1:8973d521",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-fdd9bf79c9f6",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:45.575921+00:00",
+   "resolved_at": "2026-12-06 20:25:45.575921+00:00",
+   "event_id": "0e4f9f2c-36e7-4cc4-9c85-4c462c3496fb",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-9d5490b222c8",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "DEF-ACT-202",
+   "domain": "consumer_retail",
+   "block_id": "3c628ede-7c47-5ff2-9762-a105b07db222",
+   "node_type": "Defect",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "DEFACT202",
+     "DEF ACT 202"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Defect"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Defects.xlsx",
+   "temporary_id": "3c628ede-7c47-5ff2-9762-a105b07db222:ent:2:29b4c57d",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-9d5490b222c8",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:45.927292+00:00",
+   "resolved_at": "2026-12-06 20:25:45.927292+00:00",
+   "event_id": "c83de231-2150-4a9b-9b0d-74c2a89ef908",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-9c3d096ac529",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "TC-ACT-004",
+   "domain": "consumer_retail",
+   "block_id": "3c628ede-7c47-5ff2-9762-a105b07db222",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TCACT004",
+     "TC ACT 004"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Activation confirmation sent twice",
+   "source_file": "Alpha_Defects.xlsx",
+   "temporary_id": "3c628ede-7c47-5ff2-9762-a105b07db222:ent:3:b65c41be",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-9c3d096ac529",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:46.212990+00:00",
+   "resolved_at": "2026-12-06 20:25:46.212990+00:00",
+   "event_id": "3462c2b1-5762-43fe-88fd-a645327caa51",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-a65cb5fa231a",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Inc-Card-301",
+   "domain": "consumer_retail",
+   "block_id": "fc894805-a7e9-56e2-be7d-7c975cabea13",
+   "node_type": "Defect",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "IncCard301",
+     "Inc Card 301"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Defect",
+     "ontology_node_type": "Defect"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Chargeback submissions to the card network failed during a gateway certificate rollover",
+   "source_file": "Alpha_Incidents.xlsx",
+   "temporary_id": "fc894805-a7e9-56e2-be7d-7c975cabea13:ent:0:bd33f47b",
+   "extraction_confidence": 0.99
+  },
+  "action": "REJECT",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-a65cb5fa231a",
+   "status": "REJECTED",
+   "reviewer_action": "REJECT",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: not a gold entity",
+   "updated_at": "2026-12-06 20:25:46.574197+00:00",
+   "resolved_at": "2026-12-06 20:25:46.574197+00:00",
+   "event_id": "4cd37a46-1fd7-48f2-a71d-daa8c79e59bd",
+   "execution_status": "NOT_REQUIRED",
+   "write_result": {},
+   "write_error": null,
+   "write_attempts": 0
+  }
+ },
+ {
+  "review_id": "rv-e7b16c6398ff",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "INC-CARD-301",
+   "domain": "consumer_retail",
+   "block_id": "fc894805-a7e9-56e2-be7d-7c975cabea13",
+   "node_type": "Incident",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "INCCARD301",
+     "INC CARD 301"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Defect",
+     "ontology_node_type": "Incident"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Incidents.xlsx",
+   "temporary_id": "fc894805-a7e9-56e2-be7d-7c975cabea13:ent:1:7e1cee71",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-e7b16c6398ff",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:46.713656+00:00",
+   "resolved_at": "2026-12-06 20:25:46.713656+00:00",
+   "event_id": "303edfe5-4f29-4675-a544-79b6a6aa6be0",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-ed16e431af6b",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "DEF-DSP-101",
+   "domain": "consumer_retail",
+   "block_id": "fc894805-a7e9-56e2-be7d-7c975cabea13",
+   "node_type": "Defect",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "DEFDSP101",
+     "DEF DSP 101"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Defect",
+     "ontology_node_type": "Defect"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Chargeback submissions to the card network failed during a gateway certificate rollover",
+   "source_file": "Alpha_Incidents.xlsx",
+   "temporary_id": "fc894805-a7e9-56e2-be7d-7c975cabea13:ent:2:eb0c74a9",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-ed16e431af6b",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:47.582524+00:00",
+   "resolved_at": "2026-12-06 20:25:47.582524+00:00",
+   "event_id": "1136fbd0-cec5-4fa1-80c5-df07806c260b",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-87a0c572cae0",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Inc-Card-302",
+   "domain": "consumer_retail",
+   "block_id": "5ee0b0ba-44da-5859-84a0-43aeed890fd1",
+   "node_type": "Defect",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "IncCard302",
+     "Inc Card 302"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "Defect",
+     "ontology_node_type": "Defect"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Activation passcodes delayed by a notification queue backlog",
+   "source_file": "Alpha_Incidents.xlsx",
+   "temporary_id": "5ee0b0ba-44da-5859-84a0-43aeed890fd1:ent:0:8be0b8ea",
+   "extraction_confidence": 0.99
+  },
+  "action": "REJECT",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-87a0c572cae0",
+   "status": "REJECTED",
+   "reviewer_action": "REJECT",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: not a gold entity",
+   "updated_at": "2026-12-06 20:25:48.067659+00:00",
+   "resolved_at": "2026-12-06 20:25:48.067659+00:00",
+   "event_id": "9bc44700-d3c8-4221-ad3e-ddd625c21fc6",
+   "execution_status": "NOT_REQUIRED",
+   "write_result": {},
+   "write_error": null,
+   "write_attempts": 0
+  }
+ },
+ {
+  "review_id": "rv-ba6f31cb9c73",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "INC-CARD-302",
+   "domain": "consumer_retail",
+   "block_id": "5ee0b0ba-44da-5859-84a0-43aeed890fd1",
+   "node_type": "Incident",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "INCCARD302",
+     "INC CARD 302"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Defect",
+     "ontology_node_type": "Incident"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Incidents.xlsx",
+   "temporary_id": "5ee0b0ba-44da-5859-84a0-43aeed890fd1:ent:1:d0ecc3dc",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-ba6f31cb9c73",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:48.179324+00:00",
+   "resolved_at": "2026-12-06 20:25:48.179324+00:00",
+   "event_id": "b65b3a5d-2064-410d-8834-5152a4e43fd7",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-08e72dfee372",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "DEF-ACT-202",
+   "domain": "consumer_retail",
+   "block_id": "5ee0b0ba-44da-5859-84a0-43aeed890fd1",
+   "node_type": "Defect",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "DEFACT202",
+     "DEF ACT 202"
+    ],
+    "id_signal": true,
+    "_admission": {
+     "admitted": true,
+     "block_category": "Defect",
+     "ontology_node_type": "Defect"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Activation passcodes delayed by a notification queue backlog",
+   "source_file": "Alpha_Incidents.xlsx",
+   "temporary_id": "5ee0b0ba-44da-5859-84a0-43aeed890fd1:ent:2:90d9b281",
+   "extraction_confidence": 0.85
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-08e72dfee372",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:48.589321+00:00",
+   "resolved_at": "2026-12-06 20:25:48.589321+00:00",
+   "event_id": "6af58450-ad12-4927-b168-bf4187167540",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-838f44f13070",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Card Ledger",
+   "domain": "consumer_retail",
+   "block_id": "131ed14c-da86-5efa-9558-324bc1667581",
+   "node_type": "System",
+   "properties": {
+    "lane": "lane2",
+    "aliases": [],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TechnicalSystem",
+     "ontology_node_type": "System"
+    },
+    "source_file": "Alpha_Ops_Bulletin.docx",
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "source_block_id": "131ed14c-da86-5efa-9558-324bc1667581",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "classified_node_type": "TechnicalSystem",
+    "extraction_prompt_id": "lane2_pass2_extract_TechnicalSystem",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Ops_Bulletin.docx",
+   "temporary_id": "131ed14c-da86-5efa-9558-324bc1667581:ent:0:397b4c4d",
+   "extraction_confidence": 0.95
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-838f44f13070",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:48.930864+00:00",
+   "resolved_at": "2026-12-06 20:25:48.930864+00:00",
+   "event_id": "2c587ef4-489b-447f-8e12-41c162ddcda6",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 0
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-c5f24603d4ba",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Dsp-001",
+   "domain": "consumer_retail",
+   "block_id": "9e5145a7-97e6-50a7-bda5-e770b165edd9",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcDsp001",
+     "Tc Dsp 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Open a dispute case for an unrecognised transaction",
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "9e5145a7-97e6-50a7-bda5-e770b165edd9:ent:0:3862275e",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-c5f24603d4ba",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:49.395284+00:00",
+   "resolved_at": "2026-12-06 20:25:49.395284+00:00",
+   "event_id": "c50f78bc-e2ed-475e-8ae6-8bee089e8c09",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-a238756402ea",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Dsp-001",
+   "domain": "consumer_retail",
+   "block_id": "9e5145a7-97e6-50a7-bda5-e770b165edd9",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqDsp001",
+     "Req Dsp 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "9e5145a7-97e6-50a7-bda5-e770b165edd9:ent:1:7ceb67a4",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-a238756402ea",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:49.966002+00:00",
+   "resolved_at": "2026-12-06 20:25:49.966002+00:00",
+   "event_id": "886cbbe5-7e20-4372-b48c-a9fd31175552",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-18d9e205a5ca",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Dsp-002",
+   "domain": "consumer_retail",
+   "block_id": "e1efadfc-5a12-55ba-86ee-0bf2ccdef54b",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcDsp002",
+     "Tc Dsp 002"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Provisional credit posted above the floor",
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "e1efadfc-5a12-55ba-86ee-0bf2ccdef54b:ent:0:0ac57199",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-18d9e205a5ca",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:50.352046+00:00",
+   "resolved_at": "2026-12-06 20:25:50.352046+00:00",
+   "event_id": "596eb77b-9b49-4458-9504-2976ff161b05",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-837528dd3a7f",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Dsp-002",
+   "domain": "consumer_retail",
+   "block_id": "e1efadfc-5a12-55ba-86ee-0bf2ccdef54b",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqDsp002",
+     "Req Dsp 002"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "e1efadfc-5a12-55ba-86ee-0bf2ccdef54b:ent:1:60b53f89",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-837528dd3a7f",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:50.740990+00:00",
+   "resolved_at": "2026-12-06 20:25:50.740990+00:00",
+   "event_id": "3a1da06a-3262-4981-89bf-6fc4e996cf2d",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-fef51ff9072e",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Dsp-003",
+   "domain": "consumer_retail",
+   "block_id": "9d5743f5-dc35-5b8a-aef2-dbed1d8aa62e",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcDsp003",
+     "Tc Dsp 003"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "No provisional credit at or below the floor",
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "9d5743f5-dc35-5b8a-aef2-dbed1d8aa62e:ent:0:01e67839",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-fef51ff9072e",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:51.156719+00:00",
+   "resolved_at": "2026-12-06 20:25:51.156719+00:00",
+   "event_id": "403053a6-b09e-455b-b5cf-66547c624ba6",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-e441712f33d7",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Dsp-002",
+   "domain": "consumer_retail",
+   "block_id": "9d5743f5-dc35-5b8a-aef2-dbed1d8aa62e",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqDsp002",
+     "Req Dsp 002"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "9d5743f5-dc35-5b8a-aef2-dbed1d8aa62e:ent:1:668de5d6",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-e441712f33d7",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:51.544429+00:00",
+   "resolved_at": "2026-12-06 20:25:51.544429+00:00",
+   "event_id": "3aabae0c-cd4f-41dc-9a69-c775f58cc9f0",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-cc94f7eec101",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Dsp-004",
+   "domain": "consumer_retail",
+   "block_id": "49fa92b6-a12a-56df-af5d-166c50117ca7",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcDsp004",
+     "Tc Dsp 004"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Chargeback filed before the network deadline",
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "49fa92b6-a12a-56df-af5d-166c50117ca7:ent:0:a66a3746",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-cc94f7eec101",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:51.956946+00:00",
+   "resolved_at": "2026-12-06 20:25:51.956946+00:00",
+   "event_id": "90fc2073-685f-4ad8-8024-7c52efab86bd",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-82a60a59571b",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Dsp-003",
+   "domain": "consumer_retail",
+   "block_id": "49fa92b6-a12a-56df-af5d-166c50117ca7",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqDsp003",
+     "Req Dsp 003"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "49fa92b6-a12a-56df-af5d-166c50117ca7:ent:1:4587831d",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-82a60a59571b",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:52.299765+00:00",
+   "resolved_at": "2026-12-06 20:25:52.299765+00:00",
+   "event_id": "0c7455fb-2a28-4e1f-9ed3-dd3b06db432f",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-78c02db551a7",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Dsp-005",
+   "domain": "consumer_retail",
+   "block_id": "8f46dcf1-babe-52e4-a969-d0afa1b10618",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcDsp005",
+     "Tc Dsp 005"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Dispute acknowledgement sent to the cardholder",
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "8f46dcf1-babe-52e4-a969-d0afa1b10618:ent:0:cf90a0e3",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-78c02db551a7",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:52.610297+00:00",
+   "resolved_at": "2026-12-06 20:25:52.610297+00:00",
+   "event_id": "dcc45b6b-02df-4489-9858-1e6081cc9d7e",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-1f099e1624e3",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Dsp-004",
+   "domain": "consumer_retail",
+   "block_id": "8f46dcf1-babe-52e4-a969-d0afa1b10618",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqDsp004",
+     "Req Dsp 004"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "8f46dcf1-babe-52e4-a969-d0afa1b10618:ent:1:1a4fa6c9",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-1f099e1624e3",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:53.193035+00:00",
+   "resolved_at": "2026-12-06 20:25:53.193035+00:00",
+   "event_id": "6243b9df-a508-4992-821c-18c4ffc1a262",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-c0224005243e",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Dsp-006",
+   "domain": "consumer_retail",
+   "block_id": "00fb4ea9-d2cb-53c8-a558-4b248288790b",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcDsp006",
+     "Tc Dsp 006"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Provisional credit reversed when representment is upheld",
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "00fb4ea9-d2cb-53c8-a558-4b248288790b:ent:0:f7f13489",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-c0224005243e",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:53.527105+00:00",
+   "resolved_at": "2026-12-06 20:25:53.527105+00:00",
+   "event_id": "9c3e16af-995a-4517-bca4-b9cfd9790e6d",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-eb32827c819e",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Dsp-005",
+   "domain": "consumer_retail",
+   "block_id": "00fb4ea9-d2cb-53c8-a558-4b248288790b",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqDsp005",
+     "Req Dsp 005"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "00fb4ea9-d2cb-53c8-a558-4b248288790b:ent:1:a1472017",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-eb32827c819e",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:53.945687+00:00",
+   "resolved_at": "2026-12-06 20:25:53.945687+00:00",
+   "event_id": "f037e3bf-de18-4fca-b7aa-37ac0c61aae7",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-4a4f8ac72c1e",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Dsp-007",
+   "domain": "consumer_retail",
+   "block_id": "f454f613-7a5e-5e44-af93-e9b16ef3e29c",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcDsp007",
+     "Tc Dsp 007"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Closed case keeps reason code and outcome",
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "f454f613-7a5e-5e44-af93-e9b16ef3e29c:ent:0:cd3becc4",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-4a4f8ac72c1e",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:54.383132+00:00",
+   "resolved_at": "2026-12-06 20:25:54.383132+00:00",
+   "event_id": "5a504ab0-2b89-4dd0-9ffd-5183bf245c04",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-968fc8286ec7",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Dsp-006",
+   "domain": "consumer_retail",
+   "block_id": "f454f613-7a5e-5e44-af93-e9b16ef3e29c",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqDsp006",
+     "Req Dsp 006"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "f454f613-7a5e-5e44-af93-e9b16ef3e29c:ent:1:331b0fd9",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-968fc8286ec7",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:54.727848+00:00",
+   "resolved_at": "2026-12-06 20:25:54.727848+00:00",
+   "event_id": "438fdff9-6fe7-470f-9dbe-84936d979e40",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-ee75caf2d296",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Dsp-008",
+   "domain": "consumer_retail",
+   "block_id": "bbf49fff-075f-5b7c-906d-ea51a64b0ff3",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcDsp008",
+     "Tc Dsp 008"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Duplicate dispute linked to the open case",
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "bbf49fff-075f-5b7c-906d-ea51a64b0ff3:ent:0:f5ce92cb",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-ee75caf2d296",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:55.049920+00:00",
+   "resolved_at": "2026-12-06 20:25:55.049920+00:00",
+   "event_id": "9b15b59a-1d6c-4e18-a97e-a672e2348cc5",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-eb9076ebc152",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Dsp-001",
+   "domain": "consumer_retail",
+   "block_id": "bbf49fff-075f-5b7c-906d-ea51a64b0ff3",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqDsp001",
+     "Req Dsp 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "bbf49fff-075f-5b7c-906d-ea51a64b0ff3:ent:1:c7369f5d",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-eb9076ebc152",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:55.384677+00:00",
+   "resolved_at": "2026-12-06 20:25:55.384677+00:00",
+   "event_id": "7fb74bf1-7432-498a-8b52-0f37c7f64fc5",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-cfd3bcbe3f5d",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Act-001",
+   "domain": "consumer_retail",
+   "block_id": "7ac18b1c-4bd9-5a22-a86f-c65238ec9ca2",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcAct001",
+     "Tc Act 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Activate a card with a valid passcode",
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "7ac18b1c-4bd9-5a22-a86f-c65238ec9ca2:ent:0:6a652963",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-cfd3bcbe3f5d",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:55.675525+00:00",
+   "resolved_at": "2026-12-06 20:25:55.675525+00:00",
+   "event_id": "8e9ad42c-e87b-4573-a03a-2b20c25d42d6",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-a55c4ff71aab",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Act-001",
+   "domain": "consumer_retail",
+   "block_id": "7ac18b1c-4bd9-5a22-a86f-c65238ec9ca2",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqAct001",
+     "Req Act 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "7ac18b1c-4bd9-5a22-a86f-c65238ec9ca2:ent:1:034d7fef",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-a55c4ff71aab",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:56.079289+00:00",
+   "resolved_at": "2026-12-06 20:25:56.079289+00:00",
+   "event_id": "e8208232-83da-43e7-803d-746e5e3249c3",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-2d4ce667c857",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Act-002",
+   "domain": "consumer_retail",
+   "block_id": "1d12a23d-7fcf-5f90-bebb-361934ae779a",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcAct002",
+     "Tc Act 002"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Lock activation after three failed passcodes",
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "1d12a23d-7fcf-5f90-bebb-361934ae779a:ent:0:361b7c0a",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-2d4ce667c857",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:56.540632+00:00",
+   "resolved_at": "2026-12-06 20:25:56.540632+00:00",
+   "event_id": "f05a1562-aabc-4b01-853c-49e6b0f8d2a8",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-d80f8aaa9315",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Act-002",
+   "domain": "consumer_retail",
+   "block_id": "1d12a23d-7fcf-5f90-bebb-361934ae779a",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqAct002",
+     "Req Act 002"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "1d12a23d-7fcf-5f90-bebb-361934ae779a:ent:1:448a8724",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-d80f8aaa9315",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:56.925626+00:00",
+   "resolved_at": "2026-12-06 20:25:56.925626+00:00",
+   "event_id": "f5af58d5-eab2-4905-bf18-68175cd4f75a",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-9b5faff3f889",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Act-003",
+   "domain": "consumer_retail",
+   "block_id": "f6625d7c-d6ca-5c93-9568-65039d9ef1d5",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcAct003",
+     "Tc Act 003"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Reject a clear-text PIN",
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "f6625d7c-d6ca-5c93-9568-65039d9ef1d5:ent:0:c2850f93",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-9b5faff3f889",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:57.253245+00:00",
+   "resolved_at": "2026-12-06 20:25:57.253245+00:00",
+   "event_id": "ad67683c-6783-4424-bb6b-0010f0f14339",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-cee2020ee658",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Act-003",
+   "domain": "consumer_retail",
+   "block_id": "f6625d7c-d6ca-5c93-9568-65039d9ef1d5",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqAct003",
+     "Req Act 003"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "f6625d7c-d6ca-5c93-9568-65039d9ef1d5:ent:1:a6bbcd17",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-cee2020ee658",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:57.609711+00:00",
+   "resolved_at": "2026-12-06 20:25:57.609711+00:00",
+   "event_id": "11dbf02f-865c-414b-b4ff-e077764355b0",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-f547721bdf71",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Act-004",
+   "domain": "consumer_retail",
+   "block_id": "112bf721-57db-5faf-a167-ddd519947321",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcAct004",
+     "Tc Act 004"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Activation confirmation message",
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "112bf721-57db-5faf-a167-ddd519947321:ent:0:1a017fd8",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-f547721bdf71",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:57.992318+00:00",
+   "resolved_at": "2026-12-06 20:25:57.992318+00:00",
+   "event_id": "31c7df5b-7799-4b97-85c3-72fecbdcdf0d",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-9288e8b547e4",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Act-004",
+   "domain": "consumer_retail",
+   "block_id": "112bf721-57db-5faf-a167-ddd519947321",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqAct004",
+     "Req Act 004"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "112bf721-57db-5faf-a167-ddd519947321:ent:1:d3b4aeca",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-9288e8b547e4",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:58.353969+00:00",
+   "resolved_at": "2026-12-06 20:25:58.353969+00:00",
+   "event_id": "f3af819b-b58d-4ce3-b88a-2734460f2076",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-a59c81a76a8a",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Act-005",
+   "domain": "consumer_retail",
+   "block_id": "c27043b3-483f-55d0-88da-6b5ef40eefcb",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcAct005",
+     "Tc Act 005"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Authorisation declined on an inactive card",
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "c27043b3-483f-55d0-88da-6b5ef40eefcb:ent:0:89cc6c51",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-a59c81a76a8a",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:58.788014+00:00",
+   "resolved_at": "2026-12-06 20:25:58.788014+00:00",
+   "event_id": "09caf11a-0f6b-4db4-b506-6c0f7d9e7b21",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-122890db6b20",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Act-005",
+   "domain": "consumer_retail",
+   "block_id": "c27043b3-483f-55d0-88da-6b5ef40eefcb",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqAct005",
+     "Req Act 005"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "c27043b3-483f-55d0-88da-6b5ef40eefcb:ent:1:ec33c41d",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-122890db6b20",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:59.141582+00:00",
+   "resolved_at": "2026-12-06 20:25:59.141582+00:00",
+   "event_id": "e41674fd-c170-48fc-b27c-85c567e1e6fa",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-e36f25062efa",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Tc-Act-006",
+   "domain": "consumer_retail",
+   "block_id": "a585f9b8-4b22-5712-bc5d-95177c00871c",
+   "node_type": "TestCase",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "TcAct006",
+     "Tc Act 006"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "TestCase"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": "Replacement card activation blocks the old card",
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "a585f9b8-4b22-5712-bc5d-95177c00871c:ent:0:a242e9e3",
+   "extraction_confidence": 0.99
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-e36f25062efa",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:59.492835+00:00",
+   "resolved_at": "2026-12-06 20:25:59.492835+00:00",
+   "event_id": "dbf9b6d7-f2a6-426f-99c4-b59eaeea345f",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ },
+ {
+  "review_id": "rv-2320641e06ae",
+  "queue_type": "NODE_ADMISSION",
+  "incoming": {
+   "name": "Req-Act-001",
+   "domain": "consumer_retail",
+   "block_id": "a585f9b8-4b22-5712-bc5d-95177c00871c",
+   "node_type": "Requirement",
+   "properties": {
+    "lane": "lane1",
+    "aliases": [
+     "ReqAct001",
+     "Req Act 001"
+    ],
+    "_admission": {
+     "admitted": true,
+     "block_category": "TestCase",
+     "ontology_node_type": "Requirement"
+    },
+    "lexical_score": 0.0,
+    "semantic_score": 0.0,
+    "product_line_id": "Retail Cards",
+    "mapping_decision": "REQUIRES_REVIEW",
+    "mapping_confidence": 0.0,
+    "mapping_reason_code": "no_eligible_candidate_requires_review",
+    "mapping_requires_review": true,
+    "relationship_compatibility_score": 0.0
+   },
+   "description": null,
+   "source_file": "Alpha_Test_Cases.xlsx",
+   "temporary_id": "a585f9b8-4b22-5712-bc5d-95177c00871c:ent:1:ab4d4810",
+   "extraction_confidence": 0.9
+  },
+  "action": "APPROVE_AS_NEW",
+  "endpoint_choices": [],
+  "response": {
+   "review_id": "rv-2320641e06ae",
+   "status": "APPROVED",
+   "reviewer_action": "APPROVE_AS_NEW",
+   "reviewer_id": "kf-evals-oracle-reviewer",
+   "reviewer_notes": "kf-evals: gold entity",
+   "updated_at": "2026-12-06 20:25:59.859494+00:00",
+   "resolved_at": "2026-12-06 20:25:59.859494+00:00",
+   "event_id": "f14debd4-2d1c-446d-ad98-5f169c6f9500",
+   "execution_status": "SUCCEEDED",
+   "write_result": {
+    "nodes": 1,
+    "relationships": 0,
+    "aliases": 1
+   },
+   "write_error": null,
+   "write_attempts": 1
+  }
+ }
+]

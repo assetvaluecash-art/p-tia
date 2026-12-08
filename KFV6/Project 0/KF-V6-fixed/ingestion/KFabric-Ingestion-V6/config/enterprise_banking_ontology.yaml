@@ -1514,7 +1514,7 @@ relationship_types:
   to: System
 - name: ANCHORED_TO
   description: Records the single spine anchor of an extracted node. It is derived 1:1 from the node's
-    spine_node field by the pipeline (one edge per node, only when spine_node is a SubFunction); it is
+    spine_node field by the pipeline (one edge per node, to the SubFunction when spine_node is a SubFunction, else to the Function when spine_node is a Function, two levels at most); it is
     not extracted from text.
   allowed_triples:
   - from: Requirement
@@ -1531,6 +1531,20 @@ relationship_types:
     to: SubFunction
   - from: UserStory
     to: SubFunction
+  - from: Requirement
+    to: Function
+  - from: Rule
+    to: Function
+  - from: Control
+    to: Function
+  - from: Process
+    to: Function
+  - from: DataEntity
+    to: Function
+  - from: System
+    to: Function
+  - from: UserStory
+    to: Function
 vision_ie_type_mapping:
   entity_types:
     Decision: Process

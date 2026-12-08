@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Knowledge Impact Report · kfeval-healthcare-north-pass1-1796589603</title>
+  <style>
+:root { --navy:#0B1F3B; --magenta:#B0006D; --border:#D7DCE3; --soft:#F7F8FA; --text:#111111; --muted:#4B5563;
+        --good:#137333; --warn:#B26A00; --bad:#B42318; }
+* { box-sizing: border-box; }
+body { margin:0; background:#F2F4F7; color:var(--text); font-family:"Segoe UI", Arial, sans-serif; line-height:1.45; }
+.report { max-width:1080px; margin:0 auto; padding:32px 24px 48px; }
+.panel { background:#FFFFFF; border:1px solid var(--border); border-radius:14px; padding:24px 28px; margin:0 0 18px; }
+.hero { border-top:4px solid var(--magenta); }
+.eyebrow { font-size:11px; font-weight:700; letter-spacing:.18em; color:var(--magenta); }
+h1 { color:var(--navy); font-size:30px; margin:6px 0 4px; }
+h2 { color:var(--navy); font-size:22px; margin:6px 0 6px; }
+h3 { color:var(--navy); font-size:15px; margin:20px 0 8px; }
+p { margin:8px 0; }
+.muted { color:var(--muted); }
+.fine { color:var(--muted); font-size:12px; margin-top:14px; }
+.cards { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin-top:16px; }
+.card { background:var(--soft); border:1px solid var(--border); border-radius:10px; padding:14px; }
+.card-label { font-size:12px; font-weight:600; color:var(--muted); }
+.card-value { font-size:34px; font-weight:700; color:var(--navy); margin:4px 0; }
+.card-note { font-size:12px; color:var(--muted); }
+.funnel { display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-top:16px; }
+.funnel-step { border-left:3px solid var(--navy); padding:6px 12px; }
+.funnel-value { font-weight:600; margin-top:4px; }
+.breadcrumb { color:var(--navy); font-weight:600; margin:10px 0 4px; }
+.source { font-family:Consolas, monospace; font-size:13px; color:var(--muted); }
+.meta-row { display:flex; flex-wrap:wrap; gap:14px; font-size:13px; color:var(--muted); margin-top:10px; }
+.status { display:inline-block; margin-top:14px; padding:6px 12px; border-radius:999px; font-size:12px; font-weight:700; letter-spacing:.06em; }
+.status-good, .banner-good { background:#E6F4EA; color:var(--good); }
+.status-warn, .banner-warn { background:#FFF4E5; color:var(--warn); }
+.status-bad { background:#FDECEA; color:var(--bad); }
+.status-neutral, .banner-neutral { background:var(--soft); color:var(--muted); }
+.banner { padding:10px 14px; border-radius:8px; font-weight:600; margin:12px 0; }
+.stores { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.store { border:1px solid var(--border); border-radius:10px; padding:14px; }
+.store-head { display:flex; justify-content:space-between; align-items:center; }
+.store-value { font-size:20px; font-weight:700; color:var(--navy); margin-top:8px; }
+.pill { font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px; background:var(--soft); color:var(--navy); }
+.policy { display:inline-block; font-weight:700; color:var(--navy); background:var(--soft); padding:4px 10px; border-radius:6px; }
+.tiles { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin-top:12px; }
+.tile { background:var(--soft); border-radius:10px; padding:12px; text-align:center; }
+.tile-value { font-size:26px; font-weight:700; color:var(--navy); }
+table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
+th { text-align:left; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted);
+     border-bottom:2px solid var(--border); padding:8px; }
+td { border-bottom:1px solid var(--border); padding:8px; vertical-align:top; word-break:break-word; }
+.path { padding:10px 12px; border:1px solid var(--border); border-radius:8px; margin:8px 0; font-weight:600; color:var(--navy); }
+.rel { color:var(--magenta); font-weight:700; font-size:12px; }
+.journey { list-style:none; padding:0; margin:8px 0 0; display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
+.stage { border:1px solid var(--border); border-left:4px solid var(--muted); border-radius:8px; padding:10px 12px;
+         display:flex; flex-direction:column; gap:2px; font-size:13px; }
+.stage span { color:var(--muted); font-size:12px; }
+.stage-succeeded { border-left-color:var(--good); }
+.stage-running, .stage-retry_wait { border-left-color:var(--warn); }
+.stage-failed { border-left-color:var(--bad); }
+details { border-top:1px solid var(--border); padding:12px 0; }
+details:first-child { border-top:none; }
+summary { cursor:pointer; font-weight:700; color:var(--navy); }
+.footer { text-align:center; color:var(--muted); font-size:12px; margin-top:24px; }
+.brand { font-weight:700; color:var(--navy); }
+@media print { body { background:#FFFFFF; } .panel { break-inside:avoid; } details { display:block; } }
+@media (max-width: 760px) { .cards, .tiles, .journey { grid-template-columns:1fr 1fr; } .funnel, .stores { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+  <main class="report">
+<section class="panel hero">
+  <div class="eyebrow">THE RESULT</div>
+  <h2>Knowledge made useful</h2>
+  <p class="muted">Extracted, admitted, and reviewed counts are shown separately.</p>
+  <div class="cards"><div class="card"><div class="card-label">Entities admitted</div>
+<div class="card-value">0</div><div class="card-note">Knowledge entities accepted by the admission policy</div></div><div class="card"><div class="card-label">Relationships admitted</div>
+<div class="card-value">0</div><div class="card-note">Connections accepted after endpoint checks</div></div><div class="card"><div class="card-label">Items for review</div>
+<div class="card-value">90</div><div class="card-note">Pending HITL decisions</div></div><div class="card"><div class="card-label">Source blocks</div>
+<div class="card-value">46</div><div class="card-note">Processed content units</div></div></div>
+  <div class="funnel"><div class="funnel-step"><div class="eyebrow">EXTRACTED</div>
+<div class="funnel-value">90 entities · 37 relationships</div></div><div class="funnel-step"><div class="eyebrow">ADMITTED</div>
+<div class="funnel-value">0 entities · 0 relationships</div></div><div class="funnel-step"><div class="eyebrow">WRITTEN · VERIFIED</div>
+<div class="funnel-value">0 nodes · 0 relationships</div></div></div>
+</section>
+<section class="panel">
+  <div class="eyebrow">BUSINESS IMPACT</div>
+  <h1>Knowledge Impact Report</h1>
+  <p class="muted">What this run added, what needs review, and what happens next.</p>
+  <div class="breadcrumb">Synthcare North › health_insurance_care_services › health_insurance › Claims</div>
+  <div class='source'>North_Claims_Adjudication_BRD.docx</div><div class='source'>North_Defects.xlsx</div><div class='source'>North_Incidents.xlsx</div><div class='source'>North_Member_Enrollment_FSD.docx</div><div class='source'>North_Provider_Notice.docx</div><div class='source'>North_Test_Cases.xlsx</div>
+  <p>6 source files produced 46 content blocks and 0 admitted entities with 0 admitted relationships. 90 items await reviewer attention.</p>
+  <div class="meta-row"><span class='meta'><b>Run</b> kfeval-healthcare-north-pass1-1796589603</span> <span class="meta">20261207_021003</span></div>
+  <div class="status status-warn">COMPLETED WITH REVIEW PENDING</div>
+</section>
+<section class="panel">
+  <div class="eyebrow">PUBLISHING</div>
+  <h2>Knowledge stores</h2>
+  <div class="banner banner-good">✓ Store outcomes recorded</div>
+  <div class="stores">
+  <div class="store"><div class="store-head"><b>Weaviate</b><span class="pill">SUCCEEDED</span></div>
+    <div class="store-value">46</div><div class="muted">source blocks</div></div>
+  <div class="store"><div class="store-head"><b>Neo4j</b><span class="pill">SUCCEEDED</span></div>
+    <div class="store-value">0 nodes · 0 relationships</div>
+    <div class="muted">Customer/product-line/batch read-back verified</div></div></div>
+  <p class="fine">These are run-scoped results, never total graph or vector-store inventory counts. Neo4j values are
+  distinct graph objects confirmed by customer, product-line, and batch provenance when read-back verification is
+  available; otherwise they are explicitly writer-reported.</p>
+</section>
+<!-- kf-report:next-step:start -->
+<section class="panel">
+  <div class="eyebrow">WHAT NOW</div>
+  <h2>Recommended next step</h2>
+  <p>No action required. The admitted knowledge is available to downstream retrieval.</p>
+</section>
+<!-- kf-report:next-step:end -->
+<!-- kf-report:review:start -->
+<section class="panel">
+  <div class="eyebrow">HUMAN REVIEW</div>
+  <h2>Reviewer decisions</h2>
+  <div class="policy">Review Ambiguous</div>
+  <div class="tiles"><div class='tile'><div class='tile-value'>0</div><div class='muted'>Pending</div></div><div class='tile'><div class='tile-value'>0</div><div class='muted'>Approved</div></div><div class='tile'><div class='tile-value'>0</div><div class='muted'>Rejected</div></div><div class='tile'><div class='tile-value'>0</div><div class='muted'>Approved writes pending</div></div></div>
+  <h3>Audited actions</h3>
+  <p class='muted'>No reviewer actions recorded for this run yet.</p>
+  <p class="fine">This report summarizes the review state captured for this run. HITL activity shown through 20261207_021003.</p>
+</section>
+<!-- kf-report:review:end -->
+<section class="panel">
+  <div class="eyebrow">KNOWLEDGE PREVIEW</div>
+  <h2>Connections introduced</h2>
+  <p class="muted">Representative graph paths sampled after publishing. Use the scoped Atlas view for full exploration.</p>
+  <p class='muted'>No graph connections were sampled for this run.</p>
+</section>
+<section class="panel">
+  <div class="eyebrow">SOURCE COVERAGE</div>
+  <h2>Documents processed</h2>
+  <table><thead><tr><th>Source</th><th>Blocks</th><th>Successful</th><th>Failed</th>
+<th>Entities</th><th>Relationships</th></tr></thead><tbody><tr><td>North_Claims_Adjudication_BRD.docx</td><td>20</td><td>20</td><td>0</td><td>35</td><td>16</td></tr><tr><td>North_Defects.xlsx</td><td>3</td><td>3</td><td>0</td><td>12</td><td>3</td></tr><tr><td>North_Incidents.xlsx</td><td>2</td><td>2</td><td>0</td><td>6</td><td>0</td></tr><tr><td>North_Member_Enrollment_FSD.docx</td><td>9</td><td>9</td><td>0</td><td>15</td><td>7</td></tr><tr><td>North_Provider_Notice.docx</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td></tr><tr><td>North_Test_Cases.xlsx</td><td>11</td><td>11</td><td>0</td><td>22</td><td>11</td></tr></tbody></table>
+</section>
+<section class="panel">
+  <div class="eyebrow">THE JOURNEY</div>
+  <h2>From source to knowledge</h2>
+  <p class='muted'>Stage timeline was not recorded for this run.</p>
+</section>
+<section class="panel">
+  <details><summary>Decision and admission breakdown</summary>
+    <table><tbody><tr><td>Blocks evaluated</td><td>46</td></tr><tr><td>Blocks eligible for the graph</td><td>28</td></tr><tr><td>Entities mapped</td><td>90</td></tr><tr><td>Entities written immediately</td><td>0</td></tr><tr><td>Entities sent to review</td><td>90</td></tr><tr><td>Entities rejected</td><td>0</td></tr><tr><td>Relationships with resolved endpoints</td><td>0</td></tr><tr><td>Relationships with unresolved endpoints</td><td>0</td></tr><tr><td>Relationships withheld</td><td>0</td></tr></tbody></table>
+  </details>
+  <!-- kf-report:provenance:start -->
+<details><summary>Run provenance and audit context</summary>
+    <table><tbody><tr><td>Customer</td><td>kfeval-healthcare-north</td></tr><tr><td>Tenant</td><td>2303172c-c44e-43a1-bf05-26f3ddac888c</td></tr><tr><td>Industry</td><td>health_insurance_care_services</td></tr><tr><td>Domain</td><td>health_insurance</td></tr><tr><td>Product line</td><td>Claims</td></tr><tr><td>Customer ontology version</td><td>2</td></tr><tr><td>Canonical ontology version</td><td>1.0.0</td></tr><tr><td>Extraction policy version</td><td>1.0.0</td></tr><tr><td>Review policy</td><td>review_ambiguous</td></tr></tbody></table>
+  </details>
+<!-- kf-report:provenance:end -->
+  
+</section>
+    <footer class="footer">
+      <div class="brand">Maveric Pulse AI · Knowledge Fabric</div>
+      <div>Generated for run kfeval-healthcare-north-pass1-1796589603</div>
+    </footer>
+  </main>
+</body>
+</html>

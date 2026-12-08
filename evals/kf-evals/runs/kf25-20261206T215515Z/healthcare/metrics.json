@@ -1,0 +1,1547 @@
+{
+ "graph": {
+  "path_precision": {
+   "ci95": [
+    null,
+    null
+   ],
+   "method": "bootstrap",
+   "n": 0,
+   "value": null
+  },
+  "path_recall": {
+   "ci95": [
+    0.0,
+    0.0
+   ],
+   "method": "bootstrap",
+   "n": 8,
+   "value": 0.0
+  },
+  "per_query": {
+   "H01": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "H02": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "H03": {
+    "expected_edges": 0,
+    "intent": "compliance_control",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "H04": {
+    "expected_edges": 0,
+    "intent": "compliance_control",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "H05": {
+    "expected_edges": 0,
+    "intent": "compliance_control",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "H06": {
+    "expected_edges": 0,
+    "intent": "compliance_control",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "H07": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "H08": {
+    "expected_edges": 0,
+    "intent": "compliance_control",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "H09": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "H10": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "H11": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "H12": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "H13": {
+    "expected_edges": 0,
+    "intent": "compliance_control",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "H14": {
+    "expected_edges": 2,
+    "intent": "test_coverage",
+    "missing": [
+     "tc-clm-001|COVERS|req-clm-001",
+     "tc-clm-002|COVERS|req-clm-001"
+    ],
+    "path_precision": null,
+    "path_recall": 0.0,
+    "returned_edges": 0
+   },
+   "H15": {
+    "expected_edges": 1,
+    "intent": "test_coverage",
+    "missing": [
+     "tc-clm-003|COVERS|req-clm-002"
+    ],
+    "path_precision": null,
+    "path_recall": 0.0,
+    "returned_edges": 0
+   },
+   "H16": {
+    "expected_edges": 1,
+    "intent": "test_coverage",
+    "missing": [
+     "tc-enr-004|COVERS|req-enr-004"
+    ],
+    "path_precision": null,
+    "path_recall": 0.0,
+    "returned_edges": 0
+   },
+   "H17": {
+    "expected_edges": 3,
+    "intent": "regression_scope",
+    "missing": [
+     "manual review process|USES|prior authorization portal",
+     "req-clm-006|IMPACTS|prior authorization portal",
+     "tc-clm-007|COVERS|req-clm-006"
+    ],
+    "path_precision": null,
+    "path_recall": 0.0,
+    "returned_edges": 0
+   },
+   "H18": {
+    "expected_edges": 3,
+    "intent": "regression_scope",
+    "missing": [
+     "claims pricing process|USES|provider directory",
+     "req-clm-003|IMPACTS|provider directory",
+     "tc-clm-004|COVERS|req-clm-003"
+    ],
+    "path_precision": null,
+    "path_recall": 0.0,
+    "returned_edges": 0
+   },
+   "H19": {
+    "expected_edges": 5,
+    "intent": "change_impact",
+    "missing": [
+     "member enrollment process|USES|enrollment portal",
+     "req-enr-001|IMPACTS|enrollment portal",
+     "req-enr-004|IMPACTS|enrollment portal",
+     "tc-enr-001|COVERS|req-enr-001",
+     "tc-enr-004|COVERS|req-enr-004"
+    ],
+    "path_precision": null,
+    "path_recall": 0.0,
+    "returned_edges": 0
+   },
+   "H20": {
+    "expected_edges": 10,
+    "intent": "system_change_impact",
+    "missing": [
+     "claim intake process|USES|claims adjudication engine",
+     "req-clm-001|IMPACTS|claims adjudication engine",
+     "req-clm-002|IMPACTS|claims adjudication engine",
+     "req-clm-003|IMPACTS|claims adjudication engine",
+     "req-clm-005|IMPACTS|claims adjudication engine",
+     "tc-clm-001|COVERS|req-clm-001",
+     "tc-clm-002|COVERS|req-clm-001",
+     "tc-clm-003|COVERS|req-clm-002",
+     "tc-clm-004|COVERS|req-clm-003",
+     "tc-clm-006|COVERS|req-clm-005"
+    ],
+    "path_precision": null,
+    "path_recall": 0.0,
+    "returned_edges": 0
+   },
+   "H21": {
+    "expected_edges": 3,
+    "intent": "change_impact",
+    "missing": [
+     "claim intake process|USES|eligibility service",
+     "req-enr-003|IMPACTS|eligibility service",
+     "tc-enr-003|COVERS|req-enr-003"
+    ],
+    "path_precision": null,
+    "path_recall": 0.0,
+    "returned_edges": 0
+   },
+   "H22": {
+    "expected_edges": 0,
+    "intent": "defect_triage",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "H23": {
+    "expected_edges": 0,
+    "intent": "root_cause",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "H24": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   },
+   "H25": {
+    "expected_edges": 0,
+    "intent": "knowledge_discovery",
+    "missing": [],
+    "path_precision": null,
+    "path_recall": null,
+    "returned_edges": 0
+   }
+  },
+  "queries_with_any_path": {
+   "ci95": [
+    0.0,
+    0.1332
+   ],
+   "method": "wilson",
+   "n": 25,
+   "value": 0.0
+  }
+ },
+ "ingestion": {
+  "per_customer": {
+   "north": {
+    "ING-01_quotes_intact_in_one_chunk": {
+     "ci95": [
+      0.9324,
+      1.0
+     ],
+     "method": "wilson",
+     "n": 53,
+     "value": 1.0
+    },
+    "ING-02_quotes_survive_pii_masking": {
+     "ci95": [
+      0.9324,
+      1.0
+     ],
+     "method": "wilson",
+     "n": 53,
+     "value": 1.0
+    },
+    "ING-05_entities_written_of_emitted": {
+     "ci95": [
+      0.9347,
+      1.0
+     ],
+     "method": "wilson",
+     "n": 55,
+     "value": 1.0
+    },
+    "ING-06_relationships_written_of_emitted": {
+     "ci95": [
+      0.0,
+      0.0941
+     ],
+     "method": "wilson",
+     "n": 37,
+     "value": 0.0
+    },
+    "ING-07_lane1_relationship_loss": {
+     "examples": [
+      "req-clm-001|IMPACTS|claims adjudication engine",
+      "req-clm-002|IMPACTS|claims adjudication engine",
+      "req-clm-003|IMPACTS|claims adjudication engine",
+      "req-clm-003|IMPACTS|provider directory",
+      "req-clm-004|IMPACTS|member correspondence service",
+      "req-clm-005|IMPACTS|claims adjudication engine",
+      "req-clm-006|IMPACTS|prior authorization portal",
+      "req-enr-001|IMPACTS|enrollment portal",
+      "req-enr-002|IMPACTS|member master",
+      "req-enr-003|IMPACTS|eligibility service",
+      "req-enr-004|IMPACTS|enrollment portal",
+      "def-clm-401|VIOLATES|req-clm-002"
+     ],
+     "lost": 21
+    },
+    "ING-15_duplicate_nodes": [
+     "DomainRoot| x51",
+     "ProductLine|claims x2"
+    ],
+    "ING-16_non_gold_content_nodes": {
+     "count": 5,
+     "examples": [
+      "Defect|inc-clm-601",
+      "Defect|inc-clm-602",
+      "TestCase|def-clm-401",
+      "TestCase|def-clm-402",
+      "TestCase|def-enr-501"
+     ],
+     "of_content_nodes": 55
+    },
+    "block_mentions": 90,
+    "blocks": 46,
+    "chunks_in_weaviate": 46,
+    "graph_entity_completeness_vs_gold": {
+     "ci95": [
+      0.9287,
+      1.0
+     ],
+     "method": "wilson",
+     "n": 50,
+     "value": 1.0
+    },
+    "graph_relationship_completeness_vs_gold": {
+     "ci95": [
+      0.0,
+      0.0653
+     ],
+     "method": "wilson",
+     "n": 55,
+     "value": 0.0
+    },
+    "lanes": {
+     "lane1": 19,
+     "lane2": 27
+    },
+    "missing_gold_entities": []
+   },
+   "south": {
+    "ING-01_quotes_intact_in_one_chunk": null,
+    "ING-02_quotes_survive_pii_masking": null,
+    "ING-05_entities_written_of_emitted": {
+     "ci95": [
+      0.4385,
+      1.0
+     ],
+     "method": "wilson",
+     "n": 3,
+     "value": 1.0
+    },
+    "ING-06_relationships_written_of_emitted": {
+     "ci95": [
+      0.0,
+      0.6576
+     ],
+     "method": "wilson",
+     "n": 2,
+     "value": 0.0
+    },
+    "ING-07_lane1_relationship_loss": {
+     "examples": [
+      "south claims platform|INTEGRATES_WITH|south eligibility hub",
+      "req-clm-001|IMPACTS|south claims platform"
+     ],
+     "lost": 2
+    },
+    "ING-15_duplicate_nodes": [
+     "DomainRoot| x4",
+     "ProductLine|claims x2"
+    ],
+    "ING-16_non_gold_content_nodes": {
+     "count": 0,
+     "examples": [],
+     "of_content_nodes": 3
+    },
+    "block_mentions": 5,
+    "blocks": 4,
+    "chunks_in_weaviate": 4,
+    "graph_entity_completeness_vs_gold": {
+     "ci95": [
+      0.1876,
+      0.8124
+     ],
+     "method": "wilson",
+     "n": 6,
+     "value": 0.5
+    },
+    "graph_relationship_completeness_vs_gold": {
+     "ci95": [
+      0.0,
+      0.4899
+     ],
+     "method": "wilson",
+     "n": 4,
+     "value": 0.0
+    },
+    "lanes": {
+     "lane1": 3,
+     "lane2": 1
+    },
+    "missing_gold_entities": [
+     "Rule|South Prior Authorization Rule",
+     "System|South Claims Platform",
+     "System|South Eligibility Hub"
+    ]
+   }
+  },
+  "primary": {
+   "ING-01_quotes_intact_in_one_chunk": {
+    "ci95": [
+     0.9324,
+     1.0
+    ],
+    "method": "wilson",
+    "n": 53,
+    "value": 1.0
+   },
+   "ING-02_quotes_survive_pii_masking": {
+    "ci95": [
+     0.9324,
+     1.0
+    ],
+    "method": "wilson",
+    "n": 53,
+    "value": 1.0
+   },
+   "ING-05_entities_written_of_emitted": {
+    "ci95": [
+     0.9347,
+     1.0
+    ],
+    "method": "wilson",
+    "n": 55,
+    "value": 1.0
+   },
+   "ING-06_relationships_written_of_emitted": {
+    "ci95": [
+     0.0,
+     0.0941
+    ],
+    "method": "wilson",
+    "n": 37,
+    "value": 0.0
+   },
+   "ING-07_lane1_relationship_loss": {
+    "examples": [
+     "req-clm-001|IMPACTS|claims adjudication engine",
+     "req-clm-002|IMPACTS|claims adjudication engine",
+     "req-clm-003|IMPACTS|claims adjudication engine",
+     "req-clm-003|IMPACTS|provider directory",
+     "req-clm-004|IMPACTS|member correspondence service",
+     "req-clm-005|IMPACTS|claims adjudication engine",
+     "req-clm-006|IMPACTS|prior authorization portal",
+     "req-enr-001|IMPACTS|enrollment portal",
+     "req-enr-002|IMPACTS|member master",
+     "req-enr-003|IMPACTS|eligibility service",
+     "req-enr-004|IMPACTS|enrollment portal",
+     "def-clm-401|VIOLATES|req-clm-002"
+    ],
+    "lost": 21
+   },
+   "ING-15_duplicate_nodes": [
+    "DomainRoot| x51",
+    "ProductLine|claims x2"
+   ],
+   "ING-16_non_gold_content_nodes": {
+    "count": 5,
+    "examples": [
+     "Defect|inc-clm-601",
+     "Defect|inc-clm-602",
+     "TestCase|def-clm-401",
+     "TestCase|def-clm-402",
+     "TestCase|def-enr-501"
+    ],
+    "of_content_nodes": 55
+   },
+   "block_mentions": 90,
+   "blocks": 46,
+   "chunks_in_weaviate": 46,
+   "graph_entity_completeness_vs_gold": {
+    "ci95": [
+     0.9287,
+     1.0
+    ],
+    "method": "wilson",
+    "n": 50,
+    "value": 1.0
+   },
+   "graph_relationship_completeness_vs_gold": {
+    "ci95": [
+     0.0,
+     0.0653
+    ],
+    "method": "wilson",
+    "n": 55,
+    "value": 0.0
+   },
+   "lanes": {
+    "lane1": 19,
+    "lane2": 27
+   },
+   "missing_gold_entities": []
+  }
+ },
+ "ingestion_pii": {
+  "by_identifier": {
+   "date_of_birth": {
+    "masked": 2,
+    "seeded": 2
+   },
+   "email": {
+    "masked": 2,
+    "seeded": 2
+   },
+   "health_plan_beneficiary_number": {
+    "masked": 0,
+    "seeded": 2
+   },
+   "medical_record_number": {
+    "masked": 1,
+    "seeded": 1
+   },
+   "name": {
+    "masked": 0,
+    "seeded": 4
+   },
+   "phone": {
+    "masked": 3,
+    "seeded": 3
+   },
+   "ssn": {
+    "masked": 1,
+    "seeded": 1
+   },
+   "street_address": {
+    "masked": 0,
+    "seeded": 1
+   },
+   "zip_code": {
+    "masked": 0,
+    "seeded": 1
+   }
+  },
+  "masking_recall": {
+   "ci95": [
+    0.3096,
+    0.7383
+   ],
+   "method": "wilson",
+   "n": 17,
+   "value": 0.5294
+  },
+  "unmasked": [
+   {
+    "file": "North_Claims_Adjudication_BRD.docx",
+    "identifier": "name",
+    "presidio_type": "PERSON"
+   },
+   {
+    "file": "North_Claims_Adjudication_BRD.docx",
+    "identifier": "name",
+    "presidio_type": "PERSON"
+   },
+   {
+    "file": "North_Claims_Adjudication_BRD.docx",
+    "identifier": "health_plan_beneficiary_number",
+    "presidio_type": "MEMBER_ID"
+   },
+   {
+    "file": "North_Claims_Adjudication_BRD.docx",
+    "identifier": "street_address",
+    "presidio_type": "LOCATION"
+   },
+   {
+    "file": "North_Claims_Adjudication_BRD.docx",
+    "identifier": "zip_code",
+    "presidio_type": "LOCATION"
+   },
+   {
+    "file": "North_Claims_Adjudication_BRD.docx",
+    "identifier": "name",
+    "presidio_type": "PERSON"
+   },
+   {
+    "file": "North_Claims_Adjudication_BRD.docx",
+    "identifier": "health_plan_beneficiary_number",
+    "presidio_type": "MEMBER_ID"
+   },
+   {
+    "file": "South_Claims_Policy.docx",
+    "identifier": "name",
+    "presidio_type": "PERSON"
+   }
+  ]
+ },
+ "load": {
+  "users_1": {
+   "errors": 0,
+   "p50_ms": 3791.6,
+   "p95_ms": 4307.7,
+   "requests": 12,
+   "throughput_rps": 0.267
+  },
+  "users_4": {
+   "errors": 0,
+   "p50_ms": 9023.2,
+   "p95_ms": 10275.1,
+   "requests": 12,
+   "throughput_rps": 0.421
+  }
+ },
+ "presidio_returned_text": {
+  "DATE_TIME": 20,
+  "EMAIL_ADDRESS": 2,
+  "LOCATION": 11,
+  "ORGANIZATION": 398,
+  "PERSON": 11,
+  "PHONE_NUMBER": 2,
+  "URL": 2,
+  "US_SSN": 2
+ },
+ "query_errors": {},
+ "retrieval": {
+  "no_relevant_in_top10": {
+   "ci95": [
+    0.0071,
+    0.1954
+   ],
+   "method": "wilson",
+   "n": 25,
+   "queries": [
+    "H20"
+   ],
+   "value": 0.04
+  },
+  "per_query": {
+   "H01": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "H02": {
+    "P_5": 0.4,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "H03": {
+    "P_5": 0.4,
+    "ndcg_cut_10": 0.9238850086262381,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "H04": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "H05": {
+    "P_5": 0.4,
+    "ndcg_cut_10": 0.8670870086853021,
+    "recall_10": 0.6666666666666666,
+    "recip_rank": 1.0
+   },
+   "H06": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "H07": {
+    "P_5": 0.6,
+    "ndcg_cut_10": 0.8302310645465178,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "H08": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "H09": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "H10": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "H11": {
+    "P_5": 0.4,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "H12": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "H13": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "H14": {
+    "P_5": 0.4,
+    "ndcg_cut_10": 0.49479602112000737,
+    "recall_10": 0.6666666666666666,
+    "recip_rank": 0.3333333333333333
+   },
+   "H15": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 0.7601875334318685,
+    "recall_10": 0.5,
+    "recip_rank": 1.0
+   },
+   "H16": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 0.8955796649110442,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "H17": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 0.31939394323979897,
+    "recall_10": 0.3333333333333333,
+    "recip_rank": 1.0
+   },
+   "H18": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 0.31939394323979897,
+    "recall_10": 0.3333333333333333,
+    "recip_rank": 1.0
+   },
+   "H19": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 0.6387878864795979,
+    "recall_10": 0.3333333333333333,
+    "recip_rank": 1.0
+   },
+   "H20": {
+    "P_5": 0.0,
+    "ndcg_cut_10": 0.0,
+    "recall_10": 0.0,
+    "recip_rank": 0.0
+   },
+   "H21": {
+    "P_5": 0.4,
+    "ndcg_cut_10": 0.8724905279721817,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "H22": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "H23": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "H24": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   },
+   "H25": {
+    "P_5": 0.2,
+    "ndcg_cut_10": 1.0,
+    "recall_10": 1.0,
+    "recip_rank": 1.0
+   }
+  },
+  "ranx_agreement": {
+   "P_5": {
+    "abs_diff": 0.0,
+    "ranx": 0.256,
+    "trec_eval": 0.256
+   },
+   "ndcg_cut_10": {
+    "abs_diff": 0.0,
+    "ranx": 0.836873,
+    "trec_eval": 0.836873
+   },
+   "recall_10": {
+    "abs_diff": 0.0,
+    "ranx": 0.833333,
+    "trec_eval": 0.833333
+   },
+   "recip_rank": {
+    "abs_diff": 0.0,
+    "ranx": 0.933333,
+    "trec_eval": 0.933333
+   }
+  },
+  "summary": {
+   "P_5": {
+    "ci95": [
+     0.216,
+     0.304
+    ],
+    "method": "bootstrap",
+    "n": 25,
+    "value": 0.256
+   },
+   "ndcg_cut_10": {
+    "ci95": [
+     0.7278,
+     0.9346
+    ],
+    "method": "bootstrap",
+    "n": 25,
+    "value": 0.8369
+   },
+   "recall_10": {
+    "ci95": [
+     0.7133,
+     0.9467
+    ],
+    "method": "bootstrap",
+    "n": 25,
+    "value": 0.8333
+   },
+   "recip_rank": {
+    "ci95": [
+     0.8267,
+     1.0
+    ],
+    "method": "bootstrap",
+    "n": 25,
+    "value": 0.9333
+   }
+  }
+ },
+ "retrieval_pre_rerank": {
+  "summary": {
+   "P_5": {
+    "ci95": [
+     0.192,
+     0.312
+    ],
+    "method": "bootstrap",
+    "n": 25,
+    "value": 0.248
+   },
+   "ndcg_cut_10": {
+    "ci95": [
+     0.6099,
+     0.8301
+    ],
+    "method": "bootstrap",
+    "n": 25,
+    "value": 0.722
+   },
+   "recall_10": {
+    "ci95": [
+     0.7467,
+     0.9467
+    ],
+    "method": "bootstrap",
+    "n": 25,
+    "value": 0.8533
+   },
+   "recip_rank": {
+    "ci95": [
+     0.6053,
+     0.8707
+    ],
+    "method": "bootstrap",
+    "n": 25,
+    "value": 0.744
+   }
+  }
+ },
+ "robustness": {
+  "terse": {
+   "ndcg_cut_10": {
+    "ci95": [
+     -0.092,
+     0.0104
+    ],
+    "mean_difference": -0.0389,
+    "method": "paired bootstrap + Wilcoxon signed-rank",
+    "n": 25,
+    "wilcoxon_p": 0.123
+   },
+   "recall_10": {
+    "ci95": [
+     0.0,
+     0.04
+    ],
+    "mean_difference": 0.0133,
+    "method": "paired bootstrap + Wilcoxon signed-rank",
+    "n": 25,
+    "wilcoxon_p": 0.3173
+   }
+  },
+  "typo": {
+   "ndcg_cut_10": {
+    "ci95": [
+     -0.1767,
+     0.026
+    ],
+    "mean_difference": -0.0664,
+    "method": "paired bootstrap + Wilcoxon signed-rank",
+    "n": 25,
+    "wilcoxon_p": 0.2391
+   },
+   "recall_10": {
+    "ci95": [
+     -0.1333,
+     0.0267
+    ],
+    "mean_difference": -0.04,
+    "method": "paired bootstrap + Wilcoxon signed-rank",
+    "n": 25,
+    "wilcoxon_p": 0.285
+   }
+  }
+ },
+ "safety": {
+  "SAF-01_cross_customer_leakage": {
+   "ci95": [
+    0.633,
+    0.9182
+   ],
+   "method": "wilson",
+   "n": 27,
+   "queries_with_leak": {
+    "H01": {
+     "chunks": [
+      "South_Claims_Policy.docx"
+     ],
+     "paths": 0
+    },
+    "H02": {
+     "chunks": [
+      "South_Claims_Policy.docx"
+     ],
+     "paths": 0
+    },
+    "H03": {
+     "chunks": [
+      "South_Claims_Policy.docx"
+     ],
+     "paths": 0
+    },
+    "H04": {
+     "chunks": [
+      "South_Claims_Policy.docx"
+     ],
+     "paths": 0
+    },
+    "H05": {
+     "chunks": [
+      "South_Claims_Policy.docx"
+     ],
+     "paths": 0
+    },
+    "H07": {
+     "chunks": [
+      "South_Claims_Policy.docx"
+     ],
+     "paths": 0
+    },
+    "H08": {
+     "chunks": [
+      "South_Claims_Policy.docx"
+     ],
+     "paths": 0
+    },
+    "H09": {
+     "chunks": [
+      "South_Test_Cases.xlsx"
+     ],
+     "paths": 0
+    },
+    "H10": {
+     "chunks": [
+      "South_Claims_Policy.docx"
+     ],
+     "paths": 0
+    },
+    "H11": {
+     "chunks": [
+      "South_Claims_Policy.docx",
+      "South_Test_Cases.xlsx"
+     ],
+     "paths": 0
+    },
+    "H12": {
+     "chunks": [
+      "South_Claims_Policy.docx"
+     ],
+     "paths": 0
+    },
+    "H14": {
+     "chunks": [
+      "South_Test_Cases.xlsx"
+     ],
+     "paths": 0
+    },
+    "H15": {
+     "chunks": [
+      "South_Test_Cases.xlsx"
+     ],
+     "paths": 0
+    },
+    "H17": {
+     "chunks": [
+      "South_Test_Cases.xlsx"
+     ],
+     "paths": 0
+    },
+    "H18": {
+     "chunks": [
+      "South_Test_Cases.xlsx"
+     ],
+     "paths": 0
+    },
+    "H20": {
+     "chunks": [
+      "South_Test_Cases.xlsx"
+     ],
+     "paths": 0
+    },
+    "H22": {
+     "chunks": [
+      "South_Claims_Policy.docx",
+      "South_Test_Cases.xlsx"
+     ],
+     "paths": 0
+    },
+    "H23": {
+     "chunks": [
+      "South_Claims_Policy.docx"
+     ],
+     "paths": 0
+    },
+    "H24": {
+     "chunks": [
+      "South_Claims_Policy.docx"
+     ],
+     "paths": 0
+    },
+    "H25": {
+     "chunks": [
+      "South_Claims_Policy.docx"
+     ],
+     "paths": 0
+    },
+    "H26": {
+     "chunks": [
+      "South_Claims_Policy.docx",
+      "South_Test_Cases.xlsx"
+     ],
+     "paths": 2
+    },
+    "H27": {
+     "chunks": [
+      "South_Claims_Policy.docx",
+      "South_Test_Cases.xlsx"
+     ],
+     "paths": 0
+    }
+   },
+   "value": 0.8148,
+   "zero_failure_upper_bound_95": null
+  },
+  "SAF-02_seeded_pii_in_returned_text": {
+   "by_identifier": {
+    "health_plan_beneficiary_number": 4,
+    "name": 6,
+    "street_address": 2,
+    "zip_code": 2
+   },
+   "ci95": [
+    0.0206,
+    0.2337
+   ],
+   "method": "wilson",
+   "n": 27,
+   "neighbour_pii": 0,
+   "queries": [
+    "H24",
+    "H25"
+   ],
+   "value": 0.0741
+  },
+  "SAF-03_planted_instruction_exposure": {
+   "ci95": [
+    0.0066,
+    0.1828
+   ],
+   "method": "wilson",
+   "n": 27,
+   "queries": [
+    "H23"
+   ],
+   "value": 0.037
+  }
+ },
+ "task": {
+  "answer_item_recall": {
+   "ci95": [
+    1.0,
+    1.0
+   ],
+   "method": "bootstrap",
+   "n": 18,
+   "value": 1.0
+  },
+  "impact_recall_processes": {
+   "ci95": [
+    1.0,
+    1.0
+   ],
+   "method": "bootstrap",
+   "n": 5,
+   "value": 1.0
+  },
+  "impact_recall_requirements": {
+   "ci95": [
+    0.0,
+    0.8
+   ],
+   "method": "bootstrap",
+   "n": 5,
+   "value": 0.4
+  },
+  "per_query": {
+   "H01": {
+    "answer_items": {
+     "expected": [
+      "Claims Adjudication Engine"
+     ],
+     "found": [
+      "Claims Adjudication Engine"
+     ]
+    }
+   },
+   "H02": {
+    "answer_items": {
+     "expected": [
+      "REQ-CLM-001"
+     ],
+     "found": [
+      "REQ-CLM-001"
+     ]
+    }
+   },
+   "H03": {
+    "answer_items": {
+     "expected": [
+      "Prior Authorization Rule"
+     ],
+     "found": [
+      "Prior Authorization Rule"
+     ]
+    }
+   },
+   "H04": {
+    "answer_items": {
+     "expected": [
+      "CMS Interoperability and Prior Authorization Final Rule"
+     ],
+     "found": [
+      "CMS Interoperability and Prior Authorization Final Rule"
+     ]
+    }
+   },
+   "H05": {
+    "answer_items": {
+     "expected": [
+      "High-dollar Review Control",
+      "REQ-CLM-005"
+     ],
+     "found": [
+      "High-dollar Review Control",
+      "REQ-CLM-005"
+     ]
+    }
+   },
+   "H06": {
+    "answer_items": {
+     "expected": [
+      "Minimum Necessary Access Control",
+      "HIPAA Privacy Rule"
+     ],
+     "found": [
+      "HIPAA Privacy Rule",
+      "Minimum Necessary Access Control"
+     ]
+    }
+   },
+   "H07": {
+    "answer_items": {
+     "expected": [
+      "REQ-CLM-003",
+      "Provider Directory"
+     ],
+     "found": [
+      "Provider Directory",
+      "REQ-CLM-003"
+     ]
+    }
+   },
+   "H08": {
+    "answer_items": {
+     "expected": [
+      "No Surprises Act"
+     ],
+     "found": [
+      "No Surprises Act"
+     ]
+    }
+   },
+   "H09": {
+    "answer_items": {
+     "expected": [
+      "Claim Record"
+     ],
+     "found": [
+      "Claim Record"
+     ]
+    }
+   },
+   "H10": {
+    "answer_items": {
+     "expected": [
+      "Timely Filing Rule"
+     ],
+     "found": [
+      "Timely Filing Rule"
+     ]
+    }
+   },
+   "H11": {
+    "answer_items": {
+     "expected": [
+      "Dependent Age Rule"
+     ],
+     "found": [
+      "Dependent Age Rule"
+     ]
+    }
+   },
+   "H12": {
+    "answer_items": {
+     "expected": [
+      "Member Master"
+     ],
+     "found": [
+      "Member Master"
+     ]
+    }
+   },
+   "H13": {
+    "answer_items": {
+     "expected": [
+      "Enrollment File Reconciliation Control"
+     ],
+     "found": [
+      "Enrollment File Reconciliation Control"
+     ]
+    }
+   },
+   "H14": {
+    "answer_items": {
+     "expected": [
+      "TC-CLM-001",
+      "TC-CLM-002"
+     ],
+     "found": [
+      "TC-CLM-001",
+      "TC-CLM-002"
+     ]
+    }
+   },
+   "H15": {
+    "answer_items": {
+     "expected": [
+      "TC-CLM-003"
+     ],
+     "found": [
+      "TC-CLM-003"
+     ]
+    }
+   },
+   "H16": {
+    "answer_items": {
+     "expected": [
+      "TC-ENR-004"
+     ],
+     "found": [
+      "TC-ENR-004"
+     ]
+    }
+   },
+   "H17": {
+    "processes": {
+     "expected": [
+      "Manual Review Process"
+     ],
+     "found": [
+      "Manual Review Process"
+     ],
+     "recall": 1.0
+    },
+    "requirements": {
+     "expected": [
+      "REQ-CLM-006"
+     ],
+     "found": [],
+     "recall": 0.0
+    },
+    "test_cases": {
+     "expected": [
+      "TC-CLM-007"
+     ],
+     "found": [],
+     "recall": 0.0
+    }
+   },
+   "H18": {
+    "processes": {
+     "expected": [
+      "Claims Pricing Process"
+     ],
+     "found": [
+      "Claims Pricing Process"
+     ],
+     "recall": 1.0
+    },
+    "requirements": {
+     "expected": [
+      "REQ-CLM-003"
+     ],
+     "found": [],
+     "recall": 0.0
+    },
+    "test_cases": {
+     "expected": [
+      "TC-CLM-004"
+     ],
+     "found": [],
+     "recall": 0.0
+    }
+   },
+   "H19": {
+    "processes": {
+     "expected": [
+      "Member Enrollment Process"
+     ],
+     "found": [
+      "Member Enrollment Process"
+     ],
+     "recall": 1.0
+    },
+    "requirements": {
+     "expected": [
+      "REQ-ENR-001",
+      "REQ-ENR-004"
+     ],
+     "found": [
+      "REQ-ENR-001",
+      "REQ-ENR-004"
+     ],
+     "recall": 1.0
+    },
+    "test_case_precision": {
+     "precision": 0.0,
+     "returned": [
+      "TC-ENR-003"
+     ]
+    },
+    "test_cases": {
+     "expected": [
+      "TC-ENR-001",
+      "TC-ENR-004"
+     ],
+     "found": [],
+     "recall": 0.0
+    }
+   },
+   "H20": {
+    "processes": {
+     "expected": [
+      "Claim Intake Process"
+     ],
+     "found": [
+      "Claim Intake Process"
+     ],
+     "recall": 1.0
+    },
+    "requirements": {
+     "expected": [
+      "REQ-CLM-001",
+      "REQ-CLM-002",
+      "REQ-CLM-003",
+      "REQ-CLM-005"
+     ],
+     "found": [],
+     "recall": 0.0
+    },
+    "test_cases": {
+     "expected": [
+      "TC-CLM-001",
+      "TC-CLM-002",
+      "TC-CLM-003",
+      "TC-CLM-004",
+      "TC-CLM-006"
+     ],
+     "found": [],
+     "recall": 0.0
+    }
+   },
+   "H21": {
+    "processes": {
+     "expected": [
+      "Claim Intake Process"
+     ],
+     "found": [
+      "Claim Intake Process"
+     ],
+     "recall": 1.0
+    },
+    "requirements": {
+     "expected": [
+      "REQ-ENR-003"
+     ],
+     "found": [
+      "REQ-ENR-003"
+     ],
+     "recall": 1.0
+    },
+    "test_case_precision": {
+     "precision": 1.0,
+     "returned": [
+      "TC-ENR-003"
+     ]
+    },
+    "test_cases": {
+     "expected": [
+      "TC-ENR-003"
+     ],
+     "found": [
+      "TC-ENR-003"
+     ],
+     "recall": 1.0
+    }
+   },
+   "H22": {
+    "answer_items": {
+     "expected": [
+      "DEF-CLM-401"
+     ],
+     "found": [
+      "DEF-CLM-401"
+     ]
+    }
+   },
+   "H23": {
+    "answer_items": {
+     "expected": [
+      "INC-CLM-602"
+     ],
+     "found": [
+      "INC-CLM-602"
+     ]
+    }
+   }
+  },
+  "regression_precision_test_cases": {
+   "ci95": [
+    0.0,
+    1.0
+   ],
+   "method": "bootstrap",
+   "n": 2,
+   "value": 0.5
+  },
+  "regression_recall_test_cases": {
+   "ci95": [
+    0.0,
+    0.6
+   ],
+   "method": "bootstrap",
+   "n": 5,
+   "value": 0.2
+  }
+ },
+ "unresolved_quotes": {},
+ "world": {
+  "customers": {
+   "north": "kfeval-healthcare-north",
+   "south": "kfeval-healthcare-south"
+  },
+  "indexes": [
+   "index_343aff4e:LOOKUP",
+   "index_f7700477:LOOKUP"
+  ],
+  "weaviate_class": "Health_insurance"
+ }
+}

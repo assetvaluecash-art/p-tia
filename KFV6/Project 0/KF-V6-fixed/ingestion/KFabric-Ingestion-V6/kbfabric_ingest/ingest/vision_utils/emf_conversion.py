@@ -151,7 +151,7 @@ def _try_enhance_converted_image(converted_bytes: bytes, reason: str, converter_
         enhanced_bytes, _ = preprocessor.preprocess(converted_bytes)
         is_acceptable_after, _ = is_png_quality_acceptable(enhanced_bytes, verbose=True)
         if is_acceptable_after:
-            print(f"[EMF] ✅ {converter_name} conversion enhanced successfully", flush=True)
+            print(f"[EMF] OK {converter_name} conversion enhanced successfully", flush=True)
             return enhanced_bytes, True
         else:
             return converted_bytes, False
@@ -249,7 +249,7 @@ def convert_emf_to_png(image_bytes: bytes, imagemagick_dpi_options: Optional[Lis
                                 preprocessor = ImagePreprocessor()
                                 enhanced_bytes, _ = preprocessor.preprocess(converted_bytes)
                                 converted_bytes = enhanced_bytes
-                                print(f"[EMF] ✅ LibreOffice conversion successful ({format_desc}, {len(converted_bytes)} bytes)", flush=True)
+                                print(f"[EMF] OK LibreOffice conversion successful ({format_desc}, {len(converted_bytes)} bytes)", flush=True)
                                 return converted_bytes, "PNG"
                             else:
                                 print(f"[EMF] LibreOffice conversion ({format_desc}) produced low-quality PNG ({reason})", flush=True)
@@ -348,7 +348,7 @@ def convert_emf_to_png(image_bytes: bytes, imagemagick_dpi_options: Optional[Lis
                             preprocessor = ImagePreprocessor()
                             enhanced_bytes, _ = preprocessor.preprocess(converted_bytes)
                             converted_bytes = enhanced_bytes
-                            print(f"[EMF] ✅ ImageMagick conversion successful at DPI={dpi} ({len(converted_bytes)} bytes)", flush=True)
+                            print(f"[EMF] OK ImageMagick conversion successful at DPI={dpi} ({len(converted_bytes)} bytes)", flush=True)
                             return converted_bytes, "PNG"
                         else:
                             print(f"[EMF] ImageMagick conversion at DPI={dpi} produced low-quality PNG ({reason})", flush=True)
@@ -378,5 +378,5 @@ def convert_emf_to_png(image_bytes: bytes, imagemagick_dpi_options: Optional[Lis
                 continue
 
     # Final fallback: return original (let vision model handle it)
-    print(f"[EMF] ⚠️ All conversion attempts failed, returning original {format_name}", flush=True)
+    print(f"[EMF] WARNING All conversion attempts failed, returning original {format_name}", flush=True)
     return image_bytes, format_name

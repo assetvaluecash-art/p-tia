@@ -1,0 +1,161 @@
+{
+ "input_dir": "C:\\Users\\DELL\\Downloads\\TIA\\Project TIA\\production\\evals\\kf-evals\\runs\\world\\kf25\\banking\\corpus\\beta",
+ "domain": "consumer_retail",
+ "total_files": 2,
+ "total_blocks": 4,
+ "total_images": 0,
+ "vector_diagrams": 0,
+ "blocks_per_domain": {
+  "consumer_retail": 4
+ },
+ "blocks_per_category": {
+  "Requirement": 1,
+  "Rule": 1,
+  "TestCase": 2
+ },
+ "pii_summary": {
+  "EMAIL_ADDRESS": 1,
+  "PHONE_NUMBER": 1
+ },
+ "neo4j_nodes": 0,
+ "neo4j_relationships": 0,
+ "relationships_extracted": 2,
+ "kg_admission": {
+  "blocks_seen": 4,
+  "blocks_kg_eligible": 4,
+  "entities_mapped": 7,
+  "write_now": 0,
+  "write_unresolved": 0,
+  "hitl_queued": 7,
+  "rejected": 0,
+  "entities_admitted": 0,
+  "relationships_admitted": 0,
+  "relationships_endpoint_resolution_recorded": 0,
+  "relationships_resolved": 0,
+  "relationships_unresolved": 0,
+  "relationships_withheld": 0,
+  "hitl_review_ids": [
+   "rv-9ef19d7f8724",
+   "rv-f0ac01016d28",
+   "rv-831643167885",
+   "rv-9454af3d4467",
+   "rv-b6ca96014e7a",
+   "rv-a452e6e79405",
+   "rv-4e6b14b2078d"
+  ]
+ },
+ "relationships_with_provenance": 0,
+ "provenance_coverage_pct": 0.0,
+ "weaviate_chunks": 4,
+ "weaviate_upsert_metrics": {
+  "before_count": 60,
+  "after_count": 60,
+  "new": 0,
+  "updated": 4,
+  "attempted": 4
+ },
+ "entities_extracted": 7,
+ "store_actual": {
+  "neo4j_nodes": 172,
+  "neo4j_relationships": 3300,
+  "neo4j_orphans": 46,
+  "weaviate_chunks": 4,
+  "neo4j_by_label": {
+   "DomainRoot": 58,
+   "Block": 38,
+   "TestCase": 20,
+   "Requirement": 13,
+   "Document": 8,
+   "System": 7,
+   "Defect": 6,
+   "Rule": 5,
+   "ProductLine": 4,
+   "Regulation": 4,
+   "Control": 3,
+   "Function": 2,
+   "Incident": 2,
+   "Actor": 1,
+   "DataEntity": 1
+  }
+ },
+ "store_write_summary": {
+  "weaviate": {
+   "status": "SUCCEEDED",
+   "chunks_written": 4,
+   "new": 0,
+   "updated": 4
+  },
+  "neo4j": {
+   "status": "SUCCEEDED",
+   "nodes_written": 0,
+   "relationships_written": 0,
+   "verification_status": "VERIFIED"
+  }
+ },
+ "sample_kg_paths": [],
+ "orphan_attachment": {
+  "orphans_found": 0,
+  "orphans_linked_to_unlinked": 0
+ },
+ "spine_counts": {
+  "product_lines": 1,
+  "functions": 0,
+  "subfunctions": 0
+ },
+ "weaviate_schema_validation": {
+  "classes": {
+   "Corporate_commercial": {
+    "missing": false,
+    "missing_properties": []
+   },
+   "Consumer_retail": {
+    "missing": false,
+    "missing_properties": []
+   },
+   "Wealth_securities_management": {
+    "missing": false,
+    "missing_properties": []
+   },
+   "Risk_compliance_fraud": {
+    "missing": false,
+    "missing_properties": []
+   }
+  },
+  "status": "ok"
+ },
+ "neo4j_index_validation": {
+  "status": "error",
+  "error": "KGWriter run context has not been configured"
+ },
+ "phase_durations": {
+  "parse": 0.2881278991699219,
+  "enrich": 51.78105068206787,
+  "weaviate_neo4j": 8.25753903388977,
+  "reports": 2.046813488006592
+ },
+ "failure_causes": {},
+ "report_paths": {
+  "json": "reports\\ingest-kfeval-banking-beta-pass4-1796593637.json",
+  "unified": "reports\\kfeval-banking-beta-pass4-1796593637.html"
+ },
+ "scope": {
+  "customer_id": "kfeval-banking-beta",
+  "customer_name": "Synthbank Beta",
+  "tenant_id": "c3a8a94c-c804-418c-a409-e94bb697b231",
+  "industry_id": "banking",
+  "domain_id": "consumer_retail",
+  "product_line_id": "Retail Cards",
+  "product_line_name": "Retail Cards",
+  "customer_ontology_id": "6aaaf05a-ffff-44e9-b12f-46439254d38b",
+  "customer_ontology_version": 2,
+  "canonical_ontology_id": "banking",
+  "canonical_ontology_version": "5.0.1",
+  "extraction_policy_version": "5.0.1"
+ },
+ "document_nature": "qe_assets",
+ "hitl_mode": "review_ambiguous",
+ "project_ids": [],
+ "context_tags": [],
+ "job_id": "kfeval-banking-beta-pass4-1796593637",
+ "status": "success"
+}

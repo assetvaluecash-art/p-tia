@@ -35,13 +35,15 @@ def test_derive_subfunction_095_emits_one_edge():
     assert edge["from_type"] == "Requirement"
 
 
-def test_derive_function_anchor_emits_zero(banking_loader):
+def test_derive_function_anchor_emits_function_edge(banking_loader):
+    # Two-level anchoring (Sriram, 2026-12-07): SubFunction first, else Function.
     fn = _function_name(banking_loader)
     edges = derive(
         [{"type": "Process", "value": "BP-01 Open account", "confidence": 0.95, "spine_node": fn}],
         PL,
     )
-    assert edges == []
+    assert len(edges) == 1
+    assert edges[0]["to_type"] == "Function" and edges[0]["to_value"] == fn
 
 
 def test_derive_empty_spine_emits_zero():
@@ -86,11 +88,13 @@ def test_ie_client_strips_llm_anchored_and_does_not_derive(kf_root: Path):
 
 
 def test_kg_writer_uses_anchored_to_not_content_part_of_fallback(kf_root: Path):
-    # Fixed (#6): exact SubFunction only, no word-overlap fallback, one anchor.
+    # Fixed (#6) + two-level rule: exact SubFunction, else exact Function; no
+    # word-overlap fallback; one anchor per node (Function upgraded to SubFunction).
     src = (kf_root / "kbfabric_ingest/ingest/kg_writer.py").read_text(encoding="utf-8")
-    assert "MERGE (e)-[:ANCHORED_TO]->(s)" in src
+    assert "MERGE (e)-[r:ANCHORED_TO]->(s)" in src and "SET r.level = $level" in src
     assert "confidence_bands import WRITE_THRESHOLD" in src
-    assert 'target.get("label") != "SubFunction"' in src
+    assert 'target.get("label") not in ("SubFunction", "Function")' in src
+    assert "upgraded_to_subfunction" in src
     assert "_best_overlap" not in src
     assert "anchor_conflicts" in src
     # dead DomainRoot content fallback must stay gone

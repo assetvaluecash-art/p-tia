@@ -1,0 +1,516 @@
+[
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "0f52895d-14bd-58f3-9454-3cf457a14dac"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "a816cd4a-59b5-5316-9e91-8c8c5a805dc6"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "48e3161b-b70e-57c0-8022-a7724857aa71"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "2d6103bb-c10e-5ec6-ac6e-b78236fbecfd"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "TechnicalSystem"
+  ],
+  "anchored_entities": [
+   "n_sys_cae",
+   "n_sys_elig",
+   "n_sys_pap",
+   "n_sys_dir",
+   "n_sys_corr"
+  ],
+  "anchored_relationships": [
+   "n_sys_cae|INTEGRATES_WITH|n_sys_elig",
+   "n_sys_cae|INTEGRATES_WITH|n_sys_pap",
+   "n_sys_cae|INTEGRATES_WITH|n_sys_dir"
+  ],
+  "block_id": "0bd1c8ed-c255-54f9-a21d-76160dd6ebe6"
+ },
+ {
+  "pass": 2,
+  "category": "TechnicalSystem",
+  "allowed_entity_types": [
+   "Defect",
+   "Incident",
+   "Process",
+   "Requirement",
+   "System",
+   "UserStory"
+  ],
+  "emitted_entities": [
+   "System|Claims Adjudication Engine",
+   "System|Eligibility Service",
+   "System|Prior Authorization Portal",
+   "System|Provider Directory",
+   "System|Member Correspondence Service"
+  ],
+  "emitted_relationships": [
+   "System|Claims Adjudication Engine|INTEGRATES_WITH|System|Eligibility Service",
+   "System|Claims Adjudication Engine|INTEGRATES_WITH|System|Prior Authorization Portal",
+   "System|Claims Adjudication Engine|INTEGRATES_WITH|System|Provider Directory"
+  ],
+  "inexpressible_relationships": [],
+  "block_id": "0bd1c8ed-c255-54f9-a21d-76160dd6ebe6"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "5a1c02e3-0cdd-5214-856e-d667fe4ee392"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "9d3de2e1-66e6-5371-b6a7-66f178681df3"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "Rule"
+  ],
+  "anchored_entities": [
+   "n_rule_pa",
+   "n_rule_tf"
+  ],
+  "anchored_relationships": [],
+  "block_id": "cd0862c0-c2e3-58f8-9f68-1195bd102f7c"
+ },
+ {
+  "pass": 2,
+  "category": "Rule",
+  "allowed_entity_types": [
+   "Control",
+   "Process",
+   "Regulation",
+   "Rule"
+  ],
+  "emitted_entities": [
+   "Rule|Prior Authorization Rule",
+   "Rule|Timely Filing Rule"
+  ],
+  "emitted_relationships": [],
+  "inexpressible_relationships": [],
+  "block_id": "cd0862c0-c2e3-58f8-9f68-1195bd102f7c"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "5c38da84-0b03-59d4-9225-7647d9018305"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "Control",
+   "Regulation"
+  ],
+  "anchored_entities": [
+   "n_ctl_hd",
+   "n_ctl_mna",
+   "n_reg_hipaa"
+  ],
+  "anchored_relationships": [
+   "n_ctl_mna|ENFORCED_BY|n_reg_hipaa"
+  ],
+  "block_id": "aa617be1-459d-5d8e-872a-4079d72a0c03"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "a739bcce-fcf3-598a-992a-239be5047da3"
+ },
+ {
+  "pass": 2,
+  "category": "Control",
+  "allowed_entity_types": [
+   "Control",
+   "Process",
+   "Regulation",
+   "Requirement",
+   "Rule"
+  ],
+  "emitted_entities": [
+   "Control|High-dollar Review Control",
+   "Control|Minimum Necessary Access Control",
+   "Regulation|HIPAA Privacy Rule"
+  ],
+  "emitted_relationships": [
+   "Control|Minimum Necessary Access Control|ENFORCED_BY|Regulation|HIPAA Privacy Rule"
+  ],
+  "inexpressible_relationships": [],
+  "block_id": "aa617be1-459d-5d8e-872a-4079d72a0c03"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "Regulation",
+   "Rule",
+   "Process"
+  ],
+  "anchored_entities": [
+   "n_reg_cms",
+   "n_reg_nsa"
+  ],
+  "anchored_relationships": [
+   "n_rule_pa|ENFORCED_BY|n_reg_cms",
+   "n_proc_pricing|COMPLIANT_WITH|n_reg_nsa"
+  ],
+  "block_id": "6decf97f-c665-5152-bb6f-cab66cb64b7c"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "93df9958-3de0-5b93-8a79-01cd635da896"
+ },
+ {
+  "pass": 2,
+  "category": "Regulation",
+  "allowed_entity_types": [
+   "Control",
+   "Process",
+   "Regulation",
+   "Rule"
+  ],
+  "emitted_entities": [
+   "Rule|Prior Authorization Rule",
+   "Regulation|CMS Interoperability and Prior Authorization Final Rule",
+   "Regulation|No Surprises Act",
+   "Process|Claims Pricing Process"
+  ],
+  "emitted_relationships": [
+   "Rule|Prior Authorization Rule|ENFORCED_BY|Regulation|CMS Interoperability and Prior Authorization Final Rule",
+   "Process|Claims Pricing Process|COMPLIANT_WITH|Regulation|No Surprises Act"
+  ],
+  "inexpressible_relationships": [],
+  "block_id": "6decf97f-c665-5152-bb6f-cab66cb64b7c"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "Process",
+   "TechnicalSystem"
+  ],
+  "anchored_entities": [
+   "n_sys_elig",
+   "n_proc_intake",
+   "n_proc_pricing",
+   "n_proc_review",
+   "n_proc_appeal",
+   "n_actor_examiner"
+  ],
+  "anchored_relationships": [
+   "n_proc_intake|USES|n_sys_cae",
+   "n_proc_intake|USES|n_sys_elig",
+   "n_proc_intake|GOVERNED_BY|n_rule_tf",
+   "n_proc_pricing|USES|n_sys_dir",
+   "n_proc_review|USES|n_sys_pap",
+   "n_proc_review|GOVERNED_BY|n_rule_pa",
+   "n_proc_review|GOVERNED_BY|n_ctl_hd",
+   "n_actor_examiner|PERFORMS|n_proc_review",
+   "n_proc_appeal|GOVERNED_BY|n_ctl_mna"
+  ],
+  "block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "a6175e21-7051-5684-af19-43dcb863b6be"
+ },
+ {
+  "pass": 2,
+  "category": "Process",
+  "allowed_entity_types": [
+   "Actor",
+   "Control",
+   "DataEntity",
+   "Defect",
+   "Function",
+   "Incident",
+   "Process",
+   "Regulation",
+   "Requirement",
+   "Rule",
+   "System",
+   "UserStory"
+  ],
+  "emitted_entities": [
+   "System|Claims Adjudication Engine",
+   "System|Eligibility Service",
+   "System|Prior Authorization Portal",
+   "System|Provider Directory",
+   "Rule|Prior Authorization Rule",
+   "Rule|Timely Filing Rule",
+   "Control|High-dollar Review Control",
+   "Control|Minimum Necessary Access Control",
+   "Process|Claim Intake Process",
+   "Process|Claims Pricing Process",
+   "Process|Manual Review Process",
+   "Process|Claims Appeal Process",
+   "Actor|Claims Examiner"
+  ],
+  "emitted_relationships": [
+   "Process|Claim Intake Process|USES|System|Claims Adjudication Engine",
+   "Process|Claim Intake Process|USES|System|Eligibility Service",
+   "Process|Claim Intake Process|GOVERNED_BY|Rule|Timely Filing Rule",
+   "Process|Claims Pricing Process|USES|System|Provider Directory",
+   "Process|Manual Review Process|USES|System|Prior Authorization Portal",
+   "Process|Manual Review Process|GOVERNED_BY|Rule|Prior Authorization Rule",
+   "Process|Manual Review Process|GOVERNED_BY|Control|High-dollar Review Control",
+   "Actor|Claims Examiner|PERFORMS|Process|Manual Review Process",
+   "Process|Claims Appeal Process|GOVERNED_BY|Control|Minimum Necessary Access Control"
+  ],
+  "inexpressible_relationships": [],
+  "block_id": "92f864e0-fb7e-5c77-a2c1-5d2430ab208d"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "Process"
+  ],
+  "anchored_entities": [
+   "n_data_claim"
+  ],
+  "anchored_relationships": [
+   "n_proc_intake|PRODUCES|n_data_claim"
+  ],
+  "block_id": "e9de1c78-4b13-54b9-b35a-9ebc9465fd05"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "1c58e424-26ea-5af0-aafa-d0755b23c448"
+ },
+ {
+  "pass": 2,
+  "category": "Process",
+  "allowed_entity_types": [
+   "Actor",
+   "Control",
+   "DataEntity",
+   "Defect",
+   "Function",
+   "Incident",
+   "Process",
+   "Regulation",
+   "Requirement",
+   "Rule",
+   "System",
+   "UserStory"
+  ],
+  "emitted_entities": [
+   "Process|Claim Intake Process",
+   "DataEntity|Claim Record"
+  ],
+  "emitted_relationships": [
+   "Process|Claim Intake Process|PRODUCES|DataEntity|Claim Record"
+  ],
+  "inexpressible_relationships": [],
+  "block_id": "e9de1c78-4b13-54b9-b35a-9ebc9465fd05"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "201b5baf-160b-5d97-8238-02083181ed36"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "973d91d5-5b4b-5c0a-8ad1-750edf357abc"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "ba38b846-1573-5ead-a4ab-bfd9e051c30f"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "TechnicalSystem"
+  ],
+  "anchored_entities": [
+   "n_sys_elig",
+   "n_sys_portal",
+   "n_sys_master"
+  ],
+  "anchored_relationships": [
+   "n_sys_portal|INTEGRATES_WITH|n_sys_master",
+   "n_sys_elig|INTEGRATES_WITH|n_sys_master"
+  ],
+  "block_id": "2b436b55-7d3d-5735-bf7a-e4dfececcf76"
+ },
+ {
+  "pass": 2,
+  "category": "TechnicalSystem",
+  "allowed_entity_types": [
+   "Defect",
+   "Incident",
+   "Process",
+   "Requirement",
+   "System",
+   "UserStory"
+  ],
+  "emitted_entities": [
+   "System|Eligibility Service",
+   "System|Enrollment Portal",
+   "System|Member Master"
+  ],
+  "emitted_relationships": [
+   "System|Enrollment Portal|INTEGRATES_WITH|System|Member Master",
+   "System|Eligibility Service|INTEGRATES_WITH|System|Member Master"
+  ],
+  "inexpressible_relationships": [],
+  "block_id": "2b436b55-7d3d-5735-bf7a-e4dfececcf76"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "d30c68e3-3192-5244-ae74-dcbe4eb72327"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "4451c421-916f-5716-b1c1-8b0b8318bcc8"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "Rule",
+   "Control",
+   "Regulation"
+  ],
+  "anchored_entities": [
+   "n_rule_dep",
+   "n_ctl_rec",
+   "n_reg_aca"
+  ],
+  "anchored_relationships": [
+   "n_rule_dep|ENFORCED_BY|n_reg_aca"
+  ],
+  "block_id": "d061ca8d-e612-5f51-9320-e4313f6715d6"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "e8ab0c1d-0998-5781-bd53-2e96ac76a5e4"
+ },
+ {
+  "pass": 2,
+  "category": "Rule",
+  "allowed_entity_types": [
+   "Control",
+   "Process",
+   "Regulation",
+   "Rule"
+  ],
+  "emitted_entities": [
+   "Rule|Dependent Age Rule",
+   "Control|Enrollment File Reconciliation Control",
+   "Regulation|Affordable Care Act"
+  ],
+  "emitted_relationships": [
+   "Rule|Dependent Age Rule|ENFORCED_BY|Regulation|Affordable Care Act"
+  ],
+  "inexpressible_relationships": [],
+  "block_id": "d061ca8d-e612-5f51-9320-e4313f6715d6"
+ },
+ {
+  "pass": 1,
+  "categories": [
+   "Process"
+  ],
+  "anchored_entities": [
+   "n_proc_enroll"
+  ],
+  "anchored_relationships": [
+   "n_proc_enroll|USES|n_sys_portal",
+   "n_proc_enroll|USES|n_sys_master",
+   "n_proc_enroll|GOVERNED_BY|n_rule_dep",
+   "n_proc_enroll|GOVERNED_BY|n_ctl_rec"
+  ],
+  "block_id": "fd2bacde-b004-5f43-a2fc-d7fe66b34b95"
+ },
+ {
+  "pass": 1,
+  "categories": [],
+  "anchored_entities": [],
+  "anchored_relationships": [],
+  "block_id": "d0390851-bf8c-594a-b7e6-81550b499fc9"
+ },
+ {
+  "pass": 2,
+  "category": "Process",
+  "allowed_entity_types": [
+   "Actor",
+   "Control",
+   "DataEntity",
+   "Defect",
+   "Function",
+   "Incident",
+   "Process",
+   "Regulation",
+   "Requirement",
+   "Rule",
+   "System",
+   "UserStory"
+  ],
+  "emitted_entities": [
+   "System|Enrollment Portal",
+   "System|Member Master",
+   "Rule|Dependent Age Rule",
+   "Control|Enrollment File Reconciliation Control",
+   "Process|Member Enrollment Process"
+  ],
+  "emitted_relationships": [
+   "Process|Member Enrollment Process|USES|System|Enrollment Portal",
+   "Process|Member Enrollment Process|USES|System|Member Master",
+   "Process|Member Enrollment Process|GOVERNED_BY|Rule|Dependent Age Rule",
+   "Process|Member Enrollment Process|GOVERNED_BY|Control|Enrollment File Reconciliation Control"
+  ],
+  "inexpressible_relationships": [],
+  "block_id": "fd2bacde-b004-5f43-a2fc-d7fe66b34b95"
+ }
+]

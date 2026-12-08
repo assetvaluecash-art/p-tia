@@ -1,0 +1,212 @@
+[
+ {
+  "block_id": "ed6dcf52-0ec3-50fb-9883-831a3004a989",
+  "source_file": "Beta_Card_Disputes_Policy.docx",
+  "file_type": "docx",
+  "block_type": "paragraph",
+  "block_index": 0,
+  "semantic_unit_id": "ed6dcf52-0ec3-50fb-9883-831a3004a989",
+  "source_block_ids": [
+   "662f69d2-45b6-5a9f-b2b1-bfcc960408e0",
+   "badfb512-f4c0-5499-9311-c6c1d424a6ff",
+   "87a4fa3f-7516-5eb7-a1bd-f5fc0b28746b",
+   "8cb48286-994d-5f6b-9c84-da060cf01f2f",
+   "4d2b8d8c-f6ee-51d7-b1f9-39f190d8c7e6"
+  ],
+  "unit_type": "paragraph_streak",
+  "text": "Synthbank Beta - Card Dispute Policy\nPolicy\nSynthbank Beta resolves card disputes through the Beta Dispute Hub, and the Beta Dispute Hub integrates with the Beta Core Ledger.\nREQ-DSP-001: The Beta Dispute Hub shall open a dispute case within two business days of the cardholder report.\nREQ-DSP-002: The Beta Core Ledger shall post provisional credit only for disputes above USD 100.",
+  "lane": "lane1",
+  "block_category": "Requirement",
+  "kg_node_type": "Requirement",
+  "spine_node": "domain_root",
+  "candidate_entities": [
+   {
+    "type": "Requirement",
+    "value": "Req-Dsp-001",
+    "confidence": 0.9,
+    "description": "The Beta Dispute Hub shall open a dispute case within two business days of the cardholder report.",
+    "_admission": {
+     "admitted": true,
+     "ontology_node_type": "Requirement",
+     "block_category": "Requirement"
+    },
+    "aliases": [
+     "ReqDsp001",
+     "Req Dsp 001"
+    ]
+   },
+   {
+    "type": "Requirement",
+    "value": "REQ-DSP-002",
+    "confidence": 0.85,
+    "id_signal": true,
+    "aliases": [
+     "REQDSP002",
+     "REQ DSP 002"
+    ],
+    "description": "The Beta Core Ledger shall post provisional credit only for disputes above USD 100.",
+    "_admission": {
+     "admitted": true,
+     "ontology_node_type": "Requirement",
+     "block_category": "Requirement"
+    }
+   }
+  ],
+  "candidate_relationships": [],
+  "masked_text": "Synthbank Beta - Card Dispute Policy\nPolicy\nSynthbank Beta resolves card disputes through the Beta Dispute Hub, and the Beta Dispute Hub integrates with the Beta Core Ledger.\nREQ-DSP-001: The Beta Dispute Hub shall open a dispute case within two business days of the cardholder report.\nREQ-DSP-002: The Beta Core Ledger shall post provisional credit only for disputes above USD 100.",
+  "pii_span_types": []
+ },
+ {
+  "block_id": "ffe30d11-3443-57bc-be9a-cb7fa71b1105",
+  "source_file": "Beta_Card_Disputes_Policy.docx",
+  "file_type": "docx",
+  "block_type": "paragraph",
+  "block_index": 5,
+  "semantic_unit_id": "ffe30d11-3443-57bc-be9a-cb7fa71b1105",
+  "source_block_ids": [
+   "4e3c5d77-4d74-5fa2-835e-f150d2894716",
+   "87478b0c-9180-5335-856b-50d5840d9e3c"
+  ],
+  "unit_type": "paragraph_streak",
+  "text": "Beta provisional credit rule: Synthbank Beta grants provisional credit only when the disputed amount is above USD 100.\nBeta escalation contact: Oliver Grant, oliver.grant@synthbank-beta.example.com, +1 646 555 0128.",
+  "lane": "lane2",
+  "block_category": "Narrative",
+  "kg_node_type": null,
+  "spine_node": "domain_root",
+  "candidate_entities": [],
+  "candidate_relationships": [],
+  "masked_text": "Beta provisional credit rule: Synthbank Beta grants provisional credit only when the disputed amount is above USD 100.\nBeta escalation contact: Oliver Grant, austinwood@example.net, +0 019 209 8919.",
+  "pii_span_types": [
+   "EMAIL_ADDRESS",
+   "PHONE_NUMBER"
+  ]
+ },
+ {
+  "block_id": "7b80c3d7-a5c4-59df-9a60-3e916a2d00c9",
+  "source_file": "Beta_Test_Cases.xlsx",
+  "file_type": "xlsx",
+  "block_type": "table_row",
+  "block_index": 0,
+  "semantic_unit_id": "7b80c3d7-a5c4-59df-9a60-3e916a2d00c9",
+  "source_block_ids": [
+   "5ac54a6f-f6bc-54f5-bed0-680f36470c61"
+  ],
+  "unit_type": "table_row",
+  "text": "Test Case ID, Title, Requirement ID, Feature Area, Expected Result\nTest Case ID: TC-DSP-001, Title: Beta dispute case opened within two business days, Requirement ID: REQ-DSP-001, Feature Area: Case Review, Expected Result: Case opened in the Beta Dispute Hub",
+  "lane": "lane1",
+  "block_category": "TestCase",
+  "kg_node_type": "TestCase",
+  "spine_node": "TC-DSP-001",
+  "candidate_entities": [
+   {
+    "type": "TestCase",
+    "value": "Tc-Dsp-001",
+    "confidence": 0.99,
+    "description": "Beta dispute case opened within two business days",
+    "_admission": {
+     "admitted": true,
+     "ontology_node_type": "TestCase",
+     "block_category": "TestCase"
+    },
+    "aliases": [
+     "TcDsp001",
+     "Tc Dsp 001"
+    ]
+   },
+   {
+    "type": "Requirement",
+    "value": "Req-Dsp-001",
+    "confidence": 0.9,
+    "_admission": {
+     "admitted": true,
+     "ontology_node_type": "Requirement",
+     "block_category": "TestCase"
+    },
+    "aliases": [
+     "ReqDsp001",
+     "Req Dsp 001"
+    ]
+   }
+  ],
+  "candidate_relationships": [
+   {
+    "from_type": "TestCase",
+    "from_value": "Tc-Dsp-001",
+    "rel_type": "COVERS",
+    "to_type": "Requirement",
+    "to_value": "Req-Dsp-001",
+    "confidence": 0.9,
+    "_admission": {
+     "admitted": true,
+     "ontology_relationship_type": "COVERS"
+    }
+   }
+  ],
+  "masked_text": "Test Case ID, Title, Requirement ID, Feature Area, Expected Result\nTest Case ID: TC-DSP-001, Title: Beta dispute case opened within two business days, Requirement ID: REQ-DSP-001, Feature Area: Case Review, Expected Result: Case opened in the Beta Dispute Hub",
+  "pii_span_types": []
+ },
+ {
+  "block_id": "c8b95ac0-6fc8-5a02-af8c-2f686e7c8f66",
+  "source_file": "Beta_Test_Cases.xlsx",
+  "file_type": "xlsx",
+  "block_type": "table_row",
+  "block_index": 1,
+  "semantic_unit_id": "c8b95ac0-6fc8-5a02-af8c-2f686e7c8f66",
+  "source_block_ids": [
+   "9d7505d6-db79-5e73-8d47-49243541ab35"
+  ],
+  "unit_type": "table_row",
+  "text": "Test Case ID, Title, Requirement ID, Feature Area, Expected Result\nTest Case ID: TC-DSP-090, Title: Beta provisional credit only above USD 100, Requirement ID: REQ-DSP-002, Feature Area: Financial Adjustments, Expected Result: No credit at USD 100 or below",
+  "lane": "lane1",
+  "block_category": "TestCase",
+  "kg_node_type": "TestCase",
+  "spine_node": "TC-DSP-090",
+  "candidate_entities": [
+   {
+    "type": "TestCase",
+    "value": "Tc-Dsp-090",
+    "confidence": 0.99,
+    "description": "Beta provisional credit only above USD 100",
+    "_admission": {
+     "admitted": true,
+     "ontology_node_type": "TestCase",
+     "block_category": "TestCase"
+    },
+    "aliases": [
+     "TcDsp090",
+     "Tc Dsp 090"
+    ]
+   },
+   {
+    "type": "Requirement",
+    "value": "Req-Dsp-002",
+    "confidence": 0.9,
+    "_admission": {
+     "admitted": true,
+     "ontology_node_type": "Requirement",
+     "block_category": "TestCase"
+    },
+    "aliases": [
+     "ReqDsp002",
+     "Req Dsp 002"
+    ]
+   }
+  ],
+  "candidate_relationships": [
+   {
+    "from_type": "TestCase",
+    "from_value": "Tc-Dsp-090",
+    "rel_type": "COVERS",
+    "to_type": "Requirement",
+    "to_value": "Req-Dsp-002",
+    "confidence": 0.9,
+    "_admission": {
+     "admitted": true,
+     "ontology_relationship_type": "COVERS"
+    }
+   }
+  ],
+  "masked_text": "Test Case ID, Title, Requirement ID, Feature Area, Expected Result\nTest Case ID: TC-DSP-090, Title: Beta provisional credit only above USD 100, Requirement ID: REQ-DSP-002, Feature Area: Financial Adjustments, Expected Result: No credit at USD 100 or below",
+  "pii_span_types": []
+ }
+]

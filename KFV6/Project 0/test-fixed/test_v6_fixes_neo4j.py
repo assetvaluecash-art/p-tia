@@ -106,9 +106,9 @@ def _writer(driver, banking_loader):
 def _anchors(driver):
     with driver.session() as s:
         return sorted(
-            (r["e"], r["s"]) for r in s.run(
-                "MATCH (e {customer_id: $c})-[:ANCHORED_TO]->(s:SubFunction) "
-                "RETURN e.entity_id AS e, s.entity_id AS s", c=CUSTOMER,
+            (r["e"], r["s"], r["level"]) for r in s.run(
+                "MATCH (e {customer_id: $c})-[r:ANCHORED_TO]->(s) WHERE s:SubFunction OR s:Function "
+                "RETURN e.entity_id AS e, s.entity_id AS s, r.level AS level", c=CUSTOMER,
             )
         )
 
@@ -129,11 +129,18 @@ def test_link_content_to_spine_live(driver, banking_loader):
     stats = _writer(driver, banking_loader).link_content_to_spine(DOMAIN, blocks)
 
     # e1 -> A (block anchor), e6 -> B (own anchor), e5 keeps its existing B
-    # anchor (conflict recorded); Process e2 has a Function-level anchor (no
-    # edge); Actor e8 is not anchorable; e9 belongs to another batch.
-    assert _anchors(driver) == [("e1", "sfA"), ("e5", "sfB"), ("e6", "sfB")]
-    assert stats["linked"] == 2 and stats["anchor_conflicts"] == 1
-    assert stats["unanchored_function_level"] == 1
+    # anchor (conflict recorded); Process e2 has a Function-level anchor, so it
+    # is anchored to the Function (two levels); Actor e8 is not anchorable; e9
+    # belongs to another batch.
+    expected = [
+        ("e1", "sfA", "SubFunction"),
+        ("e2", "fn", "Function"),
+        ("e5", "sfB", None),            # seeded edge, written before the fix (no level)
+        ("e6", "sfB", "SubFunction"),
+    ]
+    assert _anchors(driver) == expected
+    assert stats["linked"] == 3 and stats["anchor_conflicts"] == 1
+    assert stats["linked_function"] == 1 and stats["linked_subfunction"] == 2
     with driver.session() as s:
         conflicts = s.run(
             "MATCH (e {entity_id: 'e5', customer_id: $c}) RETURN e.anchor_conflicts AS c", c=CUSTOMER,
@@ -142,8 +149,24 @@ def test_link_content_to_spine_live(driver, banking_loader):
 
     # Re-running is idempotent: no duplicate edges, no new conflicts.
     again = _writer(driver, banking_loader).link_content_to_spine(DOMAIN, blocks)
-    assert _anchors(driver) == [("e1", "sfA"), ("e5", "sfB"), ("e6", "sfB")]
-    assert again["linked"] == 0 and again["already_anchored"] == 2
+    assert _anchors(driver) == expected
+    assert again["linked"] == 0 and again["already_anchored"] == 3
+
+
+def test_function_anchor_upgrades_to_subfunction_live(driver, banking_loader):
+    _seed(driver)
+    w = _writer(driver, banking_loader)
+
+    def block(spine):
+        return [SimpleNamespace(block=SimpleNamespace(block_id="b2", text="t", source_block_ids=None),
+                                spine_node=spine, candidate_entities=[])]
+
+    w.link_content_to_spine(DOMAIN, block(FN))      # first document: only the Function fits
+    assert ("e2", "fn", "Function") in _anchors(driver)
+    stats = w.link_content_to_spine(DOMAIN, block(SF_A))  # later: a SubFunction of that Function
+    assert stats["upgraded_to_subfunction"] == 1
+    e2 = [a for a in _anchors(driver) if a[0] == "e2"]
+    assert e2 == [("e2", "sfA", "SubFunction")]     # one anchor, now the specific one
 
 
 def test_orphan_safety_net_skips_anchored_nodes_live(driver, banking_loader):

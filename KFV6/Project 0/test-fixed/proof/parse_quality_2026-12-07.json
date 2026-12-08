@@ -1,0 +1,66 @@
+{
+ "Equity Trading.docx": {
+  "raw_blocks": 272,
+  "raw_types": {
+   "paragraph": 128,
+   "table_row": 102,
+   "image": 40,
+   "image_skipped": 2
+  },
+  "table_rows": 102,
+  "table_rows_without_real_header": 39,
+  "grouped_streak_off": {
+   "units": 267,
+   "unit_types": {
+    "standalone_paragraph": 100,
+    "list_group": 25,
+    "table_row": 102,
+    "caption_image_description": 40
+   },
+   "units_with_heading_context": 0,
+   "single_table_row_units": 102
+  },
+  "grouped_streak_on": {
+   "units": 203,
+   "unit_types": {
+    "paragraph_streak": 27,
+    "list_group": 25,
+    "standalone_paragraph": 9,
+    "table_row": 102,
+    "caption_image_description": 40
+   },
+   "units_with_heading_context": 0,
+   "single_table_row_units": 102
+  }
+ },
+ "MW-BRD-001_Customer_Onboarding.docx": {
+  "raw_blocks": 71,
+  "raw_types": {
+   "paragraph": 64,
+   "table_row": 7
+  },
+  "table_rows": 7,
+  "table_rows_without_real_header": 0,
+  "grouped_streak_off": {
+   "units": 68,
+   "unit_types": {
+    "standalone_paragraph": 57,
+    "list_group": 4,
+    "table_row": 7
+   },
+   "units_with_heading_context": 0,
+   "single_table_row_units": 7
+  },
+  "grouped_streak_on": {
+   "units": 25,
+   "unit_types": {
+    "paragraph_streak": 12,
+    "list_group": 4,
+    "standalone_paragraph": 2,
+    "table_row": 7
+   },
+   "units_with_heading_context": 0,
+   "single_table_row_units": 7
+  }
+ }
+}

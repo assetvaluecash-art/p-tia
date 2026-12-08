@@ -22,8 +22,9 @@ INSTALL_MAP = {
 }
 
 # Byte-identical installs (path-edited derive helper is intentionally different).
+# KF-V6-fixed: the banking extraction policy differs from the bundle only in the
+# ANCHORED_TO description (two-level anchoring); see test_policy_matches_bundle_except_anchor_rule.
 BYTE_IDENTICAL = {
-    "1_replace_pulse_files/extraction_policy_v6.yaml",
     "2_spine_preload/spine_preload.tsv",
     "2_spine_preload/spine_v5_productlines.jsonl",
     "2_spine_preload/spine_v5_functions.jsonl",
@@ -90,9 +91,32 @@ def test_model_has_anchored_to_and_matches_bundle_triples(bundle_root, kf_root):
     dst_rels = {r["name"]: r for r in dst["relationship_types"]}
     assert set(src_rels) == set(dst_rels)
     assert "ANCHORED_TO" in dst_rels
-    assert src_rels["ANCHORED_TO"].get("allowed_triples") == dst_rels[
-        "ANCHORED_TO"
-    ].get("allowed_triples")
+    # KF-V6-fixed: two-level anchoring keeps every bundle triple (-> SubFunction)
+    # and adds the same seven types -> Function.
+    src_triples = src_rels["ANCHORED_TO"]["allowed_triples"]
+    dst_triples = dst_rels["ANCHORED_TO"]["allowed_triples"]
+    assert all(t in dst_triples for t in src_triples)
+    added = [t for t in dst_triples if t not in src_triples]
+    assert sorted(t["from"] for t in added) == sorted(t["from"] for t in src_triples)
+    assert {t["to"] for t in added} == {"Function"}
+
+
+def test_policy_matches_bundle_except_anchor_rule(bundle_root, kf_root):
+    src = yaml.safe_load(
+        (bundle_root / "1_replace_pulse_files/extraction_policy_v6.yaml").read_text(encoding="utf-8")
+    )
+    dst = yaml.safe_load(
+        (kf_root / "config/industries/banking/extraction_policy.yaml").read_text(encoding="utf-8")
+    )
+    anchor = next(r for r in dst["relationship_types"] if r["name"] == "ANCHORED_TO")
+    assert "or to Function when no SubFunction fits" in anchor["description"]
+
+    def without_anchor_description(policy):
+        for rel in policy.get("relationship_types", []):
+            if rel.get("name") == "ANCHORED_TO":
+                rel["description"] = "<two-level anchoring wording>"
+        return policy
+    assert without_anchor_description(src) == without_anchor_description(dst)
 
 
 def test_prompts_system_keys_include_bundle_contract(bundle_root, kf_root):

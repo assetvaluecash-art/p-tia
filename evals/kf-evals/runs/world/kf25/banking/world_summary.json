@@ -1,0 +1,147 @@
+{
+ "pack": "banking",
+ "kf_root": "C:\\Users\\DELL\\Downloads\\TIA\\Project TIA\\production\\KFV6\\Project 0\\KF-2.5\\ingestion\\KFabric-Ingestion-V2",
+ "rendered": {
+  "alpha": {
+   "Alpha_Card_Disputes_BRD.docx": "3038def1c3e0f5000a31b1af3f31f73513deb139d9ee2609f3b4c208e2a9dc3d",
+   "Alpha_Card_Activation_FSD.docx": "1fae51e27654dc22e65a239dca73ced1feb588411e0e43f3180e30b7e0647886",
+   "Alpha_Test_Cases.xlsx": "de7060d91f2a35794183e8d8f69f5768ee2fcd99e1409249d6eedd1ec34683cc",
+   "Alpha_Defects.xlsx": "d1dd7e770627049847a1f8e519895dc941acc67dd6c5e4dec9b458d1abc962cd",
+   "Alpha_Incidents.xlsx": "c2cc8b39e845b6cca6fe0bca0c036c9bc5b9cf2671f06a6946eedd9f5ca49335",
+   "Alpha_Ops_Bulletin.docx": "7001af67b6023124138b266d72cc660fcefadba6d686bdde2444eb1be8b781f5"
+  },
+  "beta": {
+   "Beta_Card_Disputes_Policy.docx": "50a205881eb58ab9a201ee62de909b214426d8036a068a0d3e655c747cbeddc3",
+   "Beta_Test_Cases.xlsx": "8bc56915ca8ec2f3b561ba8a7390b349e8f956fc174b1bcab69ff7f7ff08fe1c"
+  }
+ },
+ "workarounds": [
+  "CustomerOntologySchema().ensure() called after FabricFoundryBootstrap: KF 2.5 never creates the customer_ontology table (onboarding fails on a fresh database)",
+  "check_ollama_health bypassed: the lane-2 model call is the oracle, no model server is used"
+ ],
+ "customers": {
+  "alpha": {
+   "customer_id": "kfeval-banking-alpha",
+   "passes": {
+    "pass1": {
+     "job_id": "kfeval-banking-alpha-pass1-1796588319",
+     "hitl_mode": "review_ambiguous",
+     "seconds": 397.4,
+     "error": null,
+     "blocks": 56,
+     "oracle_calls": 44,
+     "reviews": 100,
+     "review_actions": {
+      "APPROVE_AS_NEW": 94,
+      "REJECT": 6
+     },
+     "review_errors": 0
+    },
+    "pass2": {
+     "job_id": "kfeval-banking-alpha-pass2-1796588319",
+     "hitl_mode": "auto_write",
+     "seconds": 1495.4,
+     "error": null,
+     "blocks": 56,
+     "oracle_calls": 44,
+     "reviews": 0,
+     "review_actions": {},
+     "review_errors": 0
+    },
+    "pass3": {
+     "job_id": "kfeval-banking-alpha-pass3-1796590450",
+     "hitl_mode": "auto_write",
+     "seconds": 1642.4,
+     "error": null,
+     "blocks": 56,
+     "oracle_calls": 44,
+     "reviews": 0,
+     "review_actions": {},
+     "review_errors": 0
+    },
+    "pass4": {
+     "job_id": "kfeval-banking-alpha-pass4-1796592218",
+     "hitl_mode": "review_ambiguous",
+     "seconds": 1378.9,
+     "error": null,
+     "blocks": 56,
+     "oracle_calls": 44,
+     "reviews": 100,
+     "review_actions": {
+      "APPROVE_REUSE": 94,
+      "REJECT": 6
+     },
+     "review_errors": 0
+    }
+   },
+   "error": null
+  },
+  "beta": {
+   "customer_id": "kfeval-banking-beta",
+   "passes": {
+    "pass1": {
+     "job_id": "kfeval-banking-beta-pass1-1796590255",
+     "hitl_mode": "review_ambiguous",
+     "seconds": 47.9,
+     "error": null,
+     "blocks": 4,
+     "oracle_calls": 2,
+     "reviews": 7,
+     "review_actions": {
+      "APPROVE_AS_NEW": 7
+     },
+     "review_errors": 0
+    },
+    "pass2": {
+     "job_id": "kfeval-banking-beta-pass2-1796590255",
+     "hitl_mode": "auto_write",
+     "seconds": 84.6,
+     "error": null,
+     "blocks": 4,
+     "oracle_calls": 2,
+     "reviews": 0,
+     "review_actions": {},
+     "review_errors": 0
+    },
+    "pass3": {
+     "job_id": "kfeval-banking-beta-pass3-1796592093",
+     "hitl_mode": "auto_write",
+     "seconds": 83.3,
+     "error": null,
+     "blocks": 4,
+     "oracle_calls": 2,
+     "reviews": 0,
+     "review_actions": {},
+     "review_errors": 0
+    },
+    "pass4": {
+     "job_id": "kfeval-banking-beta-pass4-1796593637",
+     "hitl_mode": "review_ambiguous",
+     "seconds": 82.2,
+     "error": null,
+     "blocks": 4,
+     "oracle_calls": 2,
+     "reviews": 7,
+     "review_actions": {
+      "APPROVE_REUSE": 7
+     },
+     "review_errors": 0
+    }
+   },
+   "error": null
+  }
+ },
+ "oracle": {
+  "include_singular_category": true
+ },
+ "procedure": [
+  "pass1: run_ingestion(hitl_mode=review_ambiguous)",
+  "review1: oracle reviewer decides every pending item via KF record_hitl_decision",
+  "pass2: run_ingestion(hitl_mode=auto_write) over the same corpus",
+  "review2: oracle reviewer decides remaining pending items",
+  "passes: pass3:auto_write",
+  "passes: pass4:review_ambiguous"
+ ],
+ "started_at": "2026-12-07T02:53:38",
+ "finished_at": "2026-12-07T03:18:42"
+}

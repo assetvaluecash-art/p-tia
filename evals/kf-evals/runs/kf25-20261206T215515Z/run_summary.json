@@ -1,0 +1,62 @@
+{
+ "evidence": {
+  "chain": {
+   "head": "b29c882f3e52566e6de2addd9ce494eda001b16868ae2d91ca6fc82f1d2a79b1",
+   "ok": true,
+   "rows": 13
+  },
+  "immutability_probe": {
+   "DELETE": "refused: kfevals_evidence is append-only (DELETE refused)",
+   "UPDATE": "refused: kfevals_evidence is append-only (UPDATE refused)"
+  },
+  "manifest_sha256": "9349e5beafc087b8ea58eb42acc53c4fd0692683a4534c45503e537e5b24ca88",
+  "rows": [
+   {
+    "kind": "manifest",
+    "payload_sha256": "04020203e129dcd7e6522b2d8a98041efa91a5368e264841a6a583d849990d5f",
+    "row_hash": "fa95bc968802b3585a73083ebc8ad48d83a42ba25328952cd02ae7d0089d188a",
+    "seq": 8
+   },
+   {
+    "kind": "findings",
+    "payload_sha256": "8b6a6b8e1d000c241fb8d8dc98003c931c7f097abdac7ce9aa7608a5eb744c7b",
+    "row_hash": "46af6b74102317654224f869f7183eacce09e13a3ec926c26b7e66d126bb2f2d",
+    "seq": 9
+   },
+   {
+    "kind": "metrics:banking",
+    "payload_sha256": "c3b7baa5d522bbae8b75b30d2987c787112b06b95d135c4fd2909498ec67646f",
+    "row_hash": "f97fdd25e16a3698091d27682857ea0ebc691c2f6c680601a04d5647fa14a9c6",
+    "seq": 10
+   },
+   {
+    "kind": "gates:banking",
+    "payload_sha256": "66e6687f459dc27cac1d13a5c09d9afe3d4b44551f306d412837d08001df1e40",
+    "row_hash": "d0125687469853f9c3d1d61be29e3bb51dd0139feb7185d298cbffaee9e96bb9",
+    "seq": 11
+   },
+   {
+    "kind": "metrics:healthcare",
+    "payload_sha256": "22089f3d4e07df0489433af75699e986095020f3a16b219fdba001a5bf35f6fa",
+    "row_hash": "9d58f590a1d9401f544cd5a0511d3bca0e6b0b5be9621dba9b168806b2647184",
+    "seq": 12
+   },
+   {
+    "kind": "gates:healthcare",
+    "payload_sha256": "fa1048bcb3486086174f2211999558318cf3a511fd793c70f66ad741e0b43f3f",
+    "row_hash": "b29c882f3e52566e6de2addd9ce494eda001b16868ae2d91ca6fc82f1d2a79b1",
+    "seq": 13
+   }
+  ]
+ },
+ "overall_verdict": "FAIL",
+ "reports": {
+  "html": "C:\\Users\\DELL\\Downloads\\TIA\\Project TIA\\production\\evals\\kf-evals\\runs\\kf25-20261206T215515Z\\report.html",
+  "markdown": "C:\\Users\\DELL\\Downloads\\TIA\\Project TIA\\production\\evals\\kf-evals\\runs\\kf25-20261206T215515Z\\report.md"
+ },
+ "run_id": "kf25-20261206T215515Z",
+ "verdicts": {
+  "banking": "FAIL",
+  "healthcare": "FAIL"
+ }
+}

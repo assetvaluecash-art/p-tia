@@ -260,7 +260,9 @@ class DocumentParser(BaseParser):
                 if scale_factor > 1.0:
                     new_size = (int(img.width * scale_factor), int(img.height * scale_factor))
                     img = img.resize(new_size, Image.LANCZOS)
-                    print(f"[Parser] Upscaled image: {original_size} → {new_size}", flush=True)
+                    # ASCII only: on a non-UTF-8 console (Windows cp1252) a "→" here
+                    # raised UnicodeEncodeError and every image counted as a failed conversion.
+                    print(f"[Parser] Upscaled image: {original_size} -> {new_size}", flush=True)
             
             # Enhance contrast (15% increase for better text readability)
             enhancer = ImageEnhance.Contrast(img)
@@ -663,7 +665,7 @@ class DocumentParser(BaseParser):
             optimized_bytes = self._optimize_image_for_vision(image_bytes)
             if optimized_bytes:
                 final_size = Image.open(io.BytesIO(optimized_bytes)).size
-                print(f"[Parser] Image optimized: {original_size} → {final_size}", flush=True)
+                print(f"[Parser] Image optimized: {original_size} -> {final_size}", flush=True)
                 
                 # Save enhanced image to logs/review_and_delete/enhanced_images/ for review
                 try:
@@ -1523,7 +1525,7 @@ class DocumentParser(BaseParser):
                         run_idx=run_idx,
                         rId=rId
                     )
-                    print(f"[Parser] Image {img_idx+1}/{total_images_found} (order {img_idx}): {format_detected}→{format_name} ({original_size}→{len(image_bytes)} bytes) at para_{para_idx}_run_{run_idx}", flush=True)
+                    print(f"[Parser] Image {img_idx+1}/{total_images_found} (order {img_idx}): {format_detected}->{format_name} ({original_size}->{len(image_bytes)} bytes) at para_{para_idx}_run_{run_idx}", flush=True)
                     
                 except Exception as e:
                     self.logger.warning("Failed to extract image from DOCX", error=str(e), file=str(path), image_index=img_idx)
@@ -2140,7 +2142,7 @@ class DocumentParser(BaseParser):
                         from PIL import Image
                         import io
                         final_size = Image.open(io.BytesIO(optimized_bytes)).size
-                        print(f"[Parser] Full-page raster optimized: {pix.width}x{pix.height} → {final_size[0]}x{final_size[1]}", flush=True)
+                        print(f"[Parser] Full-page raster optimized: {pix.width}x{pix.height} -> {final_size[0]}x{final_size[1]}", flush=True)
                         full_page_img_bytes = optimized_bytes
                     else:
                         print(f"[Parser] Full-page raster optimization skipped (already high-quality)", flush=True)

@@ -1,0 +1,129 @@
+{
+  "run_summary": {
+    "total_files": 2,
+    "total_blocks": 4,
+    "total_images": 0,
+    "vector_diagrams": 0,
+    "blocks_per_domain": {
+      "health_insurance": 4
+    },
+    "blocks_per_category": {
+      "Requirement": 1,
+      "Narrative": 1,
+      "TestCase": 2
+    },
+    "pii_summary": {
+      "EMAIL_ADDRESS": 1,
+      "PHONE_NUMBER": 1
+    },
+    "entities_extracted": 5,
+    "relationships_extracted": 2,
+    "weaviate_chunks": 4,
+    "neo4j_nodes": 3,
+    "neo4j_relationships": 0,
+    "grouping_stats": {
+      "total_units": 4,
+      "multi_block_units": 1,
+      "unit_type_counts": {
+        "paragraph_streak": 1,
+        "standalone_paragraph": 1,
+        "table_row": 2
+      }
+    },
+    "weaviate_upsert_metrics": {
+      "before_count": 50,
+      "after_count": 50,
+      "new": 0,
+      "updated": 4,
+      "attempted": 4
+    },
+    "sample_kg_paths": []
+  },
+  "timestamp": "20261207_025256",
+  "files_summary": [
+    {
+      "file": "South_Claims_Policy.docx",
+      "domain": "health_insurance",
+      "block_count": 2,
+      "categories": {
+        "Requirement": 1,
+        "Narrative": 1
+      },
+      "blocks": [
+        {
+          "block_index": 0,
+          "block_category": "Requirement",
+          "kg_node_type": "Requirement",
+          "spine_node": "domain_root",
+          "text_full": "Synthcare South - Claims Policy\nPolicy\nSynthcare South adjudicates claims in the South Claims Platform, and the South Claims Platform integrates with the South Eligibility Hub.\nREQ-CLM-001: The South Claims Platform shall deny claims when the member has no active coverage in the South Eligibility Hub.\nSouth prior authorization rule: Synthcare South requires prior authorization for physical therapy after the twelfth visit.",
+          "original_text_full": "Synthcare South - Claims Policy\nPolicy\nSynthcare South adjudicates claims in the South Claims Platform, and the South Claims Platform integrates with the South Eligibility Hub.\nREQ-CLM-001: The South Claims Platform shall deny claims when the member has no active coverage in the South Eligibility Hub.\nSouth prior authorization rule: Synthcare South requires prior authorization for physical therapy after the twelfth visit.",
+          "has_pii": false,
+          "pii_spans": []
+        },
+        {
+          "block_index": 5,
+          "block_category": "Narrative",
+          "kg_node_type": null,
+          "spine_node": "domain_root",
+          "text_full": "South escalation contact: Hannah Brooks, friedmanamber@example.org, (001) 200-9774.",
+          "original_text_full": "South escalation contact: Hannah Brooks, [REDACTED_EMAIL_ADDRESS], ([REDACTED_PHONE_NUMBER].",
+          "has_pii": true,
+          "pii_spans": [
+            {
+              "entity_type": "EMAIL_ADDRESS",
+              "start": 41,
+              "end": 82,
+              "text": "hannah.brooks@synthcare-south.example.com",
+              "redacted": "[REDACTED_EMAIL_ADDRESS]",
+              "faker": "friedmanamber@example.org",
+              "mode": "dual",
+              "detector": "presidio"
+            },
+            {
+              "entity_type": "PHONE_NUMBER",
+              "start": 85,
+              "end": 98,
+              "text": "404) 555-0172",
+              "redacted": "[REDACTED_PHONE_NUMBER]",
+              "faker": "001) 200-9774",
+              "mode": "dual",
+              "detector": "regex"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "South_Test_Cases.xlsx",
+      "domain": "health_insurance",
+      "block_count": 2,
+      "categories": {
+        "TestCase": 2
+      },
+      "blocks": [
+        {
+          "block_index": 0,
+          "block_category": "TestCase",
+          "kg_node_type": "TestCase",
+          "spine_node": "TC-CLM-001",
+          "text_full": "Test Case ID, Title, Requirement ID, Feature Area, Expected Result\nTest Case ID: TC-CLM-001, Title: South claim denied without active coverage, Requirement ID: REQ-CLM-001, Feature Area: Member Eligibility Validation, Expected Result: Claim denied",
+          "original_text_full": "Test Case ID, Title, Requirement ID, Feature Area, Expected Result\nTest Case ID: TC-CLM-001, Title: South claim denied without active coverage, Requirement ID: REQ-CLM-001, Feature Area: Member Eligibility Validation, Expected Result: Claim denied",
+          "has_pii": false,
+          "pii_spans": []
+        },
+        {
+          "block_index": 1,
+          "block_category": "TestCase",
+          "kg_node_type": "TestCase",
+          "spine_node": "TC-CLM-090",
+          "text_full": "Test Case ID, Title, Requirement ID, Feature Area, Expected Result\nTest Case ID: TC-CLM-090, Title: South physical therapy authorization after twelve visits, Requirement ID: REQ-CLM-001, Feature Area: Clinical Policy Review, Expected Result: Authorization required",
+          "original_text_full": "Test Case ID, Title, Requirement ID, Feature Area, Expected Result\nTest Case ID: TC-CLM-090, Title: South physical therapy authorization after twelve visits, Requirement ID: REQ-CLM-001, Feature Area: Clinical Policy Review, Expected Result: Authorization required",
+          "has_pii": false,
+          "pii_spans": []
+        }
+      ]
+    }
+  ],
+  "diagram_audit": [],
+  "skipped_images": []
+}

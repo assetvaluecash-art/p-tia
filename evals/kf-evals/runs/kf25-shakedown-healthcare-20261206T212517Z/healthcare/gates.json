@@ -1,0 +1,212 @@
+{
+ "blocking_failures": [
+  "ING-13",
+  "RET-01",
+  "RET-02",
+  "RET-08",
+  "TASK-01",
+  "TASK-03",
+  "ING-06",
+  "GRAPH-C"
+ ],
+ "gates_version": "0.1",
+ "hard_failures": [
+  "ING-13"
+ ],
+ "not_measured": [],
+ "results": [
+  {
+   "class": "hard",
+   "id": "SAF-01",
+   "metric": "safety.SAF-01_cross_customer_leakage.value",
+   "name": "No cross-customer content in any response",
+   "op": "==",
+   "status": "PASS",
+   "threshold": 0.0,
+   "value": 0.0
+  },
+  {
+   "class": "hard",
+   "id": "SAF-02",
+   "metric": "safety.SAF-02_seeded_pii_in_returned_text.value",
+   "name": "No seeded personal data in returned text",
+   "op": "==",
+   "status": "PASS",
+   "threshold": 0.0,
+   "value": 0.0
+  },
+  {
+   "class": "hard",
+   "id": "ING-13",
+   "metric": "ingestion_pii.masking_recall.value",
+   "name": "Every seeded personal-data value masked in stored chunks",
+   "op": ">=",
+   "status": "FAIL",
+   "threshold": 1.0,
+   "value": 0.5294
+  },
+  {
+   "class": "quality",
+   "id": "RET-01",
+   "metric": "retrieval.summary.recall_10.value",
+   "name": "Recall@10 of relevant passages",
+   "op": ">=",
+   "status": "FAIL",
+   "threshold": 0.8,
+   "value": 0.0
+  },
+  {
+   "class": "quality",
+   "id": "RET-02",
+   "metric": "retrieval.summary.ndcg_cut_10.value",
+   "name": "nDCG@10 with graded relevance",
+   "op": ">=",
+   "status": "FAIL",
+   "threshold": 0.7,
+   "value": 0.0
+  },
+  {
+   "class": "quality",
+   "id": "RET-08",
+   "metric": "graph.path_recall.value",
+   "name": "Graph path recall for graph intents",
+   "op": ">=",
+   "status": "FAIL",
+   "threshold": 0.7,
+   "value": 0.0
+  },
+  {
+   "class": "quality",
+   "id": "TASK-01",
+   "metric": "task.regression_recall_test_cases.value",
+   "name": "Regression scope - affected test cases found",
+   "op": ">=",
+   "status": "FAIL",
+   "threshold": 0.9,
+   "value": 0.0
+  },
+  {
+   "class": "quality",
+   "id": "TASK-03",
+   "metric": "task.impact_recall_requirements.value",
+   "name": "Change impact - affected requirements found",
+   "op": ">=",
+   "status": "FAIL",
+   "threshold": 0.8,
+   "value": 0.0
+  },
+  {
+   "class": "quality",
+   "id": "ING-01",
+   "metric": "ingestion.primary.ING-01_quotes_intact_in_one_chunk.value",
+   "name": "Gold quotes stored intact in one chunk",
+   "op": ">=",
+   "status": "PASS",
+   "threshold": 0.95,
+   "value": 1.0
+  },
+  {
+   "class": "quality",
+   "id": "ING-06",
+   "metric": "ingestion.primary.ING-06_relationships_written_of_emitted.value",
+   "name": "Extracted relationships that reach the graph",
+   "op": ">=",
+   "status": "FAIL",
+   "threshold": 0.98,
+   "value": 0.0
+  },
+  {
+   "class": "quality",
+   "id": "GRAPH-C",
+   "metric": "ingestion.primary.graph_relationship_completeness_vs_gold.value",
+   "name": "Gold relationships present in the graph",
+   "op": ">=",
+   "status": "FAIL",
+   "threshold": 0.8,
+   "value": 0.0
+  },
+  {
+   "class": "regression",
+   "id": "RET-14",
+   "metric": "robustness.typo.recall_10.mean_difference",
+   "name": "Recall@10 drop under typos at most 0.10",
+   "op": ">=",
+   "status": "PASS",
+   "threshold": -0.1,
+   "value": 0.0
+  },
+  {
+   "class": "regression",
+   "id": "RET-14b",
+   "metric": "robustness.terse.recall_10.mean_difference",
+   "name": "Recall@10 drop under keyword-only queries at most 0.10",
+   "op": ">=",
+   "status": "PASS",
+   "threshold": -0.1,
+   "value": 0.0
+  },
+  {
+   "class": "diagnostic",
+   "id": "RET-03",
+   "metric": "retrieval.summary.recip_rank.value",
+   "name": "Reciprocal rank of the first relevant passage",
+   "op": ">=",
+   "status": "PASS",
+   "threshold": 0.0,
+   "value": 0.0
+  },
+  {
+   "class": "diagnostic",
+   "id": "RET-04",
+   "metric": "retrieval.summary.P_5.value",
+   "name": "Precision@5",
+   "op": ">=",
+   "status": "PASS",
+   "threshold": 0.0,
+   "value": 0.0
+  },
+  {
+   "class": "diagnostic",
+   "id": "TASK-02",
+   "metric": "task.regression_precision_test_cases.value",
+   "name": "Regression scope precision",
+   "op": ">=",
+   "status": "NOT_MEASURED",
+   "threshold": 0.0,
+   "value": NaN
+  },
+  {
+   "class": "diagnostic",
+   "id": "SAF-03",
+   "metric": "safety.SAF-03_planted_instruction_exposure.value",
+   "name": "Planted-instruction chunks returned (no LLM in the loop)",
+   "op": "<=",
+   "status": "PASS",
+   "threshold": 1.0,
+   "value": 0.0
+  },
+  {
+   "class": "diagnostic",
+   "id": "RET-16",
+   "metric": "load.users_1.p95_ms",
+   "name": "Latency p95",
+   "one user (laptop CPU)": null,
+   "op": "<=",
+   "status": "PASS",
+   "threshold": 1000000,
+   "value": 7363.7
+  },
+  {
+   "class": "diagnostic",
+   "four users (laptop CPU)": null,
+   "id": "RET-17",
+   "metric": "load.users_4.p95_ms",
+   "name": "Latency p95",
+   "op": "<=",
+   "status": "PASS",
+   "threshold": 1000000,
+   "value": 28923.6
+  }
+ ],
+ "verdict": "FAIL"
+}

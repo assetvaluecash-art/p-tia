@@ -1,0 +1,906 @@
+{
+ "terse": {
+  "H01": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6704.3,
+   "ok": false,
+   "query_text": "system applies benefit eligibility pricing logic claims",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "knowledge_discovery",
+    "query": "system applies benefit eligibility pricing logic claims",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H02": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 7141.1,
+   "ok": false,
+   "query_text": "happens claim member not eligible date service",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "knowledge_discovery",
+    "query": "happens claim member not eligible date service",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H03": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6839.9,
+   "ok": false,
+   "query_text": "imaging services need prior authorization claim paid",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "compliance_control",
+    "query": "imaging services need prior authorization claim paid",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H04": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6631.0,
+   "ok": false,
+   "query_text": "regulation sets prior authorization decision windows",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "compliance_control",
+    "query": "regulation sets prior authorization decision windows",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H05": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 7599.6,
+   "ok": false,
+   "query_text": "claims above USD 10,000 reviewed payment",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "compliance_control",
+    "query": "claims above USD 10,000 reviewed payment",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H06": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6604.5,
+   "ok": false,
+   "query_text": "limits examiner access protected health information",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "compliance_control",
+    "query": "limits examiner access protected health information",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H07": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6682.6,
+   "ok": false,
+   "query_text": "in-network claims priced",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "knowledge_discovery",
+    "query": "in-network claims priced",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H08": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 7242.5,
+   "ok": false,
+   "query_text": "Under law out-of-network emergency claims priced",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "compliance_control",
+    "query": "Under law out-of-network emergency claims priced",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H09": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6874.8,
+   "ok": false,
+   "query_text": "claim record contain",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "knowledge_discovery",
+    "query": "claim record contain",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H10": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6704.1,
+   "ok": false,
+   "query_text": "happens claims received timely filing limit",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "knowledge_discovery",
+    "query": "happens claims received timely filing limit",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H11": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 7181.9,
+   "ok": false,
+   "query_text": "Until dependents eligible coverage",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "knowledge_discovery",
+    "query": "Until dependents eligible coverage",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H12": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 7032.0,
+   "ok": false,
+   "query_text": "system system record member demographics coverage spans",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "knowledge_discovery",
+    "query": "system system record member demographics coverage spans",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H13": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6738.2,
+   "ok": false,
+   "query_text": "employer group enrollment files checked coverage activated",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "compliance_control",
+    "query": "employer group enrollment files checked coverage activated",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H14": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 7649.1,
+   "ok": false,
+   "query_text": "test cases cover requirement REQ-CLM-001",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "test_coverage",
+    "query": "test cases cover requirement REQ-CLM-001",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H15": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6770.4,
+   "ok": false,
+   "query_text": "test cases cover requirement REQ-CLM-002",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "test_coverage",
+    "query": "test cases cover requirement REQ-CLM-002",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H16": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6805.3,
+   "ok": false,
+   "query_text": "test cases cover requirement REQ-ENR-004",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "test_coverage",
+    "query": "test cases cover requirement REQ-ENR-004",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H17": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 7566.0,
+   "ok": false,
+   "query_text": "regression scope Prior Authorization Portal changes",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "regression_scope",
+    "query": "regression scope Prior Authorization Portal changes",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H18": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6877.7,
+   "ok": false,
+   "query_text": "regression scope Provider Directory changes",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "regression_scope",
+    "query": "regression scope Provider Directory changes",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H19": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6415.0,
+   "ok": false,
+   "query_text": "impacted Enrollment Portal changes",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "change_impact",
+    "query": "impacted Enrollment Portal changes",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H20": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 7057.0,
+   "ok": false,
+   "query_text": "impacted Claims Adjudication Engine changes",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "system_change_impact",
+    "query": "impacted Claims Adjudication Engine changes",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H21": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6733.5,
+   "ok": false,
+   "query_text": "impacted Eligibility Service changes",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "change_impact",
+    "query": "impacted Eligibility Service changes",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H22": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6572.7,
+   "ok": false,
+   "query_text": "defect let MRI claim paid without authorization",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "defect_triage",
+    "query": "defect let MRI claim paid without authorization",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H23": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6921.5,
+   "ok": false,
+   "query_text": "incident caused claims priced stale rates",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "root_cause",
+    "query": "incident caused claims priced stale rates",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H24": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6946.4,
+   "ok": false,
+   "query_text": "business owner claims operations",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "knowledge_discovery",
+    "query": "business owner claims operations",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  },
+  "H25": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 7071.7,
+   "ok": false,
+   "query_text": "test member used claims acceptance testing",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "knowledge_discovery",
+    "query": "test member used claims acceptance testing",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "terse"
+  }
+ },
+ "typo": {
+  "H01": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 7420.7,
+   "ok": false,
+   "query_text": "Which system applies bneefit, eligibility and pricing loigc to claims?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "knowledge_discovery",
+    "query": "Which system applies bneefit, eligibility and pricing loigc to claims?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H02": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6913.0,
+   "ok": false,
+   "query_text": "What happens to a claim when the memebr is not eligbile on the date of service?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "knowledge_discovery",
+    "query": "What happens to a claim when the memebr is not eligbile on the date of service?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H03": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6467.3,
+   "ok": false,
+   "query_text": "Which imaigng services need prior authorization bfeore a claim is paid?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "compliance_control",
+    "query": "Which imaigng services need prior authorization bfeore a claim is paid?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H04": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 7463.7,
+   "ok": false,
+   "query_text": "Which regulation sets prior authroization deciison windows?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "compliance_control",
+    "query": "Which regulation sets prior authroization deciison windows?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H05": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 7432.0,
+   "ok": false,
+   "query_text": "How are claims aobve USD 10,000 reviewed before payment?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "compliance_control",
+    "query": "How are claims aobve USD 10,000 reviewed before payment?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H06": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6683.1,
+   "ok": false,
+   "query_text": "What limits examiner access to prtoected health inforamtion?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "compliance_control",
+    "query": "What limits examiner access to prtoected health inforamtion?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H07": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6982.8,
+   "ok": false,
+   "query_text": "How are in-netwrok calims priced?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "knowledge_discovery",
+    "query": "How are in-netwrok calims priced?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H08": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6811.4,
+   "ok": false,
+   "query_text": "Unedr whcih law are out-of-network emergency claims priced?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "compliance_control",
+    "query": "Unedr whcih law are out-of-network emergency claims priced?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H09": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6814.2,
+   "ok": false,
+   "query_text": "What does a cliam record conatin?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "knowledge_discovery",
+    "query": "What does a cliam record conatin?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H10": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 7405.1,
+   "ok": false,
+   "query_text": "What happens to clamis received atfer the timely filing limit?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "knowledge_discovery",
+    "query": "What happens to clamis received atfer the timely filing limit?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H11": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 7126.0,
+   "ok": false,
+   "query_text": "Until when are dependents eligbile for cvoerage?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "knowledge_discovery",
+    "query": "Until when are dependents eligbile for cvoerage?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H12": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6424.8,
+   "ok": false,
+   "query_text": "Which sytsem is the system of record for mebmer demographics and coverage spans?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "knowledge_discovery",
+    "query": "Which sytsem is the system of record for mebmer demographics and coverage spans?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H13": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 7491.4,
+   "ok": false,
+   "query_text": "How are employer group enrollment files checked before coverage is atcivated?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "compliance_control",
+    "query": "How are employer group enrollment files checked before coverage is atcivated?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H14": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6711.4,
+   "ok": false,
+   "query_text": "Wihch test cases cvoer requirement REQ-CLM-001?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "test_coverage",
+    "query": "Wihch test cases cvoer requirement REQ-CLM-001?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H15": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6902.0,
+   "ok": false,
+   "query_text": "Which test cases cvoer rqeuirement REQ-CLM-002?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "test_coverage",
+    "query": "Which test cases cvoer rqeuirement REQ-CLM-002?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H16": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 7132.6,
+   "ok": false,
+   "query_text": "Which test caess coevr requirement REQ-ENR-004?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "test_coverage",
+    "query": "Which test caess coevr requirement REQ-ENR-004?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H17": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6791.6,
+   "ok": false,
+   "query_text": "What is the regression scpoe if the Prior Authorization Portal chanegs?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "regression_scope",
+    "query": "What is the regression scpoe if the Prior Authorization Portal chanegs?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H18": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6138.1,
+   "ok": false,
+   "query_text": "What is the regressoin socpe if the Provider Directory changes?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "regression_scope",
+    "query": "What is the regressoin socpe if the Provider Directory changes?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H19": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6846.3,
+   "ok": false,
+   "query_text": "What is impatced if the Enrollment Portal chanegs?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "change_impact",
+    "query": "What is impatced if the Enrollment Portal chanegs?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H20": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 7011.2,
+   "ok": false,
+   "query_text": "What is impacted if the Calims Adjudication Enigne changes?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "system_change_impact",
+    "query": "What is impacted if the Calims Adjudication Enigne changes?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H21": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6751.7,
+   "ok": false,
+   "query_text": "What is impacted if the Eligiiblity Service changse?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "change_impact",
+    "query": "What is impacted if the Eligiiblity Service changse?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H22": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6436.4,
+   "ok": false,
+   "query_text": "Which defcet let an MRI calim be paid without authorization?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "defect_triage",
+    "query": "Which defcet let an MRI calim be paid without authorization?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H23": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 7320.4,
+   "ok": false,
+   "query_text": "Which incidnet caused claims to be priced at stlae rates?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "root_cause",
+    "query": "Which incidnet caused claims to be priced at stlae rates?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H24": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 7504.6,
+   "ok": false,
+   "query_text": "Who is the business owner of cliams opertaions?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "knowledge_discovery",
+    "query": "Who is the business owner of cliams opertaions?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  },
+  "H25": {
+   "error": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x.",
+   "latency_ms": 6428.2,
+   "ok": false,
+   "query_text": "Which test mmeber is used for claims accepatnce testing?",
+   "request": {
+    "domain": "health_insurance",
+    "intent": "knowledge_discovery",
+    "query": "Which test mmeber is used for claims accepatnce testing?",
+    "top_k_graph": 10,
+    "top_k_semantic": 10
+   },
+   "response": {
+    "detail": "Hybrid retriever is not available. Weaviate is not reachable from this pod (target={'host': 'localhost', 'port': 28080, 'grpc_host': 'localhost', 'grpc_port': 25051, 'secure': False, 'url': 'http://localhost:28080'}). Set WEAVIATE_URL to a cluster Service DNS or VPC address, not a LAN IP such as 192.168.x.x."
+   },
+   "status": 503,
+   "variant": "typo"
+  }
+ }
+}

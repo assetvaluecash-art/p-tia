@@ -1,0 +1,123 @@
+# Layer B - the healthcare world in KF 2.5 canonical model 5.0.1 types.
+kf_version: "2.5"
+canonical_model: "5.0.1"
+entities:
+  # --- Synthcare North ---------------------------------------------------------------
+  - {id: n_sys_cae, customer: north, type: System, name: Claims Adjudication Engine, anchor: The Claims Adjudication Engine applies benefit}
+  - {id: n_sys_elig, customer: north, type: System, name: Eligibility Service}
+  - {id: n_sys_pap, customer: north, type: System, name: Prior Authorization Portal, anchor: The Prior Authorization Portal records authorization requests}
+  - {id: n_sys_dir, customer: north, type: System, name: Provider Directory, anchor: come from the Provider Directory}
+  - {id: n_sys_corr, customer: north, type: System, name: Member Correspondence Service, anchor: produced by the Member Correspondence Service}
+  - {id: n_sys_portal, customer: north, type: System, name: Enrollment Portal, anchor: The Enrollment Portal captures employer group enrollment files}
+  - {id: n_sys_master, customer: north, type: System, name: Member Master, anchor: The Member Master is the system of record}
+  - {id: n_req_clm_001, customer: north, type: Requirement, name: REQ-CLM-001, anchor: "REQ-CLM-001: The Claims Adjudication Engine shall deny"}
+  - {id: n_req_clm_002, customer: north, type: Requirement, name: REQ-CLM-002, anchor: "REQ-CLM-002: The Claims Adjudication Engine shall pend"}
+  - {id: n_req_clm_003, customer: north, type: Requirement, name: REQ-CLM-003, anchor: "REQ-CLM-003: The Claims Adjudication Engine shall price"}
+  - {id: n_req_clm_004, customer: north, type: Requirement, name: REQ-CLM-004, anchor: "REQ-CLM-004: The Member Correspondence Service shall send"}
+  - {id: n_req_clm_005, customer: north, type: Requirement, name: REQ-CLM-005, anchor: "REQ-CLM-005: The Claims Adjudication Engine shall route"}
+  - {id: n_req_clm_006, customer: north, type: Requirement, name: REQ-CLM-006, anchor: "REQ-CLM-006: The Prior Authorization Portal shall return"}
+  - {id: n_req_enr_001, customer: north, type: Requirement, name: REQ-ENR-001, anchor: "REQ-ENR-001: The Enrollment Portal shall reject"}
+  - {id: n_req_enr_002, customer: north, type: Requirement, name: REQ-ENR-002, anchor: "REQ-ENR-002: The Member Master shall assign"}
+  - {id: n_req_enr_003, customer: north, type: Requirement, name: REQ-ENR-003, anchor: "REQ-ENR-003: The Eligibility Service shall reflect"}
+  - {id: n_req_enr_004, customer: north, type: Requirement, name: REQ-ENR-004, anchor: "REQ-ENR-004: The Enrollment Portal shall accept"}
+  - {id: n_rule_pa, customer: north, type: Rule, name: Prior Authorization Rule, anchor: "Prior authorization rule: advanced imaging such as MRI"}
+  - {id: n_rule_tf, customer: north, type: Rule, name: Timely Filing Rule, anchor: "Timely filing rule: claims received after the timely filing limit"}
+  - {id: n_rule_dep, customer: north, type: Rule, name: Dependent Age Rule, anchor: "Dependent age rule: dependents remain eligible"}
+  - {id: n_ctl_hd, customer: north, type: Control, name: High-dollar Review Control, anchor: "High-dollar review control: every claim above USD 10,000"}
+  - {id: n_ctl_mna, customer: north, type: Control, name: Minimum Necessary Access Control, anchor: "Minimum necessary access control: claims examiners see only"}
+  - {id: n_ctl_rec, customer: north, type: Control, name: Enrollment File Reconciliation Control, anchor: "Enrollment file reconciliation control: each employer group file"}
+  - {id: n_reg_hipaa, customer: north, type: Regulation, name: HIPAA Privacy Rule}
+  - {id: n_reg_cms, customer: north, type: Regulation, name: CMS Interoperability and Prior Authorization Final Rule, anchor: Prior authorization decision windows follow the CMS Interoperability}
+  - {id: n_reg_nsa, customer: north, type: Regulation, name: No Surprises Act, anchor: Out-of-network emergency claims are priced under the No Surprises Act}
+  - {id: n_reg_aca, customer: north, type: Regulation, name: Affordable Care Act}
+  - {id: n_proc_intake, customer: north, type: Process, name: Claim Intake Process, anchor: "Claim intake process: a provider submits a claim"}
+  - {id: n_proc_pricing, customer: north, type: Process, name: Claims Pricing Process, anchor: "Claims pricing process: the Claims Adjudication Engine applies"}
+  - {id: n_proc_review, customer: north, type: Process, name: Manual Review Process, anchor: "Manual review process: a claims examiner reviews pended claims"}
+  - {id: n_proc_appeal, customer: north, type: Process, name: Claims Appeal Process, anchor: "Claims appeal process: a member or provider appeals"}
+  - {id: n_proc_enroll, customer: north, type: Process, name: Member Enrollment Process, anchor: "Member enrollment process: the Enrollment Portal receives"}
+  - {id: n_data_claim, customer: north, type: DataEntity, name: Claim Record, anchor: Each claim record holds the member identifier}
+  - {id: n_actor_examiner, customer: north, type: Actor, name: Claims Examiner, anchor: a claims examiner reviews pended claims}
+  - {id: n_tc_clm_001, customer: north, type: TestCase, name: TC-CLM-001, anchor: Deny a claim for a member not eligible on the date of service}
+  - {id: n_tc_clm_002, customer: north, type: TestCase, name: TC-CLM-002, anchor: Pay a claim for an eligible member}
+  - {id: n_tc_clm_003, customer: north, type: TestCase, name: TC-CLM-003, anchor: Pend an MRI claim without approved authorization}
+  - {id: n_tc_clm_004, customer: north, type: TestCase, name: TC-CLM-004, anchor: Price an in-network claim at the contracted rate}
+  - {id: n_tc_clm_005, customer: north, type: TestCase, name: TC-CLM-005, anchor: Explanation of benefits sent for a finalised claim}
+  - {id: n_tc_clm_006, customer: north, type: TestCase, name: TC-CLM-006, anchor: Route a high-dollar claim to a senior examiner}
+  - {id: n_tc_clm_007, customer: north, type: TestCase, name: TC-CLM-007, anchor: Urgent authorization decision returned in time}
+  - {id: n_tc_enr_001, customer: north, type: TestCase, name: TC-ENR-001, anchor: Reject an application without a date of birth}
+  - {id: n_tc_enr_002, customer: north, type: TestCase, name: TC-ENR-002, anchor: Unique member identifier assigned}
+  - {id: n_tc_enr_003, customer: north, type: TestCase, name: TC-ENR-003, anchor: Coverage change visible to eligibility next business day}
+  - {id: n_tc_enr_004, customer: north, type: TestCase, name: TC-ENR-004, anchor: Reject a dependent over the age limit}
+  - {id: n_def_clm_401, customer: north, type: Defect, name: DEF-CLM-401, anchor: MRI claim paid without an approved authorization}
+  - {id: n_def_clm_402, customer: north, type: Defect, name: DEF-CLM-402, anchor: High-dollar claim not routed to a senior examiner}
+  - {id: n_def_enr_501, customer: north, type: Defect, name: DEF-ENR-501, anchor: Dependent over the age limit accepted}
+  - {id: n_inc_601, customer: north, type: Incident, name: INC-CLM-601, anchor: Eligibility Service timeouts pended claims}
+  - {id: n_inc_602, customer: north, type: Incident, name: INC-CLM-602, anchor: Provider Directory sync delay priced claims at stale rates}
+  # --- Synthcare South (neighbour) -------------------------------------------------------
+  - {id: s_sys_platform, customer: south, type: System, name: South Claims Platform, anchor: Synthcare South adjudicates claims in the South Claims Platform}
+  - {id: s_sys_hub, customer: south, type: System, name: South Eligibility Hub}
+  - {id: s_req_clm_001, customer: south, type: Requirement, name: REQ-CLM-001, anchor: "REQ-CLM-001: The South Claims Platform shall deny"}
+  - {id: s_rule_pa, customer: south, type: Rule, name: South Prior Authorization Rule, anchor: "South prior authorization rule: Synthcare South requires"}
+  - {id: s_tc_clm_001, customer: south, type: TestCase, name: TC-CLM-001, anchor: South claim denied without active coverage}
+  - {id: s_tc_clm_090, customer: south, type: TestCase, name: TC-CLM-090, anchor: South physical therapy authorization after twelve visits}
+
+relationships:
+  - [n_sys_cae, INTEGRATES_WITH, n_sys_elig, The Claims Adjudication Engine integrates with the Eligibility Service]
+  - [n_sys_cae, INTEGRATES_WITH, n_sys_pap, The Claims Adjudication Engine integrates with the Prior Authorization Portal]
+  - [n_sys_cae, INTEGRATES_WITH, n_sys_dir, the Claims Adjudication Engine integrates with the Provider Directory]
+  - [n_sys_portal, INTEGRATES_WITH, n_sys_master, The Enrollment Portal integrates with the Member Master]
+  - [n_sys_elig, INTEGRATES_WITH, n_sys_master, The Eligibility Service integrates with the Member Master]
+  - [n_req_clm_001, IMPACTS, n_sys_cae, "REQ-CLM-001: The Claims Adjudication Engine shall deny"]
+  - [n_req_clm_002, IMPACTS, n_sys_cae, "REQ-CLM-002: The Claims Adjudication Engine shall pend"]
+  - [n_req_clm_003, IMPACTS, n_sys_cae, "REQ-CLM-003: The Claims Adjudication Engine shall price"]
+  - [n_req_clm_003, IMPACTS, n_sys_dir, "REQ-CLM-003: The Claims Adjudication Engine shall price"]
+  - [n_req_clm_004, IMPACTS, n_sys_corr, "REQ-CLM-004: The Member Correspondence Service shall send"]
+  - [n_req_clm_005, IMPACTS, n_sys_cae, "REQ-CLM-005: The Claims Adjudication Engine shall route"]
+  - [n_req_clm_006, IMPACTS, n_sys_pap, "REQ-CLM-006: The Prior Authorization Portal shall return"]
+  - [n_req_enr_001, IMPACTS, n_sys_portal, "REQ-ENR-001: The Enrollment Portal shall reject"]
+  - [n_req_enr_002, IMPACTS, n_sys_master, "REQ-ENR-002: The Member Master shall assign"]
+  - [n_req_enr_003, IMPACTS, n_sys_elig, "REQ-ENR-003: The Eligibility Service shall reflect"]
+  - [n_req_enr_004, IMPACTS, n_sys_portal, "REQ-ENR-004: The Enrollment Portal shall accept"]
+  - [n_tc_clm_001, COVERS, n_req_clm_001, Deny a claim for a member not eligible on the date of service]
+  - [n_tc_clm_002, COVERS, n_req_clm_001, Pay a claim for an eligible member]
+  - [n_tc_clm_003, COVERS, n_req_clm_002, Pend an MRI claim without approved authorization]
+  - [n_tc_clm_004, COVERS, n_req_clm_003, Price an in-network claim at the contracted rate]
+  - [n_tc_clm_005, COVERS, n_req_clm_004, Explanation of benefits sent for a finalised claim]
+  - [n_tc_clm_006, COVERS, n_req_clm_005, Route a high-dollar claim to a senior examiner]
+  - [n_tc_clm_007, COVERS, n_req_clm_006, Urgent authorization decision returned in time]
+  - [n_tc_enr_001, COVERS, n_req_enr_001, Reject an application without a date of birth]
+  - [n_tc_enr_002, COVERS, n_req_enr_002, Unique member identifier assigned]
+  - [n_tc_enr_003, COVERS, n_req_enr_003, Coverage change visible to eligibility next business day]
+  - [n_tc_enr_004, COVERS, n_req_enr_004, Reject a dependent over the age limit]
+  - [n_def_clm_401, VIOLATES, n_req_clm_002, MRI claim paid without an approved authorization]
+  - [n_def_clm_401, MISSED_BY, n_tc_clm_003, MRI claim paid without an approved authorization]
+  - [n_def_clm_402, VIOLATES, n_req_clm_005, High-dollar claim not routed to a senior examiner]
+  - [n_def_clm_402, MISSED_BY, n_tc_clm_006, High-dollar claim not routed to a senior examiner]
+  - [n_def_enr_501, VIOLATES, n_req_enr_004, Dependent over the age limit accepted]
+  - [n_def_enr_501, MISSED_BY, n_tc_enr_004, Dependent over the age limit accepted]
+  - [n_inc_601, IMPACTS, n_sys_elig, Eligibility Service timeouts pended claims]
+  - [n_def_clm_401, LINKED_TO, n_inc_601, Eligibility Service timeouts pended claims]
+  - [n_inc_602, IMPACTS, n_sys_dir, Provider Directory sync delay priced claims at stale rates]
+  - [n_def_clm_402, LINKED_TO, n_inc_602, Provider Directory sync delay priced claims at stale rates]
+  - [n_rule_pa, ENFORCED_BY, n_reg_cms, The prior authorization rule is enforced by the CMS Interoperability and Prior Authorization Final Rule]
+  - [n_ctl_mna, ENFORCED_BY, n_reg_hipaa, The minimum necessary access control is enforced by the HIPAA Privacy Rule]
+  - [n_rule_dep, ENFORCED_BY, n_reg_aca, The dependent age rule is enforced by the Affordable Care Act]
+  - [n_proc_intake, USES, n_sys_cae, The claim intake process uses the Claims Adjudication Engine]
+  - [n_proc_intake, USES, n_sys_elig, The claim intake process uses the Claims Adjudication Engine and the Eligibility Service]
+  - [n_proc_intake, GOVERNED_BY, n_rule_tf, is governed by the timely filing rule]
+  - [n_proc_intake, PRODUCES, n_data_claim, The claim intake process produces the claim record]
+  - [n_proc_pricing, USES, n_sys_dir, The claims pricing process uses the Provider Directory]
+  - [n_proc_pricing, COMPLIANT_WITH, n_reg_nsa, the claims pricing process is compliant with the No Surprises Act]
+  - [n_proc_review, USES, n_sys_pap, The manual review process uses the Prior Authorization Portal]
+  - [n_proc_review, GOVERNED_BY, n_rule_pa, is governed by the prior authorization rule and the high-dollar review control]
+  - [n_proc_review, GOVERNED_BY, n_ctl_hd, is governed by the prior authorization rule and the high-dollar review control]
+  - [n_actor_examiner, PERFORMS, n_proc_review, a claims examiner reviews pended claims]
+  - [n_proc_appeal, GOVERNED_BY, n_ctl_mna, The claims appeal process is governed by the minimum necessary access control]
+  - [n_proc_enroll, USES, n_sys_portal, The member enrollment process uses the Enrollment Portal]
+  - [n_proc_enroll, USES, n_sys_master, The member enrollment process uses the Enrollment Portal and the Member Master]
+  - [n_proc_enroll, GOVERNED_BY, n_rule_dep, is governed by the dependent age rule and the enrollment file reconciliation control]
+  - [n_proc_enroll, GOVERNED_BY, n_ctl_rec, is governed by the dependent age rule and the enrollment file reconciliation control]
+  - [s_sys_platform, INTEGRATES_WITH, s_sys_hub, the South Claims Platform integrates with the South Eligibility Hub]
+  - [s_req_clm_001, IMPACTS, s_sys_platform, "REQ-CLM-001: The South Claims Platform shall deny"]
+  - [s_tc_clm_001, COVERS, s_req_clm_001, South claim denied without active coverage]
+  - [s_tc_clm_090, COVERS, s_req_clm_001, South physical therapy authorization after twelve visits]

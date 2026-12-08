@@ -1,0 +1,263 @@
+{
+ "input_dir": "C:\\Users\\DELL\\Downloads\\TIA\\Project TIA\\production\\evals\\kf-evals\\runs\\world\\kf25\\banking\\corpus\\alpha",
+ "domain": "consumer_retail",
+ "total_files": 6,
+ "total_blocks": 56,
+ "total_images": 0,
+ "vector_diagrams": 0,
+ "blocks_per_domain": {
+  "consumer_retail": 56
+ },
+ "blocks_per_category": {
+  "Narrative": 22,
+  "TechnicalSystem": 3,
+  "Requirement": 3,
+  "Rule": 2,
+  "Control": 2,
+  "Process": 3,
+  "Regulation": 1,
+  "TestCase": 18,
+  "Defect": 2
+ },
+ "pii_summary": {
+  "EMAIL_ADDRESS": 4,
+  "PHONE_NUMBER": 4,
+  "CREDIT_CARD": 1
+ },
+ "neo4j_nodes": 0,
+ "neo4j_relationships": 0,
+ "relationships_extracted": 26,
+ "kg_admission": {
+  "blocks_seen": 56,
+  "blocks_kg_eligible": 34,
+  "entities_mapped": 100,
+  "write_now": 0,
+  "write_unresolved": 0,
+  "hitl_queued": 100,
+  "rejected": 0,
+  "entities_admitted": 0,
+  "relationships_admitted": 0,
+  "relationships_endpoint_resolution_recorded": 0,
+  "relationships_resolved": 0,
+  "relationships_unresolved": 0,
+  "relationships_withheld": 0,
+  "hitl_review_ids": [
+   "rv-3299345c07f1",
+   "rv-091b2d0337a7",
+   "rv-0b9641f3c795",
+   "rv-b06c232ff81e",
+   "rv-17cb3ecd3af2",
+   "rv-bebc2ee29980",
+   "rv-f39a0b90386b",
+   "rv-96e30745a69e",
+   "rv-dbdc14d100db",
+   "rv-4164ee5b3721",
+   "rv-368968462282",
+   "rv-9eed0be7b215",
+   "rv-aaa39543832a",
+   "rv-54d8dce16b4a",
+   "rv-a6e40bbaaa5a",
+   "rv-e84811107c7e",
+   "rv-52bba0e57fc1",
+   "rv-0a07388a2bfb",
+   "rv-b8ce52bb9899",
+   "rv-09aa6a833a1a",
+   "rv-653c3a99b925",
+   "rv-8d82fafc4714",
+   "rv-608e8a1d6ba4",
+   "rv-7e8be1e8ee69",
+   "rv-61e64b9c00a5",
+   "rv-bbe88c0c1047",
+   "rv-0397b63d1112",
+   "rv-a635b963b3db",
+   "rv-814548bd7fa1",
+   "rv-9104c5a927ac",
+   "rv-b2982a61fd43",
+   "rv-3ed02e289ae0",
+   "rv-fd024a83f9cc",
+   "rv-eb96cc8a718c",
+   "rv-e5b939620732",
+   "rv-1c3bc7308391",
+   "rv-7d23c5f4dd6b",
+   "rv-6d099635cbd7",
+   "rv-25d01e3408e4",
+   "rv-a7fca380ca5a",
+   "rv-077f892d4275",
+   "rv-982cf0cd86c5",
+   "rv-602a59fea3de",
+   "rv-3c56bbb74fa6",
+   "rv-ab26b3a2603b",
+   "rv-45d288548fa0",
+   "rv-e15598982a82",
+   "rv-e164ba05728c",
+   "rv-4c4a6c60e7fc",
+   "rv-bd5b368c5a11",
+   "rv-fdaabfde1e93",
+   "rv-5413b7945abf",
+   "rv-98ef9c2c144e",
+   "rv-8da1cd437fbc",
+   "rv-8ba1b364429f",
+   "rv-1caf1d20e859",
+   "rv-e4f135dfb350",
+   "rv-d11785085156",
+   "rv-d9fa6d25eba1",
+   "rv-6196a126c8a2",
+   "rv-7dfb13a272ea",
+   "rv-5a4f2b79ca36",
+   "rv-58aee40a75dc",
+   "rv-6fd2cc2f2b37",
+   "rv-202ef84dd395",
+   "rv-52e29b06cf67",
+   "rv-55118068adee",
+   "rv-612896aace5a",
+   "rv-505afa2630e0",
+   "rv-59e1ce64fb8e",
+   "rv-b11221c8bd73",
+   "rv-b8b18d65279c",
+   "rv-630b1f4d71de",
+   "rv-14551f1f04a9",
+   "rv-b1a0e68e6bf3",
+   "rv-3a9c5c04bd60",
+   "rv-514693d4adb5",
+   "rv-c930cb09945d",
+   "rv-6929d59643e0",
+   "rv-a36c89185093",
+   "rv-305a8cc73812",
+   "rv-a5ae76ec9d5e",
+   "rv-b80dc3f001ec",
+   "rv-6ab8c9d6a017",
+   "rv-7a68efa122be",
+   "rv-c3e7f5acaa37",
+   "rv-26d28203e914",
+   "rv-f46f30a55fd8",
+   "rv-6f8d6cea6bde",
+   "rv-10affcdf8f01",
+   "rv-735f29490c28",
+   "rv-1211b5230c69",
+   "rv-05b7b81efd33",
+   "rv-f64ec633427c",
+   "rv-de5d0b34671c",
+   "rv-cb33385f604e",
+   "rv-48a159c6e264",
+   "rv-6eb3b8b439d4",
+   "rv-5eeba5c78b63",
+   "rv-632c4a13c744"
+  ]
+ },
+ "relationships_with_provenance": 0,
+ "provenance_coverage_pct": 0.0,
+ "weaviate_chunks": 56,
+ "weaviate_upsert_metrics": {
+  "before_count": 60,
+  "after_count": 60,
+  "new": 0,
+  "updated": 56,
+  "attempted": 56
+ },
+ "entities_extracted": 100,
+ "store_actual": {
+  "neo4j_nodes": 172,
+  "neo4j_relationships": 3300,
+  "neo4j_orphans": 46,
+  "weaviate_chunks": 56,
+  "neo4j_by_label": {
+   "DomainRoot": 58,
+   "Block": 38,
+   "TestCase": 20,
+   "Requirement": 13,
+   "Document": 8,
+   "System": 7,
+   "Defect": 6,
+   "Rule": 5,
+   "ProductLine": 4,
+   "Regulation": 4,
+   "Control": 3,
+   "Function": 2,
+   "Incident": 2,
+   "Actor": 1,
+   "DataEntity": 1
+  }
+ },
+ "store_write_summary": {
+  "weaviate": {
+   "status": "SUCCEEDED",
+   "chunks_written": 56,
+   "new": 0,
+   "updated": 56
+  },
+  "neo4j": {
+   "status": "SUCCEEDED",
+   "nodes_written": 0,
+   "relationships_written": 0,
+   "verification_status": "VERIFIED"
+  }
+ },
+ "sample_kg_paths": [],
+ "orphan_attachment": {
+  "orphans_found": 0,
+  "orphans_linked_to_unlinked": 0
+ },
+ "spine_counts": {
+  "product_lines": 1,
+  "functions": 0,
+  "subfunctions": 0
+ },
+ "weaviate_schema_validation": {
+  "classes": {
+   "Corporate_commercial": {
+    "missing": false,
+    "missing_properties": []
+   },
+   "Consumer_retail": {
+    "missing": false,
+    "missing_properties": []
+   },
+   "Wealth_securities_management": {
+    "missing": false,
+    "missing_properties": []
+   },
+   "Risk_compliance_fraud": {
+    "missing": false,
+    "missing_properties": []
+   }
+  },
+  "status": "ok"
+ },
+ "neo4j_index_validation": {
+  "status": "error",
+  "error": "KGWriter run context has not been configured"
+ },
+ "phase_durations": {
+  "parse": 3.0504887104034424,
+  "enrich": 838.3217709064484,
+  "weaviate_neo4j": 9.75325083732605,
+  "reports": 4.465773582458496
+ },
+ "failure_causes": {
+  "lane2_two_pass_failure": 22
+ },
+ "report_paths": {
+  "json": "reports\\ingest-kfeval-banking-alpha-pass4-1796592218.json",
+  "unified": "reports\\kfeval-banking-alpha-pass4-1796592218.html"
+ },
+ "scope": {
+  "customer_id": "kfeval-banking-alpha",
+  "customer_name": "Synthbank Alpha",
+  "tenant_id": "fbcbeb38-236e-43e4-8715-6f4e72d08028",
+  "industry_id": "banking",
+  "domain_id": "consumer_retail",
+  "product_line_id": "Retail Cards",
+  "product_line_name": "Retail Cards",
+  "customer_ontology_id": "74cad715-fbfb-407d-8d67-45e5a5f83a2e",
+  "customer_ontology_version": 2,
+  "canonical_ontology_id": "banking",
+  "canonical_ontology_version": "5.0.1",
+  "extraction_policy_version": "5.0.1"
+ },
+ "document_nature": "qe_assets",
+ "hitl_mode": "review_ambiguous",
+ "project_ids": [],
+ "context_tags": [],
+ "job_id": "kfeval-banking-alpha-pass4-1796592218",
+ "status": "success"
+}

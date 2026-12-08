@@ -1,0 +1,242 @@
+{
+ "input_dir": "C:\\Users\\DELL\\Downloads\\TIA\\Project TIA\\production\\evals\\kf-evals\\runs\\world\\kf25\\healthcare\\corpus\\north",
+ "domain": "health_insurance",
+ "total_files": 6,
+ "total_blocks": 46,
+ "total_images": 0,
+ "vector_diagrams": 0,
+ "blocks_per_domain": {
+  "health_insurance": 46
+ },
+ "blocks_per_category": {
+  "Narrative": 18,
+  "TechnicalSystem": 2,
+  "Requirement": 3,
+  "Rule": 2,
+  "Control": 1,
+  "Regulation": 1,
+  "Process": 3,
+  "TestCase": 14,
+  "Defect": 2
+ },
+ "pii_summary": {
+  "EMAIL_ADDRESS": 1,
+  "DATE_TIME": 2,
+  "PHONE_NUMBER": 3,
+  "US_SSN": 1
+ },
+ "neo4j_nodes": 0,
+ "neo4j_relationships": 0,
+ "relationships_extracted": 37,
+ "kg_admission": {
+  "blocks_seen": 46,
+  "blocks_kg_eligible": 28,
+  "entities_mapped": 90,
+  "write_now": 0,
+  "write_unresolved": 0,
+  "hitl_queued": 90,
+  "rejected": 0,
+  "entities_admitted": 0,
+  "relationships_admitted": 0,
+  "relationships_endpoint_resolution_recorded": 0,
+  "relationships_resolved": 0,
+  "relationships_unresolved": 0,
+  "relationships_withheld": 0,
+  "hitl_review_ids": [
+   "rv-40368993b8f5",
+   "rv-dbcba16a23b9",
+   "rv-36c8a2efdd68",
+   "rv-9d1be61e042f",
+   "rv-11831f4ff2a5",
+   "rv-7fffb8a97b01",
+   "rv-a17e8a2afbfd",
+   "rv-f9ed8d818496",
+   "rv-c97effac9d47",
+   "rv-a2f8f6605261",
+   "rv-3f3180018b4f",
+   "rv-689a89212468",
+   "rv-24859a4df302",
+   "rv-7f1b08299915",
+   "rv-1b6e2c86ae91",
+   "rv-3463fb5dd41a",
+   "rv-a45fcefad240",
+   "rv-3b6834cb76c8",
+   "rv-37e9ff2439cf",
+   "rv-789698e8b7ad",
+   "rv-17ec58b31b50",
+   "rv-6568d8b4a019",
+   "rv-0ccf5622a13a",
+   "rv-0ed9cbab2c50",
+   "rv-8eb7dfaa97b5",
+   "rv-5d1a20800e16",
+   "rv-84b99280c0f8",
+   "rv-aba61d709fe0",
+   "rv-2c6f2f6e9c7e",
+   "rv-5abfe48bd270",
+   "rv-c927d0e18d30",
+   "rv-ce60ee965d06",
+   "rv-b174d03fb973",
+   "rv-f57f229f8b6c",
+   "rv-30cfa89e9d10",
+   "rv-6116154fc5ff",
+   "rv-3ba449464df5",
+   "rv-5b0d1c9b969d",
+   "rv-f6a940816b56",
+   "rv-42b79d67b9f5",
+   "rv-1c730d8e200c",
+   "rv-7ec23c9cca71",
+   "rv-7d3a157e5e3c",
+   "rv-fb601d751730",
+   "rv-d70487cf1deb",
+   "rv-2b6a579631f5",
+   "rv-19e1a4db37dd",
+   "rv-fb4f7223a904",
+   "rv-2f78490786f0",
+   "rv-fb07b69c799b",
+   "rv-372a9756af84",
+   "rv-1aba55ddbfc9",
+   "rv-4a3fba74af88",
+   "rv-f9e7fe91e99e",
+   "rv-84b523c03450",
+   "rv-e67987383b5b",
+   "rv-ed4e07af18b2",
+   "rv-ce79428e12f7",
+   "rv-82820da8509e",
+   "rv-79c4c53a7d25",
+   "rv-a92060a6ff9d",
+   "rv-8cbb764bae8a",
+   "rv-0d3ce5961991",
+   "rv-f3d811c45c34",
+   "rv-b40b3fa6b7a0",
+   "rv-881abd01cc7a",
+   "rv-e4241c2490c9",
+   "rv-66db0cd9f882",
+   "rv-1ff2bcb6b5f8",
+   "rv-d1bd5bd5941f",
+   "rv-435bab4f1101",
+   "rv-423153142991",
+   "rv-803726f793e4",
+   "rv-19b3e058f2cd",
+   "rv-fc209fb90c81",
+   "rv-20eb758c2079",
+   "rv-a69b4ea930b7",
+   "rv-84973c25a9ea",
+   "rv-8515139af615",
+   "rv-74527726e283",
+   "rv-ab104fd417fc",
+   "rv-fc7b63430768",
+   "rv-fed9da562738",
+   "rv-264c283eb58b",
+   "rv-b5b61a2702a1",
+   "rv-f1c45ba556f5",
+   "rv-d60cb9fe41f5",
+   "rv-9c604b467bfb",
+   "rv-f88d8baaffd1",
+   "rv-99ba81f5509b"
+  ]
+ },
+ "relationships_with_provenance": 0,
+ "provenance_coverage_pct": 0.0,
+ "weaviate_chunks": 46,
+ "weaviate_upsert_metrics": {
+  "before_count": 0,
+  "after_count": 46,
+  "new": 46,
+  "updated": 0,
+  "attempted": 46
+ },
+ "entities_extracted": 90,
+ "store_actual": {
+  "neo4j_nodes": 3,
+  "neo4j_relationships": 5,
+  "neo4j_orphans": 0,
+  "weaviate_chunks": 46,
+  "neo4j_by_label": {
+   "DomainRoot": 1,
+   "ProductLine": 1,
+   "Function": 1
+  }
+ },
+ "store_write_summary": {
+  "weaviate": {
+   "status": "SUCCEEDED",
+   "chunks_written": 46,
+   "new": 46,
+   "updated": 0
+  },
+  "neo4j": {
+   "status": "SUCCEEDED",
+   "nodes_written": 0,
+   "relationships_written": 0,
+   "verification_status": "VERIFIED"
+  }
+ },
+ "sample_kg_paths": [],
+ "orphan_attachment": {
+  "orphans_found": 0,
+  "orphans_linked_to_unlinked": 0
+ },
+ "spine_counts": {
+  "product_lines": 1,
+  "functions": 0,
+  "subfunctions": 0
+ },
+ "weaviate_schema_validation": {
+  "classes": {
+   "Corporate_commercial": {
+    "missing": false,
+    "missing_properties": []
+   },
+   "Consumer_retail": {
+    "missing": false,
+    "missing_properties": []
+   },
+   "Wealth_securities_management": {
+    "missing": false,
+    "missing_properties": []
+   },
+   "Risk_compliance_fraud": {
+    "missing": false,
+    "missing_properties": []
+   }
+  },
+  "status": "ok"
+ },
+ "neo4j_index_validation": {
+  "status": "error",
+  "error": "KGWriter run context has not been configured"
+ },
+ "phase_durations": {
+  "parse": 4.512696266174316,
+  "enrich": 492.2988791465759,
+  "weaviate_neo4j": 2.5170865058898926,
+  "reports": 9.170933246612549
+ },
+ "failure_causes": {
+  "lane2_two_pass_failure": 18
+ },
+ "report_paths": {
+  "json": "reports\\ingest-kfeval-healthcare-north-pass1-1796589603.json",
+  "unified": "reports\\kfeval-healthcare-north-pass1-1796589603.html"
+ },
+ "scope": {
+  "customer_id": "kfeval-healthcare-north",
+  "customer_name": "Synthcare North",
+  "tenant_id": "2303172c-c44e-43a1-bf05-26f3ddac888c",
+  "industry_id": "health_insurance_care_services",
+  "domain_id": "health_insurance",
+  "product_line_id": "Claims",
+  "product_line_name": "Claims",
+  "customer_ontology_id": "6e767585-5cfc-438c-850b-8ca41715e477",
+  "customer_ontology_version": 2,
+  "canonical_ontology_id": "health_insurance_care_services",
+  "canonical_ontology_version": "1.0.0",
+  "extraction_policy_version": "1.0.0"
+ },
+ "document_nature": "qe_assets",
+ "hitl_mode": "review_ambiguous",
+ "project_ids": [],
+ "context_tags": [],
+ "job_id": "kfeval-healthcare-north-pass1-1796589603",
+ "status": "success"
+}

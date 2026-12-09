@@ -1,0 +1,288 @@
+TIA — example inputs (section by section)
+Host: http://192.168.68.17:9080
+(Use these in the UI in order.)
+
+================================================================================
+1. Ingest repositories
+================================================================================
+
+A) Upload zip / folder
+   - Repository name: QiBa-Frontend-React
+   - Upload 1 (baseline): QiBa-Frontend-React.zip
+   - Upload 2 (changed):  QiBa-Frontend-React-changed.zip  (same name again)
+
+   - Repository name: KF-V6-fixed
+   - Upload 1: KF-V6-fixed.zip
+   - Upload 2: KF-V6-fixed-changed.zip
+
+   - Repository name: KF-V2-3
+   - Upload 1: KF-V2-3-original.zip (or first zip)
+   - Upload 2: KF-V2-3-walkthrough-changed.zip
+
+B) Git URL (already on this host)
+   - QiBa-Frontend-React-ADO  (Azure DevOps remote)
+   - KBFabricIngestion        (remote; scan may be partial)
+
+C) Code Scanner tab (only if you use scanner mode)
+   - Repository name: <your-repo-name>
+   - Tracked branch: main
+   - Then run scanner in CI (not needed for this walkthrough)
+
+Already ingested on 192.168.68.17:9080:
+  KBFabricIngestion, KF-V2-3, KF-V6-fixed, QiBa-Frontend-React, QiBa-Frontend-React-ADO
+
+
+================================================================================
+2. Code graph
+================================================================================
+
+Load graph:
+  - Level: Services          → then Load graph
+  - Level: Endpoints & schemas
+  - Level: Functions, call sites, tests
+  - Search box examples: security, payments, getUsers, jobs
+
+Ask the graph (Question + Component):
+
+--- Who depends on it? (consumers) ---
+  Question:  Who depends on it?
+  Component: CustomerRepository.get_by_customer_id
+  (repo context: KF-V6-fixed)
+
+  Question:  Who depends on it?
+  Component: get_job_client
+  (KF-V2-3)
+
+  Question:  Who depends on it?
+  Component: EmbeddingsClient.encode
+  (KBFabricIngestion)
+
+--- What does it depend on? (dependencies) ---
+  Question:  What does it depend on?
+  Component: GET /security/report/v2
+  (KF-V6-fixed / KF-V2-3)
+
+  Question:  What does it depend on?
+  Component: POST /jobs
+  (KF-V2-3)
+
+  Question:  What does it depend on?
+  Component: getUsers
+  (QiBa-Frontend-React)
+
+  Question:  What does it depend on?
+  Component: App
+  (QiBa-Frontend-React-ADO)
+
+  Question:  What does it depend on?
+  Component: GET /security/report
+  (KBFabricIngestion)
+
+--- Which tests cover it? (tests) ---
+  Question:  Which tests cover it?
+  Component: IndustryConfigLoader.load
+  (KF-V6-fixed)
+
+  Question:  Which tests cover it?
+  Component: CustomerRepository.get_by_customer_id
+
+--- What does this test cover? (covers) ---
+  Question:  What does this test cover?
+  Component: test_get_by_customer_id_returns_context
+
+
+================================================================================
+Pull requests
+================================================================================
+
+  Repository: all  (or QiBa-Frontend-React-ADO)
+  State:      open
+  Tests to write: either
+  → Refresh
+
+Expected on this host: 0 pull request(s)
+(Uploads have no PRs; ADO PRs were not synced.)
+
+
+================================================================================
+3. Analyse a change
+================================================================================
+
+A) Upload repo — newest vs previous
+  Repository containing the change: QiBa-Frontend-React
+  Changed (newest upload):           main
+  or Pull request number:            (leave empty)
+  Original (previous upload):        main~1
+  Token:                             (leave empty)
+  → Run analysis
+
+  Repository: KF-V6-fixed
+  Changed:    main
+  Original:   main~1
+  PR/Token:   empty
+
+  Repository: KF-V2-3
+  Changed:    main
+  Original:   main~1
+  PR/Token:   empty
+
+B) Remote ADO branch vs main
+  Repository: QiBa-Frontend-React-ADO
+  Head:       hotfix/urlChange
+  Base:       main
+  PR number:  (empty)
+  Token:      (empty unless private PR fetch needed)
+  → Run analysis
+
+Reports already stored on this host (open section 4 / past analyses):
+  QiBa-Frontend-React      → tia-985827aa640f
+  KF-V6-fixed              → tia-7d95d1478f76
+  KF-V2-3                  → tia-433c05f13896
+  QiBa-Frontend-React-ADO  → tia-a8385af7541b
+
+
+================================================================================
+4. Change Impact Report
+================================================================================
+
+After Run analysis, open the report (or paste analysis id):
+  tia-985827aa640f   (QiBa upload change — getUsers path)
+  tia-7d95d1478f76   (KF-V6 — GET /security/report → /report/v2)
+  tia-433c05f13896   (KF-V2-3 — security report path change)
+  tia-a8385af7541b   (ADO hotfix/urlChange vs main)
+
+Useful buttons on the report:
+  - What to test
+  - Tester pack
+  - Show on graph
+  - PR comment / Copy for PR
+
+
+================================================================================
+5. Tester views
+================================================================================
+
+Tabs / inputs:
+
+A) Common components & rule gaps
+   - (no special input — Load / open tab)
+   - Look for shared endpoints/functions across repos
+
+B) Technical coverage
+   - Open tab (uses all readable repos)
+
+C) Automation: APIs
+   - Open tab
+
+D) Automation: pages & locators
+   - Open tab
+
+E) Check one test case
+   Title:       Security report returns findings
+   Entry point: GET /security/report
+   Steps:       Call GET /security/report
+   Expected:    200 with report payload
+   → Check
+
+F) Execution flow
+   Entry point: GET /security/report
+   Repository:  KF-V6-fixed
+   → Show execution flow
+
+G) Automation script (if shown)
+   Repository: QiBa-Frontend-React
+   From:       /login
+   To:         /done
+   → Generate script
+
+
+================================================================================
+5a. Releases, environments and incidents
+================================================================================
+
+Create release:
+  Name: walkthrough-<date>   (one was already created by the walkthrough)
+  Revisions: current head of each repo (auto / leave as listed)
+
+Compare releases:
+  Base: <older release name, e.g. poc-20261208-1100>
+  Head: <newer walkthrough-… release>
+  → Compare
+
+Environments / Incidents:
+  - Open tabs (may be empty unless evidence was pushed)
+
+
+================================================================================
+5b. Insights: trends and rule precision
+================================================================================
+
+Trends:
+  Group:  application   (must be: application or team)
+  Period: month         (must be: week, month or quarter)
+  → Show trends
+
+Rule precision:
+  → Show rule precision   (uses /api/v1/calibration)
+
+
+================================================================================
+5c. Knowledge Fabric
+================================================================================
+
+On this host:
+  Bridge state: off
+  Neo4j:        not configured
+
+So KF links/gaps stay empty until Neo4j + KF settings are connected.
+Ontology download still works:
+  - Download YAML / JSON from the ontology controls
+
+
+================================================================================
+6. Configuration
+================================================================================
+
+Open section 6 — view tenant config.
+Typical runtime on this host:
+  allow_local_paths: true
+  auth: none (development mode)
+
+Do not change unless you intend to (max_depth, strip prefixes, etc.).
+
+
+================================================================================
+7. Administration
+================================================================================
+
+Read-only checks:
+  - Users
+  - Service-account tokens
+  - Repository access
+  - Identity providers
+  - Scans
+
+For Code Scanner later:
+  Create token → roles: scanner,viewer
+
+
+================================================================================
+Quick copy-paste cheatsheet
+================================================================================
+
+Ask the graph:
+  Who depends on it?     +  CustomerRepository.get_by_customer_id
+  What does it depend on? +  GET /security/report/v2
+  Which tests cover it?  +  IndustryConfigLoader.load
+  What does this test cover? + test_get_by_customer_id_returns_context
+
+Analyse (upload):
+  Repo=KF-V6-fixed   Changed=main   Original=main~1
+
+Analyse (ADO):
+  Repo=QiBa-Frontend-React-ADO   Head=hotfix/urlChange   Base=main
+
+Check test case:
+  Title=Security report returns findings
+  Entry point=GET /security/report
+

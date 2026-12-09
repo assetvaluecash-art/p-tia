@@ -775,11 +775,41 @@ class Store:
                           "where provider = %s and full_name = %s returning 1", (status, actor, provider, full_name)).fetchone()
         return bool(r)
 
+    def delete_repo_history(self, name: str) -> dict:
+        """Analyses, scan records and pull requests of a repository (trends/admin leftovers when the registry row is gone)."""
+        with self.db.tx(self.tenant_id) as c:
+            n_a = c.execute("delete from analyses where tenant_id = %s and data->'change'->>'repository' = %s",
+                            (self.tenant_id, name)).rowcount
+            n_s = c.execute("delete from scan_records where tenant_id = %s and repo = %s", (self.tenant_id, name)).rowcount
+            n_p = c.execute("delete from pull_requests where tenant_id = %s and repo = %s", (self.tenant_id, name)).rowcount
+            n_k = c.execute("delete from kf_repository_scope where repo = %s", (name,)).rowcount
+        return {"analyses": n_a, "scan_records": n_s, "pull_requests": n_p, "kf_scope": n_k}
+
+    def purge_unregistered_history(self) -> dict:
+        """Drop analyses/scans/PRs whose repository is no longer registered (section 5b/7 ghosts after DELETE /repositories)."""
+        with self.db.tx(self.tenant_id) as c:
+            known = {r[0] for r in c.execute("select name from repositories where tenant_id = %s", (self.tenant_id,)).fetchall()}
+            gone_a = [r[0] for r in c.execute(
+                "select distinct data->'change'->>'repository' from analyses where tenant_id = %s", (self.tenant_id,)).fetchall()
+                if r[0] and r[0] not in known]
+            gone_s = [r[0] for r in c.execute(
+                "select distinct repo from scan_records where tenant_id = %s", (self.tenant_id,)).fetchall()
+                if r[0] and r[0] not in known]
+            gone_p = [r[0] for r in c.execute(
+                "select distinct repo from pull_requests where tenant_id = %s", (self.tenant_id,)).fetchall()
+                if r[0] and r[0] not in known]
+        removed = {}
+        for name in sorted(set(gone_a) | set(gone_s) | set(gone_p)):
+            removed[name] = self.delete_repo_history(name)
+        return {"kept_repositories": sorted(known), "purged": removed}
+
     def delete_repo(self, name: str):
+        history = self.delete_repo_history(name)
         with self.db.tx(self.tenant_id) as c:
             c.execute("delete from repositories where name = %s", (name,))
             for t in ("repo_access", "repo_grants", "scm_permissions", "scm_sync_status"):
                 c.execute(f"delete from {t} where tenant_id = %s and repo = %s", (self.tenant_id, name))
+        return history
 
     # ---- audit: append-only, hash-chained per tenant ----------------------------------------------------------
     def audit(self, event: str, **fields):

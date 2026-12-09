@@ -111,7 +111,7 @@ ROUTES = {
     ("GET", "/api/v1/repositories/{name}/cards"): "read", ("POST", "/api/v1/repositories/{name}/scan"): "repo_write",
     ("GET", "/api/v1/scans"): "read", ("GET", "/api/v1/scans/{scan_id}"): "read",
     ("GET", "/api/v1/admin/stored-code"): "admin", ("POST", "/api/v1/admin/remove-stored-code"): "admin",
-    ("POST", "/api/v1/admin/cards/prune"): "admin",
+    ("POST", "/api/v1/admin/cards/prune"): "admin", ("POST", "/api/v1/admin/purge-unregistered"): "admin",
     ("GET", "/api/v1/pull-requests"): "read", ("GET", "/api/v1/pull-requests/{repository}/{number}"): "read",
     ("POST", "/api/v1/scans"): "scan_upload", ("POST", "/api/v1/scans/{scan_id}/have"): "scan_upload",
     ("PUT", "/api/v1/scans/{scan_id}/cards"): "scan_upload", ("PUT", "/api/v1/scans/{scan_id}/commit"): "scan_upload",

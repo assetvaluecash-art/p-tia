@@ -92,13 +92,36 @@ def derive_name(url: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]", "-", name) or "repo"
 
 
+def _auth_user(provider: str) -> str:
+    # ADO rejects empty usernames on some promisor/lazy-fetch paths; any non-empty value works with a PAT.
+    return {"github": "x-access-token", "ado": "pat", "git": "oauth2", "gitlab": "oauth2", "bitbucket": "x-token-auth"}.get(provider, "oauth2")
+
+
+def _auth_header(provider: str, token: str) -> str:
+    b64 = base64.b64encode(f"{_auth_user(provider)}:{token}".encode()).decode()
+    return f"Authorization: Basic {b64}"
+
+
 def _auth_env(provider: str, token: Optional[str]) -> dict:
+    """Pass the token to git via http.extraheader (never on the command line).
+
+    Host-scoped headers are set too: Azure DevOps partial clones (``--filter=blob:none``) re-fetch
+    blobs through a promisor remote, and a bare ``http.extraheader`` from GIT_CONFIG_* is sometimes
+    dropped on that path / across ``dev.azure.com`` ↔ ``*.visualstudio.com`` redirects.
+    """
     if not token:
         return {}
-    user = {"github": "x-access-token", "ado": "", "git": "oauth2", "gitlab": "oauth2", "bitbucket": "x-token-auth"}.get(provider, "oauth2")
-    b64 = base64.b64encode(f"{user}:{token}".encode()).decode()
-    return {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.extraheader",
-            "GIT_CONFIG_VALUE_0": f"Authorization: Basic {b64}"}
+    hdr = _auth_header(provider, token)
+    keys = (
+        ("http.extraheader", hdr),
+        ("http.https://dev.azure.com/.extraheader", hdr),
+        ("http.https://*.visualstudio.com/.extraheader", hdr),
+    ) if provider == "ado" else (("http.extraheader", hdr),)
+    env = {"GIT_CONFIG_COUNT": str(len(keys))}
+    for i, (k, v) in enumerate(keys):
+        env[f"GIT_CONFIG_KEY_{i}"] = k
+        env[f"GIT_CONFIG_VALUE_{i}"] = v
+    return env
 
 
 def _require_tls_for_token(url: Optional[str], token: Optional[str]) -> None:
@@ -110,9 +133,11 @@ def _require_tls_for_token(url: Optional[str], token: Optional[str]) -> None:
 def _redact(text: str, token: Optional[str]) -> str:
     if not token:
         return text
-    b64 = base64.b64encode(f"x-access-token:{token}".encode()).decode()
-    for secret in (token, b64, base64.b64encode(f":{token}".encode()).decode(),
-                   base64.b64encode(f"oauth2:{token}".encode()).decode()):
+    users = ("x-access-token", "pat", "oauth2", "x-token-auth", "")
+    secrets = [token]
+    for user in users:
+        secrets.append(base64.b64encode(f"{user}:{token}".encode()).decode())
+    for secret in secrets:
         text = text.replace(secret, "***")
     return text
 
@@ -697,8 +722,8 @@ class RepoService:
             _rmtree(Path(r.path))       # a clone kept before cards existed; never a user's local repo
         if r.kind != "local":
             self.store.delete_cards(name)
-        self.store.delete_repo(name)
-        self.store.audit("repository_removed", name=name, kind=r.kind)
+        history = self.store.delete_repo(name)   # registry + analyses/scans/PRs (trends/admin must not keep ghosts)
+        self.store.audit("repository_removed", name=name, kind=r.kind, **history)
 
     def stored_code(self) -> list:
         """Repository code TIA still keeps from before cards existed: clones and upload repositories in the workspace (D7)."""

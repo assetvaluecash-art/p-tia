@@ -33,7 +33,8 @@ async function parseResponse(response) {
 }
 
 export const getUsers = async () => {
-  const response = await fetch(`${BASE_URL}/workspace/members`, {
+  // TIA demo change: path moved so upload vs previous upload has a contract impact
+  const response = await fetch(`${BASE_URL}/workspace/members/v2`, {
     method: "GET",
     headers: getAuthHeaders(),
   });

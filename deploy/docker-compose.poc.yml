@@ -16,7 +16,22 @@ services:
       TIA_AUTH_REQUIRED: ${TIA_AUTH_REQUIRED:-false}
       TIA_ALLOW_LOCAL_PATHS: "true"
       TIA_PUBLIC_URL: ${TIA_PUBLIC_URL:-http://192.168.68.17:9080}
+      # Azure DevOps: service-hook receiver + clone / PR comment token
+      TIA_ADO_HOOK_USERNAME: ${TIA_ADO_HOOK_USERNAME:-tia-ado-hook}
+      TIA_ADO_HOOK_PASSWORD_FILE: /run/secrets/ado_hook_password
+      TIA_ADO_TOKEN_FILE: /run/secrets/ado_token
+    secrets: [app_dsn, audit_key, master_key, metrics_token, ado_hook_password, ado_token]
     mem_limit: 2g
 
   worker:
+    environment:
+      TIA_ADO_HOOK_USERNAME: ${TIA_ADO_HOOK_USERNAME:-tia-ado-hook}
+      TIA_ADO_HOOK_PASSWORD_FILE: /run/secrets/ado_hook_password
+      TIA_ADO_TOKEN_FILE: /run/secrets/ado_token
+      TIA_PUBLIC_URL: ${TIA_PUBLIC_URL:-http://192.168.68.17:9080}
+    secrets: [worker_dsn, audit_key, master_key, metrics_token, ado_hook_password, ado_token]
     mem_limit: 2g
+
+secrets:
+  ado_hook_password: {file: ./secrets/ado_hook_password}
+  ado_token: {file: ./secrets/ado_token}

@@ -1,0 +1,1997 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TIA code flow — step 1 to step 14</title>
+<style>
+  :root{--bg:#ffffff;--panel:#f7f9fc;--panel2:#eef3f9;--fg:#1b2430;--mut:#5f6b7a;--acc:#1f6feb;--ok:#1a7f37;--warn:#b26a00;--line:#d8dee6}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+  .wrap{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+  nav{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:20px 14px;border-right:1px solid var(--line);background:var(--panel)}
+  nav .brand{font-weight:700;font-size:16px;padding:0 10px 10px}
+  nav a{display:block;color:var(--fg);text-decoration:none;padding:5px 10px;border-radius:6px;font-size:14px}
+  nav a:hover{background:var(--panel2)}
+  nav a span{display:inline-block;width:24px;color:var(--acc);font-weight:700}
+  nav h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:16px 10px 4px}
+  header{padding:30px 36px 18px;border-bottom:1px solid var(--line)}
+  header h1{margin:0 0 6px;font-size:28px}
+  header p{margin:0;color:var(--mut)}
+  main{padding:26px 36px 80px;max-width:1120px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin:0 0 26px;box-shadow:0 1px 3px rgba(20,30,50,.05)}
+  .step{border-left:5px solid var(--acc)}
+  .step.async{border-left-color:var(--warn)}
+  .step.out{border-left-color:var(--ok)}
+  .step.ops{border-left-color:#8c96a3}
+  .step h2{margin:0 0 4px;font-size:20px;display:flex;align-items:center;gap:10px}
+  .n{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--acc);color:#fff;font-size:15px;flex:none}
+  .async .n{background:var(--warn)}.out .n{background:var(--ok)}.ops .n{background:#8c96a3}
+  .who{color:var(--mut);font-size:13.5px;margin-bottom:10px}
+  .tag{font-size:11px;font-weight:500;padding:2px 9px;border-radius:999px;background:var(--panel2);color:var(--mut)}
+  ol,ul{margin:8px 0 8px 20px;padding:0}
+  li{margin:3px 0}
+  code{font:12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f1f4f8;border:1px solid #e1e6ed;border-radius:4px;padding:1px 5px;color:#0b3d91}
+  .refs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .refs code{font-size:11.5px;background:#fff}
+  table{border-collapse:collapse;width:100%;margin:10px 0;font-size:13.5px}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:var(--panel)}
+  figure{margin:14px 0 16px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+  figure svg{display:block;width:100%;height:auto}
+  figcaption{font-size:12.5px;color:var(--mut);margin-top:8px;text-align:center}
+  .note{background:#fff8e6;border:1px solid #f0d58c;border-radius:8px;padding:10px 14px;font-size:13.5px;margin-top:12px}
+  .new{background:#ecf8ef;border:1px solid #a8dbb5;border-radius:8px;padding:10px 14px;font-size:13.5px;margin-top:12px}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mut);margin-top:10px}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  footer{color:var(--mut);font-size:13px;margin-top:30px}
+  pre.json{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f7f9fc;border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow:auto;max-height:420px;margin:8px 0 4px;color:#1b2430}
+  .appx{border-left:5px solid #8250df}
+  .appx .n{background:#8250df}
+  .faq{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:14px 0;background:#fff}
+  .faq .q{font-weight:700;font-size:15.5px;margin-bottom:4px}
+  .faq .a{margin:4px 0 6px}
+  .pill{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:1px}
+  .pill.ok{background:#ecf8ef;color:#1a7f37;border:1px solid #a8dbb5}
+  .pill.guess{background:#fff3e0;color:#b26a00;border:1px solid #f0c27a}
+  .pill.none{background:#f1f4f8;color:#5f6b7a;border:1px solid #d8dee6}
+  details summary{cursor:pointer;color:var(--acc);font-size:13px;margin-top:4px}
+  /* svg text */
+  svg text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  @media (max-width:900px){.wrap{grid-template-columns:1fr}nav{position:static;height:auto}}
+</style>
+</head>
+<body>
+<!-- shared SVG arrow markers -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6b7a"/></marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f6feb"/></marker>
+    <marker id="aro" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b26a00"/></marker>
+    <marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker>
+    <marker id="arp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8250df"/></marker>
+  </defs>
+</svg>
+
+<div class="wrap">
+<nav>
+  <div class="brand">TIA code flow</div>
+  <a href="#overview"><span>★</span>Big picture</a>
+  <h3>Setup</h3>
+  <a href="#s1"><span>1</span>Boot the stack</a>
+  <a href="#s2"><span>2</span>Register a repository</a>
+  <h3>Scan &amp; graph</h3>
+  <a href="#s3"><span>3</span>Worker claims a job</a>
+  <a href="#s4"><span>4</span>Scan: code → cards</a>
+  <a href="#s5"><span>5</span>Landscape graph</a>
+  <h3>Analyse a change</h3>
+  <a href="#s6"><span>6</span>Triggers</a>
+  <a href="#s7"><span>7</span>Resolve commits</a>
+  <a href="#s8"><span>8</span>Execute</a>
+  <a href="#s9"><span>9</span>Impact engine</a>
+  <a href="#s10"><span>10</span>After analysis &amp; save</a>
+  <h3>Outputs</h3>
+  <a href="#s11"><span>11</span>Publish to the PR</a>
+  <a href="#s12"><span>12</span>UI sections</a>
+  <a href="#s13"><span>13</span>Neo4j &amp; Knowledge Fabric</a>
+  <h3>Operations</h3>
+  <a href="#s14"><span>14</span>Maintenance &amp; cleanup</a>
+  <h3>Appendix · real examples</h3>
+  <a href="#appendix"><span>A</span>The two repositories</a>
+  <a href="#ax-cards"><span>A1</span>What a card looks like</a>
+  <a href="#ax-nodes"><span>A2</span>Nodes (the things)</a>
+  <a href="#ax-edges"><span>A3</span>Edges (the links)</a>
+  <a href="#ax-inferred"><span>A4</span>Guessed links</a>
+  <a href="#ax-faq"><span>A5</span>FAQ with real answers</a>
+</nav>
+
+<div>
+<header>
+  <h1>TIA code flow — step 1 to step 14</h1>
+  <p>How Technical Impact Analysis goes from a registered repository to a Change Impact Report on a pull request, traced through the current code in <code>tia/</code>.</p>
+</header>
+<main>
+
+<!-- ============ OVERVIEW ============ -->
+<section class="card" id="overview">
+  <h2 style="margin-top:0">The big picture</h2>
+  <p>Two processes share one PostgreSQL database. The <b>API</b> answers quickly and queues heavy work. The <b>worker</b> scans code and runs analyses. Code only exists briefly inside a scan workspace; everything after that is built from <b>cards</b> (extracted facts).</p>
+  <p><b>Neo4j</b> is a second, optional graph database. PostgreSQL stays the system of record: graphs are built, stored and traversed there. When configured, TIA copies the current graph into Neo4j (Knowledge Fabric's database) so KF agents can query it with Cypher and TIA's code nodes can be linked to KF's documents. See <a href="#s13">step 13</a>.</p>
+  <figure>
+    <svg viewBox="0 0 1000 420" role="img" aria-label="TIA architecture">
+      <!-- sources -->
+      <g>
+        <rect x="20" y="40" width="170" height="340" rx="12" fill="#fff" stroke="#d8dee6"/>
+        <text x="105" y="66" text-anchor="middle" font-size="14" font-weight="700" fill="#1b2430">Inputs</text>
+        <g font-size="12.5" fill="#1b2430">
+          <rect x="38" y="84" width="134" height="40" rx="8" fill="#eaf2ff" stroke="#9cc0f5"/><text x="105" y="108" text-anchor="middle">Web UI (browser)</text>
+          <rect x="38" y="136" width="134" height="40" rx="8" fill="#eaf2ff" stroke="#9cc0f5"/><text x="105" y="160" text-anchor="middle">Azure DevOps hooks</text>
+          <rect x="38" y="188" width="134" height="40" rx="8" fill="#eaf2ff" stroke="#9cc0f5"/><text x="105" y="212" text-anchor="middle">GitHub / GitLab</text>
+          <rect x="38" y="240" width="134" height="40" rx="8" fill="#eaf2ff" stroke="#9cc0f5"/><text x="105" y="264" text-anchor="middle">Uploads / Scanner</text>
+          <rect x="38" y="292" width="134" height="40" rx="8" fill="#eaf2ff" stroke="#9cc0f5"/><text x="105" y="316" text-anchor="middle">MCP / KF agents</text>
+        </g>
+      </g>
+      <!-- api -->
+      <rect x="250" y="110" width="200" height="200" rx="14" fill="#eaf2ff" stroke="#1f6feb" stroke-width="2"/>
+      <text x="350" y="140" text-anchor="middle" font-size="16" font-weight="700" fill="#0b3d91">API</text>
+      <text x="350" y="160" text-anchor="middle" font-size="12" fill="#5f6b7a">tia/server.py → tia/api.py</text>
+      <g font-size="12.5" fill="#1b2430">
+        <text x="270" y="190">• routes + RBAC</text>
+        <text x="270" y="212">• web UI (index.html)</text>
+        <text x="270" y="234">• webhook receivers</text>
+        <text x="270" y="256">• queues jobs</text>
+        <text x="270" y="278">• serves reports</text>
+      </g>
+      <!-- db -->
+      <g>
+        <ellipse cx="600" cy="120" rx="95" ry="18" fill="#f1f4f8" stroke="#5f6b7a"/>
+        <path d="M505,120 v170 a95,18 0 0 0 190,0 v-170" fill="#f1f4f8" stroke="#5f6b7a"/>
+        <ellipse cx="600" cy="120" rx="95" ry="18" fill="#f7f9fc" stroke="#5f6b7a"/>
+        <text x="600" y="160" text-anchor="middle" font-size="15" font-weight="700" fill="#1b2430">PostgreSQL</text>
+        <g font-size="12" fill="#1b2430" text-anchor="middle">
+          <text x="600" y="184">repositories · jobs</text>
+          <text x="600" y="204">cards · graph versions</text>
+          <text x="600" y="224">analyses · pull_requests</text>
+          <text x="600" y="244">scan_records · evidence</text>
+          <text x="600" y="264">audit_log (hash chain)</text>
+        </g>
+      </g>
+      <!-- neo4j (optional mirror) -->
+      <g>
+        <ellipse cx="600" cy="352" rx="88" ry="12" fill="#f3ecff" stroke="#8250df" stroke-dasharray="5 4"/>
+        <path d="M512,352 v40 a88,12 0 0 0 176,0 v-40" fill="#f3ecff" stroke="#8250df" stroke-dasharray="5 4"/>
+        <ellipse cx="600" cy="352" rx="88" ry="12" fill="#f8f3ff" stroke="#8250df" stroke-dasharray="5 4"/>
+        <text x="600" y="380" text-anchor="middle" font-size="13.5" font-weight="700" fill="#5a32a3">Neo4j</text>
+        <text x="600" y="398" text-anchor="middle" font-size="11" fill="#5f6b7a">optional graph mirror (KF's DB)</text>
+      </g>
+      <line x1="600" y1="310" x2="600" y2="336" stroke="#8250df" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arp)"/>
+      <text x="610" y="327" font-size="10.5" fill="#5a32a3">graph copy</text>
+      <path d="M190,312 C330,380 420,380 508,372" fill="none" stroke="#8250df" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arp)"/>
+      <text x="300" y="395" font-size="10.5" fill="#5a32a3">KF agents · Cypher</text>
+      <!-- worker -->
+      <rect x="760" y="110" width="210" height="200" rx="14" fill="#fff4e0" stroke="#b26a00" stroke-width="2"/>
+      <text x="865" y="140" text-anchor="middle" font-size="16" font-weight="700" fill="#7a4800">Worker</text>
+      <text x="865" y="160" text-anchor="middle" font-size="12" fill="#5f6b7a">tia/worker.py</text>
+      <g font-size="12.5" fill="#1b2430">
+        <text x="780" y="190">• claims jobs (lease)</text>
+        <text x="780" y="212">• scans code → cards</text>
+        <text x="780" y="234">• builds the graph</text>
+        <text x="780" y="256">• runs analyses</text>
+        <text x="780" y="278">• publishes to PRs</text>
+      </g>
+      <!-- scan workspace -->
+      <rect x="770" y="340" width="190" height="56" rx="10" fill="#fff" stroke="#b26a00" stroke-dasharray="5 4"/>
+      <text x="865" y="364" text-anchor="middle" font-size="12.5" fill="#7a4800" font-weight="600">scan-&lt;uuid&gt; workspace</text>
+      <text x="865" y="382" text-anchor="middle" font-size="11.5" fill="#5f6b7a">code lives here only while scanning</text>
+      <!-- git host -->
+      <rect x="770" y="20" width="190" height="50" rx="10" fill="#fff" stroke="#d8dee6"/>
+      <text x="865" y="50" text-anchor="middle" font-size="12.5" fill="#1b2430">Git host (ADO / GitHub)</text>
+      <!-- arrows -->
+      <line x1="190" y1="210" x2="246" y2="210" stroke="#1f6feb" stroke-width="2" marker-end="url(#arb)"/>
+      <line x1="450" y1="190" x2="502" y2="190" stroke="#5f6b7a" stroke-width="2" marker-end="url(#ar)"/>
+      <line x1="502" y1="230" x2="452" y2="230" stroke="#5f6b7a" stroke-width="2" marker-end="url(#ar)"/>
+      <line x1="757" y1="190" x2="698" y2="190" stroke="#5f6b7a" stroke-width="2" marker-end="url(#ar)"/>
+      <line x1="698" y1="230" x2="757" y2="230" stroke="#5f6b7a" stroke-width="2" marker-end="url(#ar)"/>
+      <line x1="865" y1="310" x2="865" y2="336" stroke="#b26a00" stroke-width="2" marker-end="url(#aro)"/>
+      <line x1="865" y1="107" x2="865" y2="74" stroke="#b26a00" stroke-width="2" marker-end="url(#aro)"/>
+      <text x="476" y="182" text-anchor="middle" font-size="10.5" fill="#5f6b7a">write</text>
+      <text x="476" y="248" text-anchor="middle" font-size="10.5" fill="#5f6b7a">read</text>
+      <text x="728" y="182" text-anchor="middle" font-size="10.5" fill="#5f6b7a">claim</text>
+      <text x="728" y="248" text-anchor="middle" font-size="10.5" fill="#5f6b7a">results</text>
+      <text x="905" y="92" font-size="10.5" fill="#7a4800">fetch / publish</text>
+    </svg>
+    <figcaption>Figure 1 — Components. The API never scans code itself; it queues jobs that the worker picks up. Dashed purple = optional Neo4j mirror.</figcaption>
+  </figure>
+  <figure>
+    <svg viewBox="0 0 1000 120" role="img" aria-label="End to end pipeline">
+      <g font-size="12.5" text-anchor="middle" fill="#1b2430">
+        <rect x="10"  y="30" width="105" height="56" rx="10" fill="#eaf2ff" stroke="#1f6feb"/><text x="62"  y="55">Register</text><text x="62" y="72" font-size="11" fill="#5f6b7a">step 2</text>
+        <rect x="135" y="30" width="105" height="56" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="187" y="55">Queue</text><text x="187" y="72" font-size="11" fill="#5f6b7a">step 3</text>
+        <rect x="260" y="30" width="105" height="56" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="312" y="55">Scan</text><text x="312" y="72" font-size="11" fill="#5f6b7a">step 4</text>
+        <rect x="385" y="30" width="105" height="56" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="437" y="55">Graph</text><text x="437" y="72" font-size="11" fill="#5f6b7a">step 5</text>
+        <rect x="510" y="30" width="105" height="56" rx="10" fill="#eaf2ff" stroke="#1f6feb"/><text x="562" y="55">Trigger</text><text x="562" y="72" font-size="11" fill="#5f6b7a">step 6</text>
+        <rect x="635" y="30" width="105" height="56" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="687" y="55">Analyse</text><text x="687" y="72" font-size="11" fill="#5f6b7a">steps 7–10</text>
+        <rect x="760" y="30" width="105" height="56" rx="10" fill="#e8f6ec" stroke="#1a7f37"/><text x="812" y="55">Publish</text><text x="812" y="72" font-size="11" fill="#5f6b7a">step 11</text>
+        <rect x="885" y="30" width="105" height="56" rx="10" fill="#e8f6ec" stroke="#1a7f37"/><text x="937" y="55">Read in UI</text><text x="937" y="72" font-size="11" fill="#5f6b7a">step 12</text>
+      </g>
+      <g stroke="#5f6b7a" stroke-width="2" marker-end="url(#ar)">
+        <line x1="115" y1="58" x2="131" y2="58"/><line x1="240" y1="58" x2="256" y2="58"/><line x1="365" y1="58" x2="381" y2="58"/>
+        <line x1="490" y1="58" x2="506" y2="58"/><line x1="615" y1="58" x2="631" y2="58"/><line x1="740" y1="58" x2="756" y2="58"/><line x1="865" y1="58" x2="881" y2="58"/>
+      </g>
+    </svg>
+    <figcaption>Figure 2 — End‑to‑end pipeline.</figcaption>
+  </figure>
+  <div class="legend"><span><i style="background:#1f6feb"></i>request path (API)</span><span><i style="background:#b26a00"></i>background worker</span><span><i style="background:#1a7f37"></i>outputs</span><span><i style="background:#8c96a3"></i>operations</span><span><i style="background:#8250df"></i>Neo4j (optional)</span></div>
+</section>
+
+<!-- ============ 1 ============ -->
+<section class="card step ops" id="s1">
+  <h2><span class="n">1</span>Boot the stack</h2>
+  <div class="who">Docker Compose services: <code>db</code> → <code>migrate</code> → <code>api</code> + <code>worker</code></div>
+  <figure>
+    <svg viewBox="0 0 1000 110">
+      <g font-size="13" text-anchor="middle" fill="#1b2430">
+        <rect x="30"  y="25" width="190" height="60" rx="10" fill="#f1f4f8" stroke="#8c96a3"/><text x="125" y="52" font-weight="600">db</text><text x="125" y="70" font-size="11" fill="#5f6b7a">postgres:16</text>
+        <rect x="280" y="25" width="190" height="60" rx="10" fill="#f1f4f8" stroke="#8c96a3"/><text x="375" y="52" font-weight="600">migrate</text><text x="375" y="70" font-size="11" fill="#5f6b7a">schema + roles, runs once</text>
+        <rect x="560" y="5"  width="190" height="44" rx="10" fill="#eaf2ff" stroke="#1f6feb"/><text x="655" y="32" font-weight="600">api  (:9080 on POC)</text>
+        <rect x="560" y="61" width="190" height="44" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="655" y="88" font-weight="600">worker</text>
+        <rect x="810" y="25" width="160" height="60" rx="10" fill="#fff" stroke="#d8dee6"/><text x="890" y="52">Docker secrets</text><text x="890" y="70" font-size="11" fill="#5f6b7a">DSNs, keys, ADO token</text>
+      </g>
+      <g stroke="#5f6b7a" stroke-width="2" marker-end="url(#ar)">
+        <line x1="220" y1="55" x2="276" y2="55"/>
+        <line x1="470" y1="50" x2="556" y2="28"/><line x1="470" y1="62" x2="556" y2="83"/>
+        <line x1="806" y1="45" x2="754" y2="30"/><line x1="806" y1="65" x2="754" y2="82"/>
+      </g>
+    </svg>
+    <figcaption>Startup order. The API and worker start only after the migration completes.</figcaption>
+  </figure>
+  <ol>
+    <li><code>migrate</code> runs <code>tia.migrate</code>: applies <code>tia/migrations/</code> and creates the app and worker roles. Every transaction is bound to a tenant id (<code>tia/db.py</code>).</li>
+    <li><code>api</code> runs <code>tia.server</code>, building the FastAPI app in <code>tia/api.py</code> with the RBAC route table (<code>tia/rbac.py</code>, deny by default) and the UI <code>tia/web/index.html</code>.</li>
+    <li><code>worker</code> runs <code>tia.worker.main()</code>: loads handlers from <code>make_handlers()</code>, sweeps old scan workspaces, then loops claiming jobs.</li>
+    <li><b>Neo4j is not a compose service.</b> The image already has the Neo4j driver (<code>[api,neo4j]</code> extra). TIA connects only when <code>NEO4J_URI</code>, <code>NEO4J_USER</code> and <code>NEO4J_PASSWORD</code> (optional <code>NEO4J_DATABASE</code>) are set on the API and the worker, and it should point at Knowledge Fabric's Neo4j.</li>
+  </ol>
+  <div class="refs"><code>deploy/docker-compose.yml</code><code>deploy/docker-compose.poc.yml</code><code>tia/server.py</code><code>tia/worker.py: main</code></div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section class="card step" id="s2">
+  <h2><span class="n">2</span>Register a repository <span class="tag">UI section 1</span></h2>
+  <div class="who">User → <code>POST /api/v1/repositories</code></div>
+  <figure>
+    <svg viewBox="0 0 1000 130">
+      <g font-size="12.5" text-anchor="middle" fill="#1b2430">
+        <rect x="20"  y="35" width="150" height="60" rx="10" fill="#eaf2ff" stroke="#1f6feb"/><text x="95" y="60" font-weight="600">User</text><text x="95" y="78" font-size="11" fill="#5f6b7a">URL + token</text>
+        <rect x="220" y="35" width="170" height="60" rx="10" fill="#eaf2ff" stroke="#1f6feb"/><text x="305" y="60" font-weight="600">RepoService.register</text><text x="305" y="78" font-size="11" fill="#5f6b7a">host allow‑list check</text>
+        <rect x="440" y="5"  width="170" height="50" rx="10" fill="#fff" stroke="#d8dee6"/><text x="525" y="27">SecretStore</text><text x="525" y="44" font-size="11" fill="#5f6b7a">token, encrypted</text>
+        <rect x="440" y="75" width="170" height="50" rx="10" fill="#f1f4f8" stroke="#8c96a3"/><text x="525" y="97">repositories row</text><text x="525" y="114" font-size="11" fill="#5f6b7a">Postgres</text>
+        <rect x="670" y="35" width="170" height="60" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="755" y="60" font-weight="600">repo_sync job</text><text x="755" y="78" font-size="11" fill="#5f6b7a">trigger = baseline</text>
+        <rect x="880" y="35" width="100" height="60" rx="10" fill="#fff" stroke="#d8dee6"/><text x="930" y="62">202</text><text x="930" y="78" font-size="11" fill="#5f6b7a">to UI</text>
+      </g>
+      <g stroke="#5f6b7a" stroke-width="2" marker-end="url(#ar)">
+        <line x1="170" y1="65" x2="216" y2="65"/>
+        <line x1="390" y1="55" x2="436" y2="32"/><line x1="390" y1="75" x2="436" y2="98"/>
+        <line x1="610" y1="98" x2="666" y2="72"/><line x1="840" y1="65" x2="876" y2="65"/>
+      </g>
+    </svg>
+    <figcaption>Registration stores the repository and its token, then queues the first scan.</figcaption>
+  </figure>
+  <ol>
+    <li>Providers: GitHub, Azure DevOps, any git URL, local path, or an upload (<code>tia/upload.py</code>, zip or folder).</li>
+    <li>The token is stored encrypted per tenant under <code>registration_secret(name)</code> so background scans can reuse it.</li>
+    <li>With <code>async=true</code> the API returns <code>202</code> immediately; the scan runs in the worker.</li>
+  </ol>
+  <div class="refs"><code>tia/api.py: POST /api/v1/repositories</code><code>tia/repos.py: register</code><code>tia/secretstore.py</code></div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section class="card step async" id="s3">
+  <h2><span class="n">3</span>Worker claims a job</h2>
+  <div class="who"><code>Worker.run_once()</code> in <code>tia/worker.py</code></div>
+  <figure>
+    <svg viewBox="0 0 1000 200">
+      <g font-size="12.5" text-anchor="middle" fill="#1b2430">
+        <rect x="20"  y="70" width="150" height="56" rx="10" fill="#f1f4f8" stroke="#8c96a3"/><text x="95" y="95" font-weight="600">jobs table</text><text x="95" y="112" font-size="11" fill="#5f6b7a">queued</text>
+        <rect x="220" y="70" width="160" height="56" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="300" y="95" font-weight="600">claim()</text><text x="300" y="112" font-size="11" fill="#5f6b7a">300 s lease, cap 4/tenant</text>
+        <rect x="430" y="70" width="160" height="56" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="510" y="95" font-weight="600">handler(job)</text><text x="510" y="112" font-size="11" fill="#5f6b7a">repo_sync, analysis…</text>
+        <rect x="430" y="0"  width="160" height="46" rx="10" fill="#fff" stroke="#b26a00" stroke-dasharray="4 3"/><text x="510" y="20">lease keeper</text><text x="510" y="36" font-size="11" fill="#5f6b7a">renew · stall watchdog</text>
+        <rect x="660" y="10"  width="150" height="46" rx="10" fill="#e8f6ec" stroke="#1a7f37"/><text x="735" y="38">succeed</text>
+        <rect x="660" y="75"  width="150" height="46" rx="10" fill="#fff8e6" stroke="#b26a00"/><text x="735" y="96">retry</text><text x="735" y="111" font-size="11" fill="#5f6b7a">backoff, resume batches</text>
+        <rect x="660" y="140" width="150" height="46" rx="10" fill="#fdecec" stroke="#cf222e"/><text x="735" y="161">fail permanently</text><text x="735" y="176" font-size="11" fill="#5f6b7a">PermanentError</text>
+      </g>
+      <g stroke="#5f6b7a" stroke-width="2" marker-end="url(#ar)">
+        <line x1="170" y1="98" x2="216" y2="98"/><line x1="380" y1="98" x2="426" y2="98"/>
+        <line x1="590" y1="88" x2="656" y2="36"/><line x1="590" y1="98" x2="656" y2="98"/><line x1="590" y1="108" x2="656" y2="160"/>
+        <line x1="510" y1="66" x2="510" y2="50"/>
+      </g>
+      <path d="M735,121 C735,200 300,200 300,130" fill="none" stroke="#b26a00" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#aro)"/>
+      <text x="520" y="196" font-size="11" fill="#7a4800" text-anchor="middle">re‑queued after delay</text>
+    </svg>
+    <figcaption>One job's life inside the worker.</figcaption>
+  </figure>
+  <ul>
+    <li>A scan with no progress for <code>TIA_JOB_STALL_S</code> (default 1800 s) is given back so another worker can take it.</li>
+    <li>Between jobs the worker runs maintenance (step 14).</li>
+  </ul>
+  <div class="refs"><code>tia/jobs.py</code><code>tia/worker.py: run_once, _keep_lease</code></div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section class="card step async" id="s4">
+  <h2><span class="n">4</span>Scan: code becomes cards</h2>
+  <div class="who"><code>repo_sync</code> → <code>sync_repository()</code> → <code>RepoService.sync()</code> → <code>scan_commits()</code></div>
+  <figure>
+    <svg viewBox="0 0 1000 240">
+      <!-- stage chevrons -->
+      <g font-size="12" text-anchor="middle" fill="#1b2430">
+        <path d="M10,20 h120 l16,22 l-16,22 h-120 z" fill="#fff4e0" stroke="#b26a00"/><text x="74" y="46">received</text>
+        <path d="M150,20 h120 l16,22 l-16,22 h-120 l16,-22 z" fill="#fff4e0" stroke="#b26a00"/><text x="218" y="46">fetching</text>
+        <path d="M290,20 h120 l16,22 l-16,22 h-120 l16,-22 z" fill="#fff4e0" stroke="#b26a00"/><text x="358" y="46">reading</text>
+        <path d="M430,20 h130 l16,22 l-16,22 h-130 l16,-22 z" fill="#fff4e0" stroke="#b26a00"/><text x="503" y="46">understanding</text>
+        <path d="M580,20 h130 l16,22 l-16,22 h-130 l16,-22 z" fill="#fff4e0" stroke="#b26a00"/><text x="653" y="46">creating_cards</text>
+        <path d="M730,20 h130 l16,22 l-16,22 h-130 l16,-22 z" fill="#fdecec" stroke="#cf222e"/><text x="803" y="46">removing_code</text>
+        <path d="M880,20 h100 l0,44 h-100 l16,-22 z" fill="#e8f6ec" stroke="#1a7f37"/><text x="938" y="46">complete</text>
+      </g>
+      <!-- detail row -->
+      <g font-size="12" text-anchor="middle" fill="#1b2430">
+        <rect x="20" y="100" width="170" height="110" rx="10" fill="#fff" stroke="#d8dee6"/>
+        <text x="105" y="124" font-weight="600">Git host</text>
+        <text x="105" y="146" font-size="11" fill="#5f6b7a">only the commits needed</text>
+        <text x="105" y="164" font-size="11" fill="#5f6b7a">retries + timeouts</text>
+        <text x="105" y="190" font-size="11" fill="#5f6b7a">scan/fetch.py</text>
+
+        <rect x="240" y="100" width="300" height="110" rx="10" fill="#fff" stroke="#b26a00" stroke-dasharray="6 4"/>
+        <text x="390" y="122" font-weight="600" fill="#7a4800">scan-&lt;uuid&gt; workspace</text>
+        <rect x="255" y="134" width="85" height="28" rx="6" fill="#eaf2ff" stroke="#9cc0f5"/><text x="297" y="153" font-size="11">python</text>
+        <rect x="347" y="134" width="85" height="28" rx="6" fill="#eaf2ff" stroke="#9cc0f5"/><text x="389" y="153" font-size="11">java</text>
+        <rect x="439" y="134" width="85" height="28" rx="6" fill="#eaf2ff" stroke="#9cc0f5"/><text x="481" y="153" font-size="11">ui (React)</text>
+        <rect x="255" y="170" width="85" height="28" rx="6" fill="#eaf2ff" stroke="#9cc0f5"/><text x="297" y="189" font-size="11">openapi</text>
+        <rect x="347" y="170" width="85" height="28" rx="6" fill="#eaf2ff" stroke="#9cc0f5"/><text x="389" y="189" font-size="11">orm / sql</text>
+        <rect x="439" y="170" width="85" height="28" rx="6" fill="#eaf2ff" stroke="#9cc0f5"/><text x="481" y="189" font-size="11">django</text>
+
+        <rect x="590" y="100" width="170" height="110" rx="10" fill="#f1f4f8" stroke="#8c96a3"/>
+        <text x="675" y="124" font-weight="600">Cards in Postgres</text>
+        <text x="675" y="146" font-size="11" fill="#5f6b7a">commit cards</text>
+        <text x="675" y="164" font-size="11" fill="#5f6b7a">file cards (per git blob)</text>
+        <text x="675" y="182" font-size="11" fill="#5f6b7a">change records</text>
+
+        <rect x="810" y="100" width="170" height="110" rx="10" fill="#fdecec" stroke="#cf222e"/>
+        <text x="895" y="124" font-weight="600">Delete &amp; verify</text>
+        <text x="895" y="146" font-size="11" fill="#5f6b7a">workspace removed</text>
+        <text x="895" y="164" font-size="11" fill="#5f6b7a">deletion checked</text>
+        <text x="895" y="182" font-size="11" fill="#5f6b7a">→ scan_records</text>
+      </g>
+      <g stroke="#5f6b7a" stroke-width="2" marker-end="url(#ar)">
+        <line x1="190" y1="155" x2="236" y2="155"/><line x1="540" y1="155" x2="586" y2="155"/><line x1="760" y1="155" x2="806" y2="155"/>
+      </g>
+    </svg>
+    <figcaption>The seven scan stages (top) and where the code goes (bottom). After the scan, no code is kept.</figcaption>
+  </figure>
+  <ul>
+    <li>Unchanged files are reused from the per‑blob cache in <code>tia/extraction.py</code>, so a small commit scans quickly.</li>
+    <li>Very large repositories use separate reader processes (<code>tia/readerproc.py</code>).</li>
+    <li>Customers who won't send code can run the standalone Code Scanner (<code>python -m tia.scan</code>) and upload only cards.</li>
+  </ul>
+  <div class="refs"><code>tia/analysis_service.py: repo_sync, sync_repository</code><code>tia/repos.py: sync, scan_commits</code><code>tia/scan/cards.py: card_commit</code><code>tia/scan/run.py: ScanRun</code></div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section class="card step async" id="s5">
+  <h2><span class="n">5</span>Build the landscape graph <span class="tag">UI section 2</span></h2>
+  <div class="who"><code>refresh_landscape()</code> after every sync</div>
+  <figure>
+    <svg viewBox="0 0 1000 250">
+      <!-- left: cards of repos -->
+      <g font-size="12" text-anchor="middle" fill="#1b2430">
+        <rect x="20" y="40"  width="180" height="44" rx="8" fill="#f1f4f8" stroke="#8c96a3"/><text x="110" y="67">QiBa‑Frontend cards</text>
+        <rect x="20" y="100" width="180" height="44" rx="8" fill="#f1f4f8" stroke="#8c96a3"/><text x="110" y="127">KBFabricIngestion cards</text>
+        <rect x="20" y="160" width="180" height="44" rx="8" fill="#f1f4f8" stroke="#8c96a3"/><text x="110" y="187">… other repos</text>
+        <rect x="260" y="80" width="170" height="84" rx="10" fill="#fff4e0" stroke="#b26a00"/>
+        <text x="345" y="108" font-weight="600">get_or_build()</text>
+        <text x="345" y="128" font-size="11" fill="#5f6b7a">graph id = hash(inputs)</text>
+        <text x="345" y="146" font-size="11" fill="#5f6b7a">same inputs → reuse</text>
+      </g>
+      <g stroke="#5f6b7a" stroke-width="2" marker-end="url(#ar)">
+        <line x1="200" y1="62" x2="256" y2="105"/><line x1="200" y1="122" x2="256" y2="122"/><line x1="200" y1="182" x2="256" y2="140"/>
+        <line x1="430" y1="122" x2="486" y2="122"/>
+      </g>
+      <!-- graph -->
+      <rect x="490" y="15" width="490" height="220" rx="12" fill="#fff" stroke="#d8dee6"/>
+      <text x="735" y="38" text-anchor="middle" font-size="13" font-weight="600" fill="#1b2430">Typed dependency graph</text>
+      <g stroke="#9aa5b1" stroke-width="1.6">
+        <line x1="560" y1="90"  x2="690" y2="90"/>
+        <line x1="690" y1="90"  x2="830" y2="70"/>
+        <line x1="690" y1="90"  x2="830" y2="130"/>
+        <line x1="830" y1="130" x2="930" y2="180"/>
+        <line x1="560" y1="90"  x2="600" y2="180"/>
+        <line x1="600" y1="180" x2="740" y2="190"/>
+        <line x1="740" y1="190" x2="830" y2="130"/>
+      </g>
+      <line x1="830" y1="70" x2="930" y2="90" stroke="#cf222e" stroke-width="1.8" stroke-dasharray="5 4"/>
+      <g font-size="11" text-anchor="middle">
+        <circle cx="560" cy="90"  r="24" fill="#eaf2ff" stroke="#1f6feb"/><text x="560" y="94">Screen</text>
+        <circle cx="690" cy="90"  r="26" fill="#eaf2ff" stroke="#1f6feb"/><text x="690" y="94">API call</text>
+        <circle cx="830" cy="70"  r="26" fill="#fff4e0" stroke="#b26a00"/><text x="830" y="74">Endpoint</text>
+        <circle cx="830" cy="130" r="24" fill="#fff4e0" stroke="#b26a00"/><text x="830" y="134">Service</text>
+        <circle cx="930" cy="180" r="24" fill="#f1f4f8" stroke="#8c96a3"/><text x="930" y="184">Table</text>
+        <circle cx="600" cy="180" r="24" fill="#e8f6ec" stroke="#1a7f37"/><text x="600" y="184">Test</text>
+        <circle cx="740" cy="190" r="24" fill="#eaf2ff" stroke="#1f6feb"/><text x="740" y="194">Schema</text>
+        <circle cx="930" cy="90"  r="22" fill="#fdecec" stroke="#cf222e"/><text x="930" y="94">?</text>
+      </g>
+      <text x="880" y="225" font-size="11" fill="#cf222e" text-anchor="middle">dashed = stale relationship</text>
+    </svg>
+    <figcaption>Cards from every registered repository are combined into one versioned graph.</figcaption>
+  </figure>
+  <ol>
+    <li><code>tia/resolve.py</code> links callers to providers across repositories.</li>
+    <li><code>relationships.reconcile()</code> marks relationships new, current, stale or recovered. A failed scan makes its links stale instead of silently dropping them.</li>
+    <li>If the graph moved and Knowledge Fabric auto‑relink is on, a <code>kf_bridge</code> job is queued (step 13).</li>
+    <li>If <code>TIA_NEO4J_AUTO_SYNC=true</code>, the new graph head is also copied to Neo4j right away (<code>mirror_to_neo4j()</code> in <code>tia/api.py</code>). A failure is audited and never breaks the scan.</li>
+  </ol>
+  <div class="refs"><code>tia/analysis_service.py: refresh_landscape</code><code>tia/graphstore.py</code><code>tia/graph.py</code><code>tia/relationships.py</code></div>
+</section>
+
+<!-- ============ 6 ============ -->
+<section class="card step" id="s6">
+  <h2><span class="n">6</span>Something asks for an analysis</h2>
+  <div class="who">Three entry points, one engine</div>
+  <figure>
+    <svg viewBox="0 0 1000 300">
+      <g font-size="12.5" text-anchor="middle" fill="#1b2430">
+        <rect x="20" y="20"  width="210" height="60" rx="10" fill="#eaf2ff" stroke="#1f6feb"/><text x="125" y="46" font-weight="600">UI section 3</text><text x="125" y="64" font-size="11" fill="#5f6b7a">POST /impact-analyses</text>
+        <rect x="20" y="120" width="210" height="60" rx="10" fill="#eaf2ff" stroke="#1f6feb"/><text x="125" y="146" font-weight="600">Azure DevOps hook</text><text x="125" y="164" font-size="11" fill="#5f6b7a">POST /webhooks/ado</text>
+        <rect x="20" y="220" width="210" height="60" rx="10" fill="#eaf2ff" stroke="#1f6feb"/><text x="125" y="246" font-weight="600">GitHub / GitLab / BB</text><text x="125" y="264" font-size="11" fill="#5f6b7a">signed webhook</text>
+
+        <!-- ADO decision -->
+        <path d="M330,150 l60,-40 l60,40 l-60,40 z" fill="#fff" stroke="#1f6feb"/><text x="390" y="147" font-size="11">event</text><text x="390" y="161" font-size="11">type?</text>
+
+        <rect x="510" y="20"  width="200" height="50" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="610" y="42">ado_pull_request job</text><text x="610" y="58" font-size="11" fill="#5f6b7a">PR created / updated</text>
+        <rect x="510" y="125" width="200" height="50" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="610" y="147">repo_sync job</text><text x="610" y="163" font-size="11" fill="#5f6b7a">git.push → rescan branch</text>
+        <rect x="510" y="225" width="200" height="50" rx="10" fill="#f1f4f8" stroke="#8c96a3"/><text x="610" y="247">record only</text><text x="610" y="263" font-size="11" fill="#5f6b7a">PR completed / abandoned</text>
+
+        <rect x="780" y="70" width="200" height="140" rx="12" fill="#fff4e0" stroke="#b26a00" stroke-width="2"/>
+        <text x="880" y="110" font-weight="700" fill="#7a4800">Analysis</text>
+        <text x="880" y="132" font-size="11" fill="#5f6b7a">resolve → execute</text>
+        <text x="880" y="150" font-size="11" fill="#5f6b7a">→ impact engine</text>
+        <text x="880" y="172" font-size="11" fill="#5f6b7a">steps 7 – 10</text>
+      </g>
+      <g stroke="#5f6b7a" stroke-width="2" marker-end="url(#ar)">
+        <line x1="230" y1="150" x2="326" y2="150"/>
+        <line x1="420" y1="130" x2="506" y2="48"/><line x1="450" y1="150" x2="506" y2="150"/><line x1="420" y1="170" x2="506" y2="248"/>
+        <line x1="710" y1="45" x2="776" y2="100"/>
+        <line x1="230" y1="50" x2="776" y2="90"/>
+        <line x1="230" y1="250" x2="776" y2="190"/>
+      </g>
+      <text x="300" y="44" font-size="11" fill="#5f6b7a">sync or async</text>
+    </svg>
+    <figcaption>All PR events and manual runs end in the same analysis path.</figcaption>
+  </figure>
+  <p>PR jobs share one group key per pull request, so a newer push supersedes an older queued one ("superseded by a newer push").</p>
+  <div class="note">Automatic PR analysis only happens when the Azure DevOps service hooks exist in the project and point at the TIA URL. Without them, PRs are analysed only when someone runs section 3.</div>
+  <div class="refs"><code>tia/api.py: ado_webhook</code><code>tia/ado.py: parse_pull_request_event, parse_push_event</code><code>tia/webhooks.py</code><code>tia/scmhosts.py</code></div>
+</section>
+
+<!-- ============ 7 & 8 ============ -->
+<section class="card step async" id="s7">
+  <h2><span class="n">7</span>Resolve to exact commits</h2>
+  <div class="who"><code>analysis_service.resolve()</code></div>
+  <figure>
+    <svg viewBox="0 0 1000 150">
+      <g font-size="12.5" text-anchor="middle" fill="#1b2430">
+        <rect x="20" y="30" width="230" height="90" rx="10" fill="#fff" stroke="#d8dee6"/>
+        <text x="135" y="54" font-weight="600">What the user said</text>
+        <text x="135" y="76" font-size="11.5" fill="#5f6b7a">target: QiBa‑Frontend‑React‑ADO</text>
+        <text x="135" y="94" font-size="11.5" fill="#5f6b7a">head: Development · base: main</text>
+        <text x="135" y="112" font-size="11.5" fill="#5f6b7a">or PR #123</text>
+
+        <rect x="320" y="40" width="260" height="70" rx="10" fill="#fff4e0" stroke="#b26a00"/>
+        <text x="450" y="66" font-weight="600">resolve()</text>
+        <text x="450" y="86" font-size="11" fill="#5f6b7a">sync + fetch PR · apply tenant limits</text>
+        <text x="450" y="101" font-size="11" fill="#5f6b7a">prefixes · test naming · policy</text>
+
+        <rect x="650" y="30" width="330" height="90" rx="10" fill="#e8f6ec" stroke="#1a7f37"/>
+        <text x="815" y="54" font-weight="600">Concrete request</text>
+        <text x="815" y="76" font-size="11.5" fill="#1b2430">head 5b19354f… · base 15654e5d…</text>
+        <text x="815" y="94" font-size="11.5" fill="#1b2430">revisions of every repo in scope</text>
+        <text x="815" y="112" font-size="11.5" fill="#5f6b7a">job_key = hash → idempotent</text>
+      </g>
+      <g stroke="#5f6b7a" stroke-width="2" marker-end="url(#ar)"><line x1="250" y1="75" x2="316" y2="75"/><line x1="580" y1="75" x2="646" y2="75"/></g>
+    </svg>
+    <figcaption>Branch names and PR numbers become exact SHAs, so the same request always gives the same analysis.</figcaption>
+  </figure>
+  <div class="refs"><code>tia/analysis_service.py: resolve, job_key, within_limit</code><code>tia/tenantconfig.py</code></div>
+</section>
+
+<section class="card step async" id="s8">
+  <h2><span class="n">8</span>Execute</h2>
+  <div class="who"><code>analysis_service.execute()</code></div>
+  <figure>
+    <svg viewBox="0 0 1000 110">
+      <g font-size="12" text-anchor="middle" fill="#1b2430">
+        <rect x="10"  y="25" width="180" height="60" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="100" y="50" font-weight="600">ensure_cards()</text><text x="100" y="68" font-size="11" fill="#5f6b7a">scan unseen commits</text>
+        <rect x="210" y="25" width="180" height="60" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="300" y="50" font-weight="600">svc.source()</text><text x="300" y="68" font-size="11" fill="#5f6b7a">readable source per repo</text>
+        <rect x="410" y="25" width="180" height="60" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="500" y="50" font-weight="600">stale links</text><text x="500" y="68" font-size="11" fill="#5f6b7a">flag unverifiable</text>
+        <rect x="610" y="25" width="180" height="60" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="700" y="50" font-weight="600">evidence</text><text x="700" y="68" font-size="11" fill="#5f6b7a">CI · coverage · runtime</text>
+        <rect x="810" y="25" width="180" height="60" rx="10" fill="#eaf2ff" stroke="#1f6feb" stroke-width="2"/><text x="900" y="50" font-weight="700">impact.analyze()</text><text x="900" y="68" font-size="11" fill="#5f6b7a">step 9</text>
+      </g>
+      <g stroke="#5f6b7a" stroke-width="2" marker-end="url(#ar)"><line x1="190" y1="55" x2="206" y2="55"/><line x1="390" y1="55" x2="406" y2="55"/><line x1="590" y1="55" x2="606" y2="55"/><line x1="790" y1="55" x2="806" y2="55"/></g>
+    </svg>
+    <figcaption>Everything the engine needs is gathered first, then the engine runs.</figcaption>
+  </figure>
+  <div class="refs"><code>tia/analysis_service.py: execute, freshness_of, _current_evidence</code><code>tia/sources.py</code><code>tia/evidence.py</code></div>
+</section>
+
+<!-- ============ 9 ============ -->
+<section class="card step async" id="s9">
+  <h2><span class="n">9</span>Impact engine — six stages</h2>
+  <div class="who"><code>impact.analyze()</code> → <code>_analyze()</code></div>
+  <p>The engine reads only TIA's own cards and graph. It never calls external systems during traversal and never invents consumers.</p>
+  <figure>
+    <svg viewBox="0 0 1000 330">
+      <g font-size="12" text-anchor="middle" fill="#1b2430">
+        <!-- row 1 -->
+        <rect x="20"  y="20" width="290" height="120" rx="12" fill="#eaf2ff" stroke="#1f6feb"/>
+        <circle cx="48" cy="46" r="15" fill="#1f6feb"/><text x="48" y="51" fill="#fff" font-weight="700">1</text>
+        <text x="175" y="52" font-weight="700">Resolve &amp; extract</text>
+        <text x="165" y="80" font-size="11.5" fill="#5f6b7a">base / head SHAs</text>
+        <text x="165" y="98" font-size="11.5" fill="#5f6b7a">extracts for both</text>
+        <text x="165" y="116" font-size="11.5" fill="#5f6b7a">changed files · other repos in parallel</text>
+
+        <rect x="355" y="20" width="290" height="120" rx="12" fill="#eaf2ff" stroke="#1f6feb"/>
+        <circle cx="383" cy="46" r="15" fill="#1f6feb"/><text x="383" y="51" fill="#fff" font-weight="700">2</text>
+        <text x="510" y="52" font-weight="700">Change detection</text>
+        <text x="500" y="80" font-size="11.5" fill="#5f6b7a">contracts · events · data / schema</text>
+        <text x="500" y="98" font-size="11.5" fill="#5f6b7a">config keys · UI elements</text>
+        <text x="500" y="116" font-size="11.5" fill="#5f6b7a">what actually changed</text>
+
+        <rect x="690" y="20" width="290" height="120" rx="12" fill="#eaf2ff" stroke="#1f6feb"/>
+        <circle cx="718" cy="46" r="15" fill="#1f6feb"/><text x="718" y="51" fill="#fff" font-weight="700">3</text>
+        <text x="845" y="52" font-weight="700">Graph + snapshot</text>
+        <text x="835" y="80" font-size="11.5" fill="#5f6b7a">pinned graph for these revisions</text>
+        <text x="835" y="98" font-size="11.5" fill="#5f6b7a">evidence snapshot</text>
+        <text x="835" y="116" font-size="11.5" fill="#5f6b7a">reproducible later</text>
+
+        <!-- row 2 -->
+        <rect x="690" y="190" width="290" height="120" rx="12" fill="#fff4e0" stroke="#b26a00"/>
+        <circle cx="718" cy="216" r="15" fill="#b26a00"/><text x="718" y="221" fill="#fff" font-weight="700">4</text>
+        <text x="845" y="222" font-weight="700">Traversal</text>
+        <text x="835" y="250" font-size="11.5" fill="#5f6b7a">from changed nodes outward</text>
+        <text x="835" y="268" font-size="11.5" fill="#5f6b7a">confirmed edges first, then inferred</text>
+        <text x="835" y="286" font-size="11.5" fill="#5f6b7a">depth + time budget</text>
+
+        <rect x="355" y="190" width="290" height="120" rx="12" fill="#fff4e0" stroke="#b26a00"/>
+        <circle cx="383" cy="216" r="15" fill="#b26a00"/><text x="383" y="221" fill="#fff" font-weight="700">5</text>
+        <text x="510" y="222" font-weight="700">Findings</text>
+        <text x="500" y="250" font-size="11.5" fill="#5f6b7a">severity (deterministic, versioned)</text>
+        <text x="500" y="268" font-size="11.5" fill="#5f6b7a">evidence status · owners</text>
+        <text x="500" y="286" font-size="11.5" fill="#5f6b7a">policy result</text>
+
+        <rect x="20" y="190" width="290" height="120" rx="12" fill="#e8f6ec" stroke="#1a7f37"/>
+        <circle cx="48" cy="216" r="15" fill="#1a7f37"/><text x="48" y="221" fill="#fff" font-weight="700">6</text>
+        <text x="175" y="222" font-weight="700">Unknowns &amp; status</text>
+        <text x="165" y="250" font-size="11.5" fill="#5f6b7a">what couldn't be resolved</text>
+        <text x="165" y="268" font-size="11.5" fill="#5f6b7a">coverage of repos analysed</text>
+        <text x="165" y="286" font-size="11.5" fill="#5f6b7a">complete · gaps · partial · failed</text>
+      </g>
+      <g stroke="#5f6b7a" stroke-width="2" marker-end="url(#ar)">
+        <line x1="310" y1="80" x2="351" y2="80"/><line x1="645" y1="80" x2="686" y2="80"/>
+        <line x1="835" y1="140" x2="835" y2="186"/>
+        <line x1="690" y1="250" x2="649" y2="250"/><line x1="355" y1="250" x2="314" y2="250"/>
+      </g>
+    </svg>
+    <figcaption>The six stages of <code>_analyze()</code>, in order.</figcaption>
+  </figure>
+  <div class="refs"><code>tia/impact.py</code><code>tia/contracts.py</code><code>tia/data.py</code><code>tia/reach.py</code><code>tia/severity.py</code><code>tia/policy.py</code></div>
+</section>
+
+<!-- ============ 10 ============ -->
+<section class="card step async" id="s10">
+  <h2><span class="n">10</span>After analysis and save</h2>
+  <div class="who"><code>pin_analysis()</code> and <code>after_analysis()</code></div>
+  <figure>
+    <svg viewBox="0 0 1000 170">
+      <g font-size="12" text-anchor="middle" fill="#1b2430">
+        <rect x="20" y="55" width="160" height="60" rx="10" fill="#eaf2ff" stroke="#1f6feb"/><text x="100" y="80" font-weight="600">Report</text><text x="100" y="98" font-size="11" fill="#5f6b7a">from step 9</text>
+        <rect x="230" y="10"  width="200" height="46" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="330" y="38">pin revisions</text>
+        <rect x="230" y="62"  width="200" height="46" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="330" y="90">test pyramid</text>
+        <rect x="230" y="114" width="200" height="46" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="330" y="135">PR: since last push</text><text x="330" y="150" font-size="11" fill="#5f6b7a">+ upsert pull_requests</text>
+        <rect x="490" y="55" width="200" height="60" rx="10" fill="#f1f4f8" stroke="#8c96a3" stroke-width="2"/><text x="590" y="80" font-weight="700">put_analysis()</text><text x="590" y="98" font-size="11" fill="#5f6b7a">analyses table</text>
+        <rect x="750" y="10"  width="230" height="46" rx="10" fill="#e8f6ec" stroke="#1a7f37"/><text x="865" y="38">5b trends · calibration</text>
+        <rect x="750" y="62"  width="230" height="46" rx="10" fill="#e8f6ec" stroke="#1a7f37"/><text x="865" y="90">4 report · PR list</text>
+        <rect x="750" y="114" width="230" height="46" rx="10" fill="#e8f6ec" stroke="#1a7f37"/><text x="865" y="142">notify owners (optional)</text>
+      </g>
+      <g stroke="#5f6b7a" stroke-width="2" marker-end="url(#ar)">
+        <line x1="180" y1="75" x2="226" y2="33"/><line x1="180" y1="85" x2="226" y2="85"/><line x1="180" y1="95" x2="226" y2="137"/>
+        <line x1="430" y1="85" x2="486" y2="85"/>
+        <line x1="690" y1="75" x2="746" y2="33"/><line x1="690" y1="85" x2="746" y2="85"/><line x1="690" y1="95" x2="746" y2="137"/>
+      </g>
+    </svg>
+    <figcaption>The saved report in the <code>analyses</code> table is what every later screen reads.</figcaption>
+  </figure>
+  <div class="refs"><code>tia/analysis_service.py: after_analysis, pin_analysis, notify_owners</code><code>tia/testpyramid.py</code><code>tia/store.py: put_analysis</code></div>
+</section>
+
+<!-- ============ 11 ============ -->
+<section class="card step out" id="s11">
+  <h2><span class="n">11</span>Publish to the pull request <span class="tag">UI: PR comment</span></h2>
+  <div class="who">Back in the PR job handler</div>
+  <figure>
+    <svg viewBox="0 0 1000 260">
+      <!-- loop -->
+      <g font-size="12.5" text-anchor="middle" fill="#1b2430">
+        <rect x="30"  y="30"  width="200" height="60" rx="10" fill="#fff" stroke="#d8dee6"/><text x="130" y="56" font-weight="600">Developer pushes</text><text x="130" y="74" font-size="11" fill="#5f6b7a">to PR source branch</text>
+        <rect x="400" y="30"  width="200" height="60" rx="10" fill="#eaf2ff" stroke="#1f6feb"/><text x="500" y="56" font-weight="600">ADO service hook</text><text x="500" y="74" font-size="11" fill="#5f6b7a">pullrequest.updated</text>
+        <rect x="770" y="30"  width="200" height="60" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="870" y="56" font-weight="600">Worker analyses</text><text x="870" y="74" font-size="11" fill="#5f6b7a">steps 7 – 10</text>
+        <rect x="770" y="170" width="200" height="60" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="870" y="196" font-weight="600">audience_view()</text><text x="870" y="214" font-size="11" fill="#5f6b7a">redact for PR readers</text>
+        <rect x="400" y="170" width="200" height="60" rx="10" fill="#e8f6ec" stroke="#1a7f37"/><text x="500" y="196" font-weight="600">ado.publish()</text><text x="500" y="214" font-size="11" fill="#5f6b7a">1 thread + 1 status, in place</text>
+        <rect x="30"  y="170" width="200" height="60" rx="10" fill="#e8f6ec" stroke="#1a7f37"/><text x="130" y="196" font-weight="600">Reviewer sees report</text><text x="130" y="214" font-size="11" fill="#5f6b7a">link → report page</text>
+      </g>
+      <g stroke="#5f6b7a" stroke-width="2" marker-end="url(#ar)">
+        <line x1="230" y1="60" x2="396" y2="60"/><line x1="600" y1="60" x2="766" y2="60"/>
+        <line x1="870" y1="90" x2="870" y2="166"/>
+        <line x1="770" y1="200" x2="604" y2="200"/><line x1="400" y1="200" x2="234" y2="200"/>
+      </g>
+      <path d="M130,170 C130,130 130,130 130,94" fill="none" stroke="#1a7f37" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arg)"/>
+      <text x="150" y="136" font-size="11" fill="#1a7f37" text-anchor="start">next push repeats the loop</text>
+    </svg>
+    <figcaption>The PR loop on Azure DevOps. GitHub uses one comment + one check run in the same way.</figcaption>
+  </figure>
+  <ul>
+    <li>If a newer push arrived while analysing, publishing is skipped.</li>
+    <li>Every publication is written to the hash‑chained audit log (<code>audit_publication</code>).</li>
+  </ul>
+  <div class="refs"><code>tia/ado.py: publish, upsert_thread, post_status</code><code>tia/publish.py</code><code>tia/github.py</code><code>tia/reportpage.py</code></div>
+</section>
+
+<!-- ============ 12 ============ -->
+<section class="card step out" id="s12">
+  <h2><span class="n">12</span>UI sections read the results</h2>
+  <div class="who"><code>tia/web/index.html</code> calling the API</div>
+  <figure>
+    <svg viewBox="0 0 1000 300">
+      <g font-size="12" text-anchor="middle" fill="#1b2430">
+        <!-- tables -->
+        <rect x="20" y="20"  width="180" height="40" rx="8" fill="#f1f4f8" stroke="#8c96a3"/><text x="110" y="45">repositories</text>
+        <rect x="20" y="70"  width="180" height="40" rx="8" fill="#f1f4f8" stroke="#8c96a3"/><text x="110" y="95">graph head</text>
+        <rect x="20" y="120" width="180" height="40" rx="8" fill="#f1f4f8" stroke="#8c96a3" stroke-width="2"/><text x="110" y="145" font-weight="700">analyses</text>
+        <rect x="20" y="170" width="180" height="40" rx="8" fill="#f1f4f8" stroke="#8c96a3"/><text x="110" y="195">pull_requests</text>
+        <rect x="20" y="220" width="180" height="40" rx="8" fill="#f1f4f8" stroke="#8c96a3"/><text x="110" y="245">evidence records</text>
+        <rect x="20" y="270" width="180" height="26" rx="8" fill="#f1f4f8" stroke="#8c96a3"/><text x="110" y="288" font-size="11">scan_records · audit_log</text>
+        <!-- sections -->
+        <rect x="560" y="10"  width="200" height="34" rx="8" fill="#e8f6ec" stroke="#1a7f37"/><text x="660" y="32">1 · Ingest</text>
+        <rect x="560" y="50"  width="200" height="34" rx="8" fill="#e8f6ec" stroke="#1a7f37"/><text x="660" y="72">2 · Code graph</text>
+        <rect x="560" y="90"  width="200" height="34" rx="8" fill="#e8f6ec" stroke="#1a7f37"/><text x="660" y="112">4 · Report + PR comment</text>
+        <rect x="560" y="130" width="200" height="34" rx="8" fill="#e8f6ec" stroke="#1a7f37"/><text x="660" y="152">5 · Tester views</text>
+        <rect x="560" y="170" width="200" height="34" rx="8" fill="#e8f6ec" stroke="#1a7f37"/><text x="660" y="192">5b · Insights (trends)</text>
+        <rect x="560" y="210" width="200" height="34" rx="8" fill="#e8f6ec" stroke="#1a7f37"/><text x="660" y="232">Pull requests</text>
+        <rect x="560" y="250" width="200" height="34" rx="8" fill="#e8f6ec" stroke="#1a7f37"/><text x="660" y="272">5a · Releases / incidents</text>
+        <rect x="800" y="250" width="180" height="40" rx="8" fill="#e8f6ec" stroke="#1a7f37"/><text x="890" y="275">7 · Administration</text>
+        <rect x="800" y="90"  width="180" height="74" rx="8" fill="#fff" stroke="#d8dee6"/><text x="890" y="114">Also served to:</text><text x="890" y="134" font-size="11" fill="#5f6b7a">Ask TIA · MCP</text><text x="890" y="152" font-size="11" fill="#5f6b7a">KF /query/tia</text>
+      </g>
+      <g stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar)" fill="none">
+        <path d="M200,40 C380,40 380,27 556,27"/>
+        <path d="M200,90 C380,90 380,67 556,67"/>
+        <path d="M200,140 C380,140 380,107 556,107"/>
+        <path d="M200,140 C380,140 380,147 556,147"/>
+        <path d="M200,140 C380,140 380,187 556,187"/>
+        <path d="M200,190 C380,190 380,227 556,227"/>
+        <path d="M200,240 C380,240 380,267 556,267"/>
+        <path d="M200,283 C500,300 700,295 796,275"/>
+        <path d="M760,107 C780,107 780,120 796,124"/>
+      </g>
+    </svg>
+    <figcaption>Which table feeds which UI section. Most screens read the <code>analyses</code> table.</figcaption>
+  </figure>
+  <table>
+    <tr><th>Section</th><th>Main API</th></tr>
+    <tr><td>1. Ingest repositories</td><td><code>/api/v1/repositories</code>, <code>/sync</code>, <code>/upload</code></td></tr>
+    <tr><td>3. Analyse a change</td><td><code>POST /api/v1/impact-analyses</code> (runs steps 7–10)</td></tr>
+    <tr><td>4. Change Impact Report</td><td><code>/impact-analyses/{id}</code>, <code>/findings</code>, <code>/graph</code>, <code>/paths</code>, <code>/unknowns</code>, <code>/coordination</code></td></tr>
+    <tr><td>5. Tester views</td><td><code>/tester-pack</code>, <code>/test-pyramid</code></td></tr>
+    <tr><td>5a. Releases</td><td><code>/api/v1/releases</code>, <code>/releases/compare</code></td></tr>
+    <tr><td>5b. Insights</td><td><code>/api/v1/trends</code> (registered repos only), <code>/api/v1/calibration</code></td></tr>
+    <tr><td>5c. Knowledge Fabric</td><td><code>/api/v1/kf/*</code>, <code>POST /api/v1/graph/neo4j-sync</code> (needs Neo4j, step 13)</td></tr>
+    <tr><td>7. Administration</td><td><code>/api/v1/scans</code>, <code>/admin/stored-code</code>, <code>/admin/purge-unregistered</code></td></tr>
+  </table>
+  <div class="note">Section 4 can show an old analysis saved in the browser's <code>localStorage</code> (<code>tia.lastRun</code>). Run a fresh analysis or clear that key if the architecture looks wrong.</div>
+</section>
+
+<!-- ============ 13 ============ -->
+<section class="card step out" id="s13" style="border-left-color:#8250df">
+  <h2><span class="n" style="background:#8250df">13</span>Neo4j mirror and Knowledge Fabric bridge <span class="tag">optional</span></h2>
+  <div class="who"><code>tia/neo4jgraph.py</code> · <code>mirror_to_neo4j()</code> in <code>tia/api.py</code> · jobs <code>kf_bridge</code> and <code>kf_poll</code></div>
+  <p><b>Why Neo4j is not "the database".</b> PostgreSQL is TIA's system of record. Every graph version is built, stored and traversed there, and analyses never read from Neo4j. Neo4j holds a <b>copy of the current graph</b> per tenant, written into Knowledge Fabric's own Neo4j, so that KF agents can walk from a change to the screens and test cases it reaches with Cypher, and so that TIA's code can be linked to KF's documents.</p>
+
+  <h3 style="margin:14px 0 4px;font-size:15px">13a. How the graph gets into Neo4j</h3>
+  <figure>
+    <svg viewBox="0 0 1000 300" role="img" aria-label="Neo4j mirror flow">
+      <g font-size="12.5" text-anchor="middle" fill="#1b2430">
+        <!-- postgres -->
+        <ellipse cx="120" cy="105" rx="95" ry="16" fill="#f7f9fc" stroke="#5f6b7a"/>
+        <path d="M25,105 v110 a95,16 0 0 0 190,0 v-110" fill="#f1f4f8" stroke="#5f6b7a"/>
+        <ellipse cx="120" cy="105" rx="95" ry="16" fill="#f7f9fc" stroke="#5f6b7a"/>
+        <text x="120" y="145" font-weight="700">PostgreSQL</text>
+        <text x="120" y="166" font-size="11" fill="#5f6b7a">graph versions</text>
+        <text x="120" y="182" font-size="11" fill="#5f6b7a">(system of record)</text>
+        <text x="120" y="203" font-size="11" fill="#5f6b7a">graph head = current</text>
+
+        <!-- triggers -->
+        <rect x="270" y="20"  width="230" height="52" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="385" y="42">graph head moved</text><text x="385" y="59" font-size="11" fill="#5f6b7a">if TIA_NEO4J_AUTO_SYNC=true</text>
+        <rect x="270" y="86"  width="230" height="52" rx="10" fill="#eaf2ff" stroke="#1f6feb"/><text x="385" y="108">POST /api/v1/graph/neo4j-sync</text><text x="385" y="125" font-size="11" fill="#5f6b7a">admin, on request</text>
+        <rect x="270" y="152" width="230" height="52" rx="10" fill="#f1f4f8" stroke="#8c96a3"/><text x="385" y="174">tia neo4j-sync (CLI)</text><text x="385" y="191" font-size="11" fill="#5f6b7a">operator command</text>
+        <rect x="270" y="218" width="230" height="52" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="385" y="240">kf_bridge run</text><text x="385" y="257" font-size="11" fill="#5f6b7a">re‑syncs if mirror is behind</text>
+
+        <!-- project + sync -->
+        <rect x="550" y="110" width="160" height="70" rx="10" fill="#f3ecff" stroke="#8250df"/>
+        <text x="630" y="138" font-weight="600" fill="#5a32a3">project() → sync()</text>
+        <text x="630" y="157" font-size="11" fill="#5f6b7a">idempotent MERGE</text>
+        <text x="630" y="172" font-size="11" fill="#5f6b7a">in batches</text>
+
+        <!-- neo4j -->
+        <ellipse cx="860" cy="60" rx="115" ry="16" fill="#f8f3ff" stroke="#8250df"/>
+        <path d="M745,60 v190 a115,16 0 0 0 230,0 v-190" fill="#f3ecff" stroke="#8250df"/>
+        <ellipse cx="860" cy="60" rx="115" ry="16" fill="#f8f3ff" stroke="#8250df"/>
+        <text x="860" y="98" font-weight="700" fill="#5a32a3">Neo4j (KF's DB)</text>
+        <g font-size="11" fill="#1b2430">
+          <text x="860" y="124">(:TiaNode:TiaEndpoint …)</text>
+          <text x="860" y="142">-[:CALLS | HANDLES | TESTS]-&gt;</text>
+          <text x="860" y="160">-[:IMPACTS]-&gt; change direction</text>
+          <text x="860" y="178">(:TiaTestCase)-[:COVERS]-&gt;</text>
+          <text x="860" y="196">(:TiaGraphVersion)</text>
+          <text x="860" y="222" fill="#5f6b7a">only the current version</text>
+          <text x="860" y="238" fill="#5f6b7a">per tenant is kept</text>
+        </g>
+      </g>
+      <g stroke="#8250df" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arp)" fill="none">
+        <path d="M215,140 C240,140 245,46 266,46"/>
+        <path d="M215,150 C240,150 245,112 266,112"/>
+        <path d="M215,165 C240,165 245,178 266,178"/>
+        <path d="M215,180 C240,180 245,244 266,244"/>
+        <path d="M500,46 C530,46 525,130 546,135"/>
+        <path d="M500,112 C525,112 525,140 546,142"/>
+        <path d="M500,178 C525,178 525,155 546,152"/>
+        <path d="M500,244 C530,244 525,165 546,165"/>
+        <line x1="710" y1="145" x2="741" y2="145"/>
+      </g>
+    </svg>
+    <figcaption>Four ways the current graph is copied from PostgreSQL into Neo4j. Every one ends in <code>neo4jgraph.sync()</code>.</figcaption>
+  </figure>
+  <ul>
+    <li>Nodes are labelled <code>TiaNode</code> plus a <code>Tia&lt;Type&gt;</code> label (<code>TiaFunction</code>, <code>TiaEndpoint</code>, <code>TiaTest</code>, <code>TiaTable</code>, …) so they never clash with KF's own labels. Relationships carry <code>tia: true</code> and their evidence status, which is never upgraded.</li>
+    <li>After a sync, nodes and relationships from older graph versions of that tenant are deleted. Nothing outside the <code>Tia*</code> labels is ever touched, apart from explicit ontology links.</li>
+    <li>Auto‑sync never runs at the same time as a bridge run of the same tenant (session lock); if the bridge is writing, the sync is skipped because the bridge syncs the current graph itself.</li>
+  </ul>
+
+  <h3 style="margin:18px 0 4px;font-size:15px">13b. Knowledge Fabric bridge (reads and writes Neo4j)</h3>
+  <figure>
+    <svg viewBox="0 0 1000 150">
+      <g font-size="12.5" text-anchor="middle" fill="#1b2430">
+        <rect x="20"  y="45" width="190" height="60" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="115" y="70" font-weight="600">TIA code graph</text><text x="115" y="88" font-size="11" fill="#5f6b7a">graph moved</text>
+        <rect x="270" y="45" width="190" height="60" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="365" y="70" font-weight="600">kf_bridge_run()</text><text x="365" y="88" font-size="11" fill="#5f6b7a">propose links</text>
+        <rect x="520" y="10" width="190" height="50" rx="10" fill="#e8f6ec" stroke="#1a7f37"/><text x="615" y="40">confident → linked</text>
+        <rect x="520" y="90" width="190" height="50" rx="10" fill="#fff8e6" stroke="#b26a00"/><text x="615" y="112">uncertain → review</text><text x="615" y="128" font-size="11" fill="#5f6b7a">human decides</text>
+        <rect x="770" y="45" width="210" height="60" rx="10" fill="#eaf2ff" stroke="#1f6feb"/><text x="875" y="70" font-weight="600">Knowledge Fabric</text><text x="875" y="88" font-size="11" fill="#5f6b7a">document nodes</text>
+      </g>
+      <g stroke="#5f6b7a" stroke-width="2" marker-end="url(#ar)">
+        <line x1="210" y1="75" x2="266" y2="75"/><line x1="460" y1="65" x2="516" y2="38"/><line x1="460" y1="85" x2="516" y2="112"/>
+        <line x1="710" y1="38" x2="766" y2="65"/><line x1="710" y1="112" x2="766" y2="88"/>
+      </g>
+    </svg>
+    <figcaption>Linking code to Knowledge Fabric documents, with a human review step for uncertain links.</figcaption>
+  </figure>
+  <ol>
+    <li>Check the mirror version in Neo4j; re‑sync if it is missing or behind (for example after KF's reset script).</li>
+    <li>Find the KF customer (<code>CustomerRoot</code> node), its domains and product lines.</li>
+    <li>Plan links between TIA nodes and KF nodes (systems, APIs, test cases, stories) and write them with <code>write_bridge()</code>. With <code>scope_policy: required</code> only repositories with a chosen domain and product line are linked.</li>
+    <li>Read the business context back from Neo4j (<code>read_context</code>, <code>read_item_context</code>, <code>read_stories</code>). This is what lets a TIA report say which business functions and stories a change touches.</li>
+    <li>Uncertain links become review items in section 5c (or KF's review inbox); decisions are applied on the next run.</li>
+  </ol>
+
+  <h3 style="margin:18px 0 4px;font-size:15px">13c. Configuration and POC status</h3>
+  <table>
+    <tr><th>Setting</th><th>Where</th><th>Purpose</th></tr>
+    <tr><td><code>NEO4J_URI</code>, <code>NEO4J_USER</code>, <code>NEO4J_PASSWORD</code>, <code>NEO4J_DATABASE</code></td><td>API and worker environment</td><td>Connection to Knowledge Fabric's Neo4j. No default password.</td></tr>
+    <tr><td><code>TIA_NEO4J_AUTO_SYNC=true</code></td><td>API environment</td><td>Copy the graph every time the head moves.</td></tr>
+    <tr><td><code>knowledge_fabric.enabled</code>, <code>customer_id</code>, <code>kf_tenant_id</code></td><td>Section 5c / tenant config</td><td>Turns the bridge on and binds the tenant to a KF customer.</td></tr>
+  </table>
+  <div class="note"><b>POC (192.168.68.17) today:</b> <code>/api/v1/kf/status</code> returns <code>"neo4j_configured": false</code> and <code>"enabled": false</code>. No <code>NEO4J_*</code> variables are set and there is no Neo4j service in the compose files, so nothing is mirrored and section 5c stays off. Everything else in this document works without it.</div>
+  <div class="note"><b>Access:</b> the mirror holds every repository of the tenant and Neo4j does not apply TIA's per‑repository visibility. Grant Neo4j access only to people allowed to see the whole landscape.</div>
+  <div class="refs"><code>tia/neo4jgraph.py: project, sync, write_bridge, read_context</code><code>tia/api.py: mirror_to_neo4j, POST /api/v1/graph/neo4j-sync</code><code>tia/analysis_service.py: kf_link, kf_bridge_run, kf_watchdog</code><code>tia/cli.py: neo4j-sync</code><code>tia/kflinks.py</code><code>tia/kfreview.py</code><code>docs/NEO4J.md</code></div>
+</section>
+
+<!-- ============ 14 ============ -->
+<section class="card step ops" id="s14">
+  <h2><span class="n">14</span>Maintenance and cleanup</h2>
+  <div class="who">Worker maintenance loop, admin endpoints, operator jobs</div>
+  <figure>
+    <svg viewBox="0 0 1000 250">
+      <g font-size="12" text-anchor="middle" fill="#1b2430">
+        <text x="250" y="22" font-weight="700" font-size="13">Automatic (worker)</text>
+        <rect x="40"  y="35" width="200" height="50" rx="10" fill="#f1f4f8" stroke="#8c96a3"/><text x="140" y="57">every 10 min</text><text x="140" y="73" font-size="11" fill="#5f6b7a">kf + scan watchdogs</text>
+        <rect x="260" y="35" width="200" height="50" rx="10" fill="#f1f4f8" stroke="#8c96a3"/><text x="360" y="57">every 15 min</text><text x="360" y="73" font-size="11" fill="#5f6b7a">sweep workspaces &gt; 6 h</text>
+        <rect x="150" y="100" width="200" height="50" rx="10" fill="#f1f4f8" stroke="#8c96a3"/><text x="250" y="122">repo_sweep</text><text x="250" y="138" font-size="11" fill="#5f6b7a">branch moved w/o webhook</text>
+
+        <text x="750" y="22" font-weight="700" font-size="13">On demand (admin / operator)</text>
+        <rect x="540" y="35" width="200" height="50" rx="10" fill="#f1f4f8" stroke="#8c96a3"/><text x="640" y="57">cards/prune</text><text x="640" y="73" font-size="11" fill="#5f6b7a">keep recent + referenced</text>
+        <rect x="760" y="35" width="200" height="50" rx="10" fill="#f1f4f8" stroke="#8c96a3"/><text x="860" y="57">retention enforce</text><text x="860" y="73" font-size="11" fill="#5f6b7a">old data · audit anchor</text>
+        <rect x="650" y="100" width="200" height="50" rx="10" fill="#f1f4f8" stroke="#8c96a3"/><text x="750" y="122">backup / restore</text><text x="750" y="138" font-size="11" fill="#5f6b7a">tia/backup.py</text>
+      </g>
+      <!-- delete cascade -->
+      <rect x="20" y="168" width="960" height="74" rx="12" fill="#ecf8ef" stroke="#a8dbb5"/>
+      <g font-size="12" text-anchor="middle" fill="#1b2430">
+        <rect x="40"  y="184" width="170" height="44" rx="8" fill="#fff" stroke="#1a7f37"/><text x="125" y="203" font-weight="600">DELETE repository</text><text x="125" y="219" font-size="10.5" fill="#5f6b7a">or Purge leftovers</text>
+        <rect x="250" y="184" width="120" height="44" rx="8" fill="#fff" stroke="#8c96a3"/><text x="310" y="211">cards</text>
+        <rect x="390" y="184" width="120" height="44" rx="8" fill="#fff" stroke="#8c96a3"/><text x="450" y="211">analyses</text>
+        <rect x="530" y="184" width="120" height="44" rx="8" fill="#fff" stroke="#8c96a3"/><text x="590" y="211">scan_records</text>
+        <rect x="670" y="184" width="120" height="44" rx="8" fill="#fff" stroke="#8c96a3"/><text x="730" y="211">pull_requests</text>
+        <rect x="810" y="184" width="150" height="44" rx="8" fill="#fff" stroke="#8c96a3"/><text x="885" y="203">registry, access,</text><text x="885" y="219" font-size="10.5">KF scope, workspaces</text>
+      </g>
+      <g stroke="#1a7f37" stroke-width="2" marker-end="url(#arg)"><line x1="210" y1="206" x2="246" y2="206"/></g>
+      <g stroke="#9aa5b1" stroke-width="1.4"><line x1="370" y1="206" x2="390" y2="206"/><line x1="510" y1="206" x2="530" y2="206"/><line x1="650" y1="206" x2="670" y2="206"/><line x1="790" y1="206" x2="810" y2="206"/></g>
+    </svg>
+    <figcaption>Top: routine maintenance. Bottom (green): what deleting a repository now removes.</figcaption>
+  </figure>
+  <div class="new"><b>Repository deletion now cascades.</b> <code>DELETE /api/v1/repositories/{name}</code> → <code>RepoService.remove()</code> → <code>Store.delete_repo()</code> also removes that repository's analyses, scan records, pull requests and KF scope. Before this change, deleted repositories kept showing up in 5b trends and section 7.<br>
+  For leftovers from earlier deletes, use <code>POST /api/v1/admin/purge-unregistered</code> (section 7 button <b>Purge unregistered leftovers</b>). On the POC, run <code>deploy/poc_purge_unregistered.sh</code> after deploying.</div>
+  <div class="refs"><code>tia/worker.py: main</code><code>tia/retention.py</code><code>tia/store.py: delete_repo, purge_unregistered_history</code><code>tia/api.py: purge_unregistered</code></div>
+</section>
+
+<section class="card appx" id="appendix">
+  <h2 style="margin:0 0 4px;font-size:22px;display:flex;align-items:center;gap:10px"><span class="n" style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;color:#fff;font-size:15px">A</span>Appendix: real examples from the two repositories</h2>
+  <div class="who">Everything below was read live from the POC (<code>http://192.168.68.17:9080</code>) on 9 Dec 2026, graph version <code>g-5c115259e28a674a</code>. Long JSON is cut down; anything cut is marked with <code>…</code>.</div>
+  <table>
+    <tr><th></th><th>QiBa-Frontend-React-ADO</th><th>KBFabricIngestion</th></tr>
+    <tr><td>What it is</td><td>React web app (the chat screen, prompt library, login)</td><td>Python backend (ingestion jobs, search API <code>POST /query</code>, scripts)</td></tr>
+    <tr><td>Commit TIA read</td><td><code>5b19354f</code> “Merged PR 5665: import changes”</td><td><code>15654e5d</code> “Merged PR 7425: Revert "added dockerfile"”</td></tr>
+    <tr><td>Files TIA understood</td><td>44 (33 skipped: images, css…)</td><td>388 (3 failed, 561 skipped)</td></tr>
+    <tr><td>Functions</td><td>3,846, but only 72 are in <code>src/</code>; the rest are in <code>.vite/deps</code>, a copy of React/MUI libraries saved in the repo</td><td>1,533</td></tr>
+    <tr><td>Web addresses it offers</td><td>0 (it is a front end)</td><td>44 found, 21 unique (the V1 and V2 folders repeat many), e.g. <code>POST /query</code>, <code>POST /jobs</code>, <code>DELETE /jobs/{}</code></td></tr>
+    <tr><td>Tests found</td><td>0</td><td>103</td></tr>
+    <tr><td>Cards kept</td><td>3 commit cards, 716 file cards</td><td>4 commit cards, 2,033 file cards</td></tr>
+  </table>
+  <div class="note">Tip: the front end’s <code>.vite/deps</code> folder is build output that was committed by mistake. Excluding it (Administration → exclude patterns) would cut about 3,770 library functions out of the graph and make answers about the front end much cleaner.</div>
+</section>
+
+<section class="card appx" id="ax-cards">
+  <h2 style="margin:0 0 6px;font-size:20px">A1. What a card looks like</h2>
+  <p>A <b>card</b> is TIA’s note about the code, so the code itself can be deleted after the scan. There are two kinds:</p>
+  <ul>
+    <li><b>Commit card</b>: one per commit. It lists which files existed (each with a git file id), the commit message title, and a count of configuration settings. It holds no code.</li>
+    <li><b>File card</b>: one per file version. It lists the functions in the file, the web addresses it offers or calls, and the data shapes it defines. It holds names and line numbers, not code.</li>
+  </ul>
+
+  <h3 style="margin:16px 0 4px;font-size:15px">Commit card: QiBa-Frontend-React-ADO</h3>
+  <p style="margin:0">Read with <code>GET /api/v1/repositories/QiBa-Frontend-React-ADO/cards</code>.</p>
+  <pre class="json">{
+  &quot;repo&quot;: &quot;QiBa-Frontend-React-ADO&quot;,
+  &quot;kind&quot;: &quot;remote&quot;,
+  &quot;commit&quot;: &quot;5b19354f7bfc31581dd124085e3176ce8ac99605&quot;,
+  &quot;card&quot;: {
+    &quot;repo&quot;: &quot;QiBa-Frontend-React-ADO&quot;,
+    &quot;commit&quot;: &quot;5b19354f7bfc31581dd124085e3176ce8ac99605&quot;,
+    &quot;parents&quot;: [],
+    &quot;committed_at&quot;: 1756214203.0,
+    &quot;subject&quot;: &quot;Merged PR 5665: import changes&quot;,
+    &quot;issue_keys&quot;: [],
+    &quot;tree&quot;: {
+      &quot;README.md&quot;: &quot;608c545a06458e0a4c3015ed92a0149eb7af2034&quot;,
+      &quot;.gitignore&quot;: &quot;a547bf36d8d11a4f89c59c144f24795749086dd1&quot;,
+      &quot;index.html&quot;: &quot;afb7883879d229e7bce1e6b1aa96b82a739c06d5&quot;,
+      &quot;src/App.css&quot;: &quot;cebcb4f74a1bb71027516b3acf33e7e380146ea8&quot;,
+      &quot;…&quot;: &quot;106 more files (path → git file id)&quot;
+    },
+    &quot;source&quot;: &quot;temporary&quot;,
+    &quot;created_at&quot;: &quot;2026-12-08T11:09:06.672480+00:00&quot;,
+    &quot;config_summary&quot;: {
+      &quot;configuration_files&quot;: 0,
+      &quot;reads&quot;: 0,
+      &quot;keys&quot;: 0
+    }
+  },
+  &quot;counts&quot;: {
+    &quot;commit_cards&quot;: 3,
+    &quot;file_cards&quot;: 716
+  }
+}</pre>
+
+  <h3 style="margin:16px 0 4px;font-size:15px">Commit card: KBFabricIngestion</h3>
+  <p style="margin:0">The same shape. This repository has 16 configuration files, which together hold 4,028 settings, and 135 places in the code read a setting. Only fingerprints of the values are kept, never the values themselves.</p>
+  <pre class="json">{
+  &quot;repo&quot;: &quot;KBFabricIngestion&quot;,
+  &quot;kind&quot;: &quot;remote&quot;,
+  &quot;commit&quot;: &quot;15654e5d9d194dd5d5174722175a3efe98f903df&quot;,
+  &quot;card&quot;: {
+    &quot;repo&quot;: &quot;KBFabricIngestion&quot;,
+    &quot;commit&quot;: &quot;15654e5d9d194dd5d5174722175a3efe98f903df&quot;,
+    &quot;parents&quot;: [],
+    &quot;committed_at&quot;: 1776662613.0,
+    &quot;subject&quot;: &quot;Merged PR 7425: Revert \&quot;added dockerfile\&quot;&quot;,
+    &quot;issue_keys&quot;: [],
+    &quot;tree&quot;: {
+      &quot;README.md&quot;: &quot;0ca446aab9d09eac8625b53e3df8da661976c458&quot;,
+      &quot;KFabric - Ingestion V2/=0.6.13&quot;: &quot;25ee0ae02f970af2d211fc2156cf9e384e236abd&quot;,
+      &quot;KFabric - Ingestion V2/=3.1.0,&quot;: &quot;e69de29bb2d1d6434b8b29ae775ad8c2e48c5391&quot;,
+      &quot;KFabric - Ingestion V2/README.md&quot;: &quot;6da58b931172afc95359ca604ab78f84ab83eacd&quot;,
+      &quot;…&quot;: &quot;4511 more files (path → git file id)&quot;
+    },
+    &quot;source&quot;: &quot;temporary&quot;,
+    &quot;created_at&quot;: &quot;2026-12-08T11:09:35.429246+00:00&quot;,
+    &quot;config_summary&quot;: {
+      &quot;configuration_files&quot;: 16,
+      &quot;reads&quot;: 135,
+      &quot;keys&quot;: 4028
+    }
+  },
+  &quot;counts&quot;: {
+    &quot;commit_cards&quot;: 4,
+    &quot;file_cards&quot;: 2033
+  }
+}</pre>
+
+  <h3 style="margin:16px 0 4px;font-size:15px">File card: <code>src/components/ChatComp.jsx</code> (front end)</h3>
+  <p style="margin:0">In plain words, this card says the chat screen has 22 functions. <code>fetchPrompts</code> loads the prompt list with <b>GET /prompts</b>, and <code>submitPrompt</code> sends the question with <b>POST /knowledge/live-response-stream</b>. The server address comes from the settings <code>VITE_API_URL</code> and <code>VITE_STREAM_V2_API_BASE_URL</code>. The screen also has one file-upload box.</p>
+  <pre class="json">{
+  &quot;repo&quot;: &quot;QiBa-Frontend-React-ADO&quot;,
+  &quot;extractor_version&quot;: &quot;py-11+java-9+data-2+go-3+cs-3+kt-2+ts-5+gen-2&quot;,
+  &quot;functions&quot;: [
+    {
+      &quot;name&quot;: &quot;ChatComp&quot;,
+      &quot;line&quot;: 51
+    },
+    {
+      &quot;name&quot;: &quot;handleCopy&quot;,
+      &quot;line&quot;: 221
+    },
+    {
+      &quot;name&quot;: &quot;handleFileClick&quot;,
+      &quot;line&quot;: 229
+    },
+    {
+      &quot;name&quot;: &quot;handleMenu&quot;,
+      &quot;line&quot;: 235
+    },
+    {
+      &quot;name&quot;: &quot;handleMenuClose&quot;,
+      &quot;line&quot;: 241
+    },
+    {
+      &quot;name&quot;: &quot;savePrompt&quot;,
+      &quot;line&quot;: 245
+    },
+    &quot;… 16 more functions&quot;
+  ],
+  &quot;function_example&quot;: {
+    &quot;id&quot;: &quot;QiBa-Frontend-React-ADO:src/components/ChatComp.jsx::fetchPrompts&quot;,
+    &quot;qualname&quot;: &quot;fetchPrompts&quot;,
+    &quot;line&quot;: 324,
+    &quot;end_line&quot;: 340,
+    &quot;hash&quot;: &quot;83e28b83ac560bfd&quot;,
+    &quot;calls&quot;: [
+      &quot;error&quot;,
+      &quot;fetch&quot;,
+      &quot;getItem&quot;,
+      &quot;json&quot;,
+      &quot;setPromptList&quot;
+    ]
+  },
+  &quot;callsites&quot;: [
+    {
+      &quot;line&quot;: 329,
+      &quot;function_id&quot;: &quot;QiBa-Frontend-React-ADO:src/components/ChatComp.jsx::fetchPrompts&quot;,
+      &quot;method&quot;: &quot;GET&quot;,
+      &quot;norm_path&quot;: &quot;/prompts&quot;,
+      &quot;base_kind&quot;: &quot;config_key&quot;,
+      &quot;base_value&quot;: &quot;VITE_API_URL&quot;
+    },
+    {
+      &quot;line&quot;: 388,
+      &quot;function_id&quot;: &quot;QiBa-Frontend-React-ADO:src/components/ChatComp.jsx::submitPrompt&quot;,
+      &quot;method&quot;: &quot;POST&quot;,
+      &quot;norm_path&quot;: &quot;/knowledge/live-response-stream&quot;,
+      &quot;base_kind&quot;: &quot;config_key&quot;,
+      &quot;base_value&quot;: &quot;VITE_STREAM_V2_API_BASE_URL&quot;
+    }
+  ],
+  &quot;js_bases&quot;: {
+    &quot;src/components/ChatComp.jsx&quot;: {
+      &quot;BASE_STREAM_URL&quot;: [
+        &quot;config_key&quot;,
+        &quot;VITE_STREAM_API_URL&quot;,
+        &quot;&quot;
+      ],
+      &quot;BASE_URL&quot;: [
+        &quot;config_key&quot;,
+        &quot;VITE_API_URL&quot;,
+        &quot;&quot;
+      ],
+      &quot;BASE_STREAM_URL_V2&quot;: [
+        &quot;config_key&quot;,
+        &quot;VITE_STREAM_V2_API_BASE_URL&quot;,
+        &quot;&quot;
+      ]
+    }
+  },
+  &quot;ui_facts&quot;: [
+    {
+      &quot;kind&quot;: &quot;template&quot;,
+      &quot;framework&quot;: &quot;react&quot;,
+      &quot;elements&quot;: [
+        {
+          &quot;tag&quot;: &quot;input&quot;,
+          &quot;line&quot;: 1074,
+          &quot;type&quot;: &quot;file&quot;,
+          &quot;actions&quot;: [
+            &quot;onChange&quot;
+          ]
+        }
+      ]
+    }
+  ]
+}</pre>
+
+  <h3 style="margin:16px 0 4px;font-size:15px">File card: <code>retriever_api.py</code> (backend)</h3>
+  <p style="margin:0">In plain words, this file offers <b>POST /query</b> and <b>GET /health</b>. A query must include <code>query</code> (text). <code>top_k_semantic</code> and <code>top_k_graph</code> are optional numbers from 1 to 50, with a default of 10.</p>
+  <pre class="json">{
+  &quot;repo&quot;: &quot;KBFabricIngestion&quot;,
+  &quot;endpoints&quot;: [
+    {
+      &quot;id&quot;: &quot;KBFabricIngestion:POST /query&quot;,
+      &quot;method&quot;: &quot;POST&quot;,
+      &quot;path&quot;: &quot;/query&quot;,
+      &quot;handler&quot;: &quot;query&quot;,
+      &quot;file&quot;: &quot;KFabric - Ingestion V2/kbfabric_ingest/retrieval/retriever_api.py&quot;,
+      &quot;line&quot;: 137,
+      &quot;request_schemas&quot;: [
+        &quot;QueryRequest&quot;
+      ],
+      &quot;response_schema&quot;: &quot;QueryResponse&quot;
+    },
+    {
+      &quot;id&quot;: &quot;KBFabricIngestion:GET /health&quot;,
+      &quot;method&quot;: &quot;GET&quot;,
+      &quot;path&quot;: &quot;/health&quot;,
+      &quot;handler&quot;: &quot;health&quot;,
+      &quot;file&quot;: &quot;KFabric - Ingestion V2/kbfabric_ingest/retrieval/retriever_api.py&quot;,
+      &quot;line&quot;: 172,
+      &quot;request_schemas&quot;: [],
+      &quot;response_schema&quot;: null
+    }
+  ],
+  &quot;schemas&quot;: [
+    {
+      &quot;name&quot;: &quot;QueryRequest&quot;,
+      &quot;fields&quot;: {
+        &quot;intent&quot;: {
+          &quot;type&quot;: &quot;str&quot;,
+          &quot;required&quot;: false,
+          &quot;default&quot;: &quot;any&quot;
+        },
+        &quot;query&quot;: {
+          &quot;type&quot;: &quot;str&quot;,
+          &quot;required&quot;: true
+        },
+        &quot;domain&quot;: {
+          &quot;type&quot;: &quot;str&quot;,
+          &quot;required&quot;: false,
+          &quot;default&quot;: &quot;corporate_commercial&quot;
+        },
+        &quot;top_k_semantic&quot;: {
+          &quot;type&quot;: &quot;int&quot;,
+          &quot;required&quot;: false,
+          &quot;constraints&quot;: {
+            &quot;minimum&quot;: 1,
+            &quot;maximum&quot;: 50
+          },
+          &quot;default&quot;: 10
+        },
+        &quot;top_k_graph&quot;: {
+          &quot;type&quot;: &quot;int&quot;,
+          &quot;required&quot;: false,
+          &quot;constraints&quot;: {
+            &quot;minimum&quot;: 1,
+            &quot;maximum&quot;: 50
+          },
+          &quot;default&quot;: 10
+        }
+      },
+      &quot;line&quot;: 49
+    },
+    &quot;… 6 more data shapes&quot;
+  ],
+  &quot;functions&quot;: [
+    {
+      &quot;id&quot;: &quot;KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/retrieval/retriever_api.py::query&quot;,
+      &quot;qualname&quot;: &quot;query&quot;,
+      &quot;line&quot;: 137,
+      &quot;end_line&quot;: 158,
+      &quot;signature&quot;: {
+        &quot;params&quot;: [
+          {
+            &quot;name&quot;: &quot;req&quot;,
+            &quot;kind&quot;: &quot;positional&quot;,
+            &quot;default&quot;: false
+          }
+        ],
+        &quot;returns&quot;: &quot;QueryResponse&quot;
+      },
+      &quot;calls&quot;: [
+        &quot;ChunkItem&quot;,
+        &quot;DetectedDomain&quot;,
+        &quot;PathItem&quot;,
+        &quot;QueryResponse&quot;,
+        &quot;RetrievalMetadata&quot;,
+        &quot;_coerce_path&quot;,
+        &quot;dep:QueryRequest&quot;,
+        &quot;get&quot;,
+        &quot;post&quot;,
+        &quot;retrieve&quot;
+      ]
+    },
+    &quot;… 3 more functions&quot;
+  ]
+}</pre>
+  <div class="note">File cards are not served by the API (they live in the <code>file_extracts</code> table). The two above were produced by TIA’s own file reader (<code>tia.readerproc.read_one</code>) from local copies of the same files, so line numbers can differ slightly from the POC copy.</div>
+</section>
+
+<section class="card appx" id="ax-nodes">
+  <h2 style="margin:0 0 6px;font-size:20px">A2. Nodes: the things TIA knows about</h2>
+  <p>After a scan, the file cards are joined into one map. Every <b>thing</b> on the map is a node, and every <b>connection</b> between things is an edge. This picture uses real nodes from both repositories:</p>
+  <figure>
+    <svg viewBox="0 0 1000 340">
+      <rect x="15" y="15" width="465" height="310" rx="12" fill="#f3f8ff" stroke="#b6cdf0"/>
+      <text x="30" y="38" font-size="13" font-weight="700" fill="#1f6feb">QiBa-Frontend-React-ADO</text>
+      <rect x="520" y="15" width="465" height="310" rx="12" fill="#f6f2ff" stroke="#cdb8f0"/>
+      <text x="535" y="38" font-size="13" font-weight="700" fill="#8250df">KBFabricIngestion</text>
+      <g font-size="12" text-anchor="middle" fill="#1b2430">
+        <rect x="40" y="60" width="170" height="46" rx="8" fill="#fff" stroke="#1f6feb"/><text x="125" y="80" font-weight="600">ChatComp</text><text x="125" y="96" font-size="10.5" fill="#5f6b7a">function · chat screen</text>
+        <rect x="250" y="60" width="200" height="46" rx="8" fill="#fff" stroke="#1f6feb"/><text x="350" y="80" font-weight="600">EditableTagCards</text><text x="350" y="96" font-size="10.5" fill="#5f6b7a">function · prompt library</text>
+        <rect x="145" y="150" width="180" height="46" rx="8" fill="#fff" stroke="#1f6feb"/><text x="235" y="170" font-weight="600">fetchPrompts</text><text x="235" y="186" font-size="10.5" fill="#5f6b7a">function</text>
+        <rect x="115" y="240" width="240" height="46" rx="8" fill="#fff" stroke="#1f6feb" stroke-dasharray="0"/><text x="235" y="260" font-weight="600">web request · ChatComp.jsx:97</text><text x="235" y="276" font-size="10.5" fill="#5f6b7a">call site · GET /prompts</text>
+        <text x="235" y="310" font-size="11" fill="#b26a00">which server? unknown: address comes from VITE_API_URL</text>
+
+        <rect x="535" y="55" width="200" height="46" rx="8" fill="#fff" stroke="#8250df"/><text x="635" y="75" font-weight="600">KBFabricIngestion</text><text x="635" y="91" font-size="10.5" fill="#5f6b7a">service</text>
+        <rect x="765" y="55" width="200" height="46" rx="8" fill="#fff" stroke="#8250df"/><text x="865" y="75" font-weight="600">query()</text><text x="865" y="91" font-size="10.5" fill="#5f6b7a">function · retriever_api.py</text>
+        <rect x="645" y="148" width="200" height="50" rx="8" fill="#ede6fb" stroke="#8250df" stroke-width="2"/><text x="745" y="170" font-weight="700">POST /query</text><text x="745" y="187" font-size="10.5" fill="#5f6b7a">endpoint (web address)</text>
+        <rect x="535" y="250" width="180" height="46" rx="8" fill="#fff" stroke="#8250df"/><text x="625" y="270" font-weight="600">QueryRequest</text><text x="625" y="286" font-size="10.5" fill="#5f6b7a">schema (data shape)</text>
+        <rect x="765" y="250" width="200" height="46" rx="8" fill="#fff" stroke="#b26a00" stroke-dasharray="5 3"/><text x="865" y="270" font-weight="600">20_golden_checks.py:47</text><text x="865" y="286" font-size="10.5" fill="#5f6b7a">call site in a script</text>
+      </g>
+      <g stroke="#1f6feb" stroke-width="2" fill="none" marker-end="url(#arb)">
+        <line x1="125" y1="106" x2="200" y2="148"/><line x1="350" y1="106" x2="272" y2="148"/><line x1="235" y1="196" x2="235" y2="238"/>
+      </g>
+      <g stroke="#8250df" stroke-width="2" fill="none" marker-end="url(#arp)">
+        <line x1="635" y1="101" x2="705" y2="146"/><line x1="865" y1="101" x2="790" y2="146"/><line x1="700" y1="198" x2="640" y2="248"/>
+      </g>
+      <g stroke="#b26a00" stroke-width="2" fill="none" stroke-dasharray="6 4" marker-end="url(#aro)"><line x1="860" y1="250" x2="800" y2="200"/></g>
+      <g font-size="10.5" fill="#5f6b7a">
+        <text x="120" y="132">runs</text><text x="318" y="132">runs</text><text x="242" y="222">makes request</text>
+        <text x="610" y="128">offers</text><text x="835" y="128">answers</text><text x="590" y="228">uses shape</text>
+        <text x="842" y="232" fill="#b26a00">guessed: calls</text>
+      </g>
+    </svg>
+    <figcaption>Solid arrows were seen in the code. The dashed orange arrow is a guess (see A4). The front end’s request is not linked to any backend because its server address is a setting.</figcaption>
+  </figure>
+  <table>
+    <tr><th>Node type</th><th>Plain meaning</th><th>Real example</th><th>How many</th></tr>
+    <tr><td><code>service</code></td><td>A whole application</td><td>KBFabricIngestion</td><td>2</td></tr>
+    <tr><td><code>endpoint</code></td><td>A web address the app answers</td><td><code>POST /query</code>, <code>DELETE /jobs/{}</code></td><td>21</td></tr>
+    <tr><td><code>function</code></td><td>A piece of code with a name</td><td><code>fetchPrompts</code>, <code>query</code></td><td>5,375</td></tr>
+    <tr><td><code>callsite</code></td><td>A line that sends a web request</td><td><code>ChatComp.jsx:97</code></td><td>581</td></tr>
+    <tr><td><code>test</code></td><td>An automated test</td><td><code>test_query</code> in <code>scripts/test_api.py</code></td><td>103</td></tr>
+    <tr><td><code>schema</code></td><td>A data shape sent or returned</td><td><code>QueryRequest</code>, <code>ChunkItem</code></td><td>34</td></tr>
+    <tr><td><code>type</code></td><td>A class</td><td><code>EmbeddingsClient</code>, <code>ChatLLMClient</code></td><td>216</td></tr>
+    <tr><td><code>table</code></td><td>Something that looks like a database table</td><td><code>neo4j</code>, <code>weaviate</code> (from <code>cleanup_databases.py</code>)</td><td>5</td></tr>
+  </table>
+  <p style="margin:6px 0 0">The real node records, from <code>GET /api/v1/graph?level=function</code>:</p>
+  <pre class="json">[
+  {
+    &quot;id&quot;: &quot;svc:KBFabricIngestion&quot;,
+    &quot;type&quot;: &quot;service&quot;,
+    &quot;label&quot;: &quot;KBFabricIngestion&quot;,
+    &quot;repo&quot;: &quot;KBFabricIngestion&quot;,
+    &quot;service&quot;: &quot;KBFabricIngestion&quot;,
+    &quot;endpoints&quot;: 44,
+    &quot;functions&quot;: 1533,
+    &quot;schemas&quot;: 64,
+    &quot;callsites&quot;: 571,
+    &quot;tests&quot;: 103,
+    &quot;unresolved_calls&quot;: 545,
+    &quot;files_failed&quot;: 3,
+    &quot;unsupported_files&quot;: 561,
+    &quot;commit&quot;: &quot;15654e5d9d194dd5d5174722175a3efe98f903df&quot;
+  },
+  {
+    &quot;id&quot;: &quot;KBFabricIngestion:POST /query&quot;,
+    &quot;type&quot;: &quot;endpoint&quot;,
+    &quot;label&quot;: &quot;POST /query&quot;,
+    &quot;repo&quot;: &quot;KBFabricIngestion&quot;,
+    &quot;service&quot;: &quot;KBFabricIngestion&quot;,
+    &quot;file&quot;: &quot;KFabric - Ingestion/kbfabric_ingest/retrieval/retriever_api.py&quot;,
+    &quot;line&quot;: 137,
+    &quot;unresolved&quot;: false
+  },
+  {
+    &quot;id&quot;: &quot;QiBa-Frontend-React-ADO:src/components/ChatComp.jsx::fetchPrompts&quot;,
+    &quot;type&quot;: &quot;function&quot;,
+    &quot;label&quot;: &quot;fetchPrompts&quot;,
+    &quot;repo&quot;: &quot;QiBa-Frontend-React-ADO&quot;,
+    &quot;service&quot;: &quot;QiBa-Frontend-React-ADO&quot;,
+    &quot;file&quot;: &quot;src/components/ChatComp.jsx&quot;,
+    &quot;line&quot;: 95,
+    &quot;unresolved&quot;: false
+  },
+  {
+    &quot;id&quot;: &quot;QiBa-Frontend-React-ADO:src/components/ChatComp.jsx:97&quot;,
+    &quot;type&quot;: &quot;callsite&quot;,
+    &quot;label&quot;: &quot;call src/components/ChatComp.jsx:97&quot;,
+    &quot;repo&quot;: &quot;QiBa-Frontend-React-ADO&quot;,
+    &quot;service&quot;: &quot;QiBa-Frontend-React-ADO&quot;,
+    &quot;file&quot;: &quot;src/components/ChatComp.jsx&quot;,
+    &quot;line&quot;: 97,
+    &quot;unresolved&quot;: true
+  },
+  {
+    &quot;id&quot;: &quot;KBFabricIngestion:KFabric - Ingestion V2/scripts/test_api.py::test_query&quot;,
+    &quot;type&quot;: &quot;test&quot;,
+    &quot;label&quot;: &quot;test_query&quot;,
+    &quot;repo&quot;: &quot;KBFabricIngestion&quot;,
+    &quot;service&quot;: &quot;KBFabricIngestion&quot;,
+    &quot;file&quot;: &quot;KFabric - Ingestion V2/scripts/test_api.py&quot;,
+    &quot;line&quot;: 10,
+    &quot;unresolved&quot;: false
+  },
+  {
+    &quot;id&quot;: &quot;KBFabricIngestion:schema:QueryRequest&quot;,
+    &quot;type&quot;: &quot;schema&quot;,
+    &quot;label&quot;: &quot;QueryRequest&quot;,
+    &quot;repo&quot;: &quot;KBFabricIngestion&quot;,
+    &quot;service&quot;: &quot;KBFabricIngestion&quot;,
+    &quot;file&quot;: &quot;KFabric - Ingestion/kbfabric_ingest/retrieval/retriever_api.py&quot;,
+    &quot;line&quot;: 49,
+    &quot;unresolved&quot;: false
+  },
+  {
+    &quot;id&quot;: &quot;table:private:KBFabricIngestion:neo4j&quot;,
+    &quot;type&quot;: &quot;table&quot;,
+    &quot;label&quot;: &quot;neo4j&quot;,
+    &quot;repo&quot;: &quot;KBFabricIngestion&quot;,
+    &quot;file&quot;: &quot;KFabric - Ingestion V2/scripts/cleanup_databases.py&quot;,
+    &quot;line&quot;: 67,
+    &quot;unresolved&quot;: false
+  },
+  {
+    &quot;id&quot;: &quot;KBFabricIngestion:KFabric - Ingestion V2/custom_ml/embeddings/embeddings_client.py::EmbeddingsClient&quot;,
+    &quot;type&quot;: &quot;type&quot;,
+    &quot;label&quot;: &quot;class EmbeddingsClient&quot;,
+    &quot;repo&quot;: &quot;KBFabricIngestion&quot;,
+    &quot;service&quot;: &quot;KBFabricIngestion&quot;,
+    &quot;file&quot;: &quot;KFabric - Ingestion V2/custom_ml/embeddings/embeddings_client.py&quot;,
+    &quot;line&quot;: 48,
+    &quot;unresolved&quot;: false,
+    &quot;kind&quot;: &quot;class&quot;
+  }
+]</pre>
+</section>
+
+<section class="card appx" id="ax-edges">
+  <h2 style="margin:0 0 6px;font-size:20px">A3. Edges: how things are connected</h2>
+  <table>
+    <tr><th>Edge</th><th>Plain meaning</th><th>Real example</th><th>Seen in code</th><th>Guessed</th></tr>
+    <tr><td><code>CALLS</code></td><td>A runs B</td><td><code>EditableTagCards</code> runs <code>fetchPrompts</code></td><td>8,080</td><td>6,728</td></tr>
+    <tr><td><code>HANDLES</code></td><td>This function answers this web address</td><td><code>query()</code> answers <code>POST /query</code></td><td>44</td><td>–</td></tr>
+    <tr><td><code>EXPOSES</code></td><td>The app offers this web address</td><td>KBFabricIngestion offers <code>POST /query</code></td><td>44</td><td>–</td></tr>
+    <tr><td><code>ISSUES</code></td><td>The function sends a web request on this line</td><td><code>fetchPrompts</code> sends a request at <code>ChatComp.jsx:97</code></td><td>439</td><td>–</td></tr>
+    <tr><td><code>USES_SCHEMA</code></td><td>The web address uses this data shape</td><td><code>GET /health/live</code> returns <code>LivenessResponse</code></td><td>24</td><td>–</td></tr>
+    <tr><td><code>READS</code> / <code>WRITES</code></td><td>Reads from or writes to a data store</td><td><code>cleanup_neo4j</code> reads <code>neo4j</code></td><td>5 / 5</td><td>–</td></tr>
+    <tr><td><code>CONSUMES_API</code></td><td>A request line calls this web address</td><td><code>20_golden_checks.py:47</code> calls <code>POST /query</code></td><td>–</td><td>26</td></tr>
+    <tr><td><code>TESTS</code></td><td>This test checks this code</td><td><code>test_query</code> checks <code>_get_ray_python_path</code></td><td>–</td><td>562</td></tr>
+    <tr><td><code>INHERITS</code></td><td>Class A is built on class B</td><td><code>DocumentParser</code> is built on <code>BaseParser</code></td><td>–</td><td>2</td></tr>
+  </table>
+  <p style="margin:6px 0 0">Real edge records that were seen in the code (<code>status: source_confirmed</code>):</p>
+  <pre class="json">[
+  {
+    &quot;source&quot;: &quot;KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/retrieval/retriever_api.py::query&quot;,
+    &quot;target&quot;: &quot;KBFabricIngestion:POST /query&quot;,
+    &quot;rel&quot;: &quot;HANDLES&quot;,
+    &quot;status&quot;: &quot;source_confirmed&quot;,
+    &quot;strategy&quot;: &quot;extract&quot;
+  },
+  {
+    &quot;source&quot;: &quot;svc:KBFabricIngestion&quot;,
+    &quot;target&quot;: &quot;KBFabricIngestion:POST /query&quot;,
+    &quot;rel&quot;: &quot;EXPOSES&quot;,
+    &quot;status&quot;: &quot;source_confirmed&quot;,
+    &quot;strategy&quot;: &quot;extract&quot;
+  },
+  {
+    &quot;source&quot;: &quot;QiBa-Frontend-React-ADO:src/components/Prompt Library/EditableCards.jsx::EditableTagCards&quot;,
+    &quot;target&quot;: &quot;QiBa-Frontend-React-ADO:src/components/ChatComp.jsx::fetchPrompts&quot;,
+    &quot;rel&quot;: &quot;CALLS&quot;,
+    &quot;status&quot;: &quot;source_confirmed&quot;,
+    &quot;strategy&quot;: &quot;extract&quot;
+  },
+  {
+    &quot;source&quot;: &quot;QiBa-Frontend-React-ADO:src/components/ChatComp.jsx::fetchPrompts&quot;,
+    &quot;target&quot;: &quot;QiBa-Frontend-React-ADO:src/components/ChatComp.jsx:97&quot;,
+    &quot;rel&quot;: &quot;ISSUES&quot;,
+    &quot;status&quot;: &quot;source_confirmed&quot;,
+    &quot;strategy&quot;: &quot;extract&quot;
+  },
+  {
+    &quot;source&quot;: &quot;KBFabricIngestion:KFabric - Ingestion V2/scripts/cleanup_databases.py::cleanup_neo4j&quot;,
+    &quot;target&quot;: &quot;table:private:KBFabricIngestion:neo4j&quot;,
+    &quot;rel&quot;: &quot;READS&quot;,
+    &quot;status&quot;: &quot;source_confirmed&quot;,
+    &quot;strategy&quot;: &quot;sql&quot;
+  },
+  {
+    &quot;source&quot;: &quot;KBFabricIngestion:POST /query&quot;,
+    &quot;target&quot;: &quot;KBFabricIngestion:schema:QueryResponse&quot;,
+    &quot;rel&quot;: &quot;USES_SCHEMA&quot;,
+    &quot;status&quot;: &quot;source_confirmed&quot;,
+    &quot;strategy&quot;: &quot;extract&quot;
+  }
+]</pre>
+</section>
+
+<section class="card appx" id="ax-inferred">
+  <h2 style="margin:0 0 6px;font-size:20px">A4. Guessed links (“inferred”)</h2>
+  <p>Sometimes the code does not say exactly what it connects to. TIA then makes a careful guess, marks it <code>"status": "inferred"</code>, names the <code>rule</code> it used, and treats it as a lead, not a fact. Confirmed links are always followed first. These are real guesses from the two repositories.</p>
+
+  <div class="faq">
+    <div class="q">1. A script that calls the search API <span class="pill guess">guessed · 26 like this</span></div>
+    <div class="a"><code>20_golden_checks.py</code> line 47 sends a request to a URL ending in <code>/query</code>, but the server address is a variable. Only one web address in all the scanned code is <code>POST /query</code>, so TIA links them (rule <code>INF-PATH-UNIQUE</code>, “the path is unique”).</div>
+    <pre class="json">{
+  &quot;source&quot;: &quot;KBFabricIngestion:KFabric - Ingestion V2/20_golden_checks.py:47&quot;,
+  &quot;target&quot;: &quot;KBFabricIngestion:POST /query&quot;,
+  &quot;rel&quot;: &quot;CONSUMES_API&quot;,
+  &quot;status&quot;: &quot;inferred&quot;,
+  &quot;strategy&quot;: &quot;R5&quot;,
+  &quot;rule&quot;: &quot;INF-PATH-UNIQUE&quot;,
+  &quot;evidence&quot;: [
+    &quot;KBFabricIngestion:KFabric - Ingestion V2/20_golden_checks.py:47&quot;
+  ]
+}</pre>
+  </div>
+
+  <div class="faq">
+    <div class="q">2. A test matched by its file name <span class="pill guess">guessed · 562 like this</span></div>
+    <div class="a"><code>scripts/test_api.py</code> is named like <code>scheduler/api.py</code>, so TIA guesses that its test <code>test_query</code> checks functions in <code>api.py</code>, such as <code>_get_ray_python_path</code> (rule <code>INF-TEST-NAMING</code>). It is a weak guess, and in this case probably wrong. That is why such tests get priority 3 (“naming only”) in test recommendations.</div>
+    <pre class="json">{
+  &quot;source&quot;: &quot;KBFabricIngestion:KFabric - Ingestion V2/scripts/test_api.py::test_query&quot;,
+  &quot;target&quot;: &quot;KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/api.py::_get_ray_python_path&quot;,
+  &quot;rel&quot;: &quot;TESTS&quot;,
+  &quot;status&quot;: &quot;inferred&quot;,
+  &quot;strategy&quot;: &quot;test-naming&quot;,
+  &quot;rule&quot;: &quot;INF-TEST-NAMING&quot;
+}</pre>
+  </div>
+
+  <div class="faq">
+    <div class="q">3. Two functions with the same name <span class="pill guess">guessed · 5,550 like this</span></div>
+    <div class="a">The front end’s <code>Navbar</code> calls <code>useState</code>. TIA found two functions named <code>useState</code> (both inside the copied <code>.vite/deps</code> library files), cannot tell which one is meant, and links to both (rule <code>INF-CALL-AMBIGUOUS</code>).</div>
+    <pre class="json">[
+  {
+    &quot;source&quot;: &quot;QiBa-Frontend-React-ADO:src/common/Navbar.jsx::Navbar&quot;,
+    &quot;target&quot;: &quot;QiBa-Frontend-React-ADO:.vite/deps/chunk-FSA6OBXQ.js::exports.useState&quot;,
+    &quot;rel&quot;: &quot;CALLS&quot;,
+    &quot;status&quot;: &quot;inferred&quot;,
+    &quot;strategy&quot;: &quot;extract&quot;,
+    &quot;rule&quot;: &quot;INF-CALL-AMBIGUOUS&quot;
+  },
+  {
+    &quot;source&quot;: &quot;QiBa-Frontend-React-ADO:src/common/Navbar.jsx::Navbar&quot;,
+    &quot;target&quot;: &quot;QiBa-Frontend-React-ADO:.vite/deps/react-dom_client.js::useState&quot;,
+    &quot;rel&quot;: &quot;CALLS&quot;,
+    &quot;status&quot;: &quot;inferred&quot;,
+    &quot;strategy&quot;: &quot;extract&quot;,
+    &quot;rule&quot;: &quot;INF-CALL-AMBIGUOUS&quot;
+  }
+]</pre>
+  </div>
+
+  <div class="faq">
+    <div class="q">4. One call, two possible targets at run time <span class="pill guess">guessed · 1,178 like this</span></div>
+    <div class="a"><code>ChatLLMClient.call_with_system_user</code> ends up in either <code>_call_chat_api</code> or <code>_call_generate_api</code>, depending on settings. TIA links both (rule <code>INF-CALL-POLYMORPHIC</code>).</div>
+    <pre class="json">[
+  {
+    &quot;source&quot;: &quot;KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/_common/chat_client.py::ChatLLMClient.call_with_system_user&quot;,
+    &quot;target&quot;: &quot;KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/_common/chat_client.py::ChatLLMClient._call_chat_api&quot;,
+    &quot;rel&quot;: &quot;CALLS&quot;,
+    &quot;status&quot;: &quot;inferred&quot;,
+    &quot;strategy&quot;: &quot;extract&quot;,
+    &quot;rule&quot;: &quot;INF-CALL-POLYMORPHIC&quot;
+  },
+  {
+    &quot;source&quot;: &quot;KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/_common/chat_client.py::ChatLLMClient.call_with_system_user&quot;,
+    &quot;target&quot;: &quot;KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/_common/chat_client.py::ChatLLMClient._call_generate_api&quot;,
+    &quot;rel&quot;: &quot;CALLS&quot;,
+    &quot;status&quot;: &quot;inferred&quot;,
+    &quot;strategy&quot;: &quot;extract&quot;,
+    &quot;rule&quot;: &quot;INF-CALL-POLYMORPHIC&quot;
+  }
+]</pre>
+  </div>
+
+  <div class="faq">
+    <div class="q">5. Two classes with the same name in two folders <span class="pill guess">guessed · 2 like this</span></div>
+    <div class="a"><code>DocumentParser</code> is built on <code>BaseParser</code>, but there is a <code>BaseParser</code> in both <code>KFabric - Ingestion</code> and <code>KFabric - Ingestion V2</code>. TIA links both (rule <code>INF-INHERITS-AMBIGUOUS</code>). The repository holds two copies of the code (V1 and V2), and that causes many of the duplicate answers below.</div>
+    <pre class="json">[
+  {
+    &quot;source&quot;: &quot;KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/parser.py::DocumentParser&quot;,
+    &quot;target&quot;: &quot;KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/base_parser.py::BaseParser&quot;,
+    &quot;rel&quot;: &quot;INHERITS&quot;,
+    &quot;status&quot;: &quot;inferred&quot;,
+    &quot;strategy&quot;: &quot;extract&quot;,
+    &quot;rule&quot;: &quot;INF-INHERITS-AMBIGUOUS&quot;
+  },
+  {
+    &quot;source&quot;: &quot;KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/parser.py::DocumentParser&quot;,
+    &quot;target&quot;: &quot;KBFabricIngestion:KFabric - Ingestion/kbfabric_ingest/ingest/base_parser.py::BaseParser&quot;,
+    &quot;rel&quot;: &quot;INHERITS&quot;,
+    &quot;status&quot;: &quot;inferred&quot;,
+    &quot;strategy&quot;: &quot;extract&quot;,
+    &quot;rule&quot;: &quot;INF-INHERITS-AMBIGUOUS&quot;
+  }
+]</pre>
+  </div>
+</section>
+
+<section class="card appx" id="ax-faq">
+  <h2 style="margin:0 0 6px;font-size:20px">A5. FAQ: real questions and real answers</h2>
+  <p>Each question below was typed into <b>Ask TIA</b> exactly as shown (<code>POST /api/v1/chat</code> with <code>{"question": "…", "repository": "…"}</code>). The short answer is plain English, and the JSON is what TIA actually returned.</p>
+
+  <div class="faq">
+    <div class="q">Q1. Who calls POST /query? <span class="pill guess">all guessed</span></div>
+    <div class="a"><b>Answer:</b> 16 places, all in scripts and test files of KBFabricIngestion, such as <code>20_golden_checks.py</code>, <code>retriever_api_tests.py</code> and <code>test_retriever_fixed.py</code>. None is a screen or another service. Every link is a guess based on the URL. The QiBa front end does <i>not</i> show up, because its server address is a setting TIA cannot resolve.</div>
+    <details><summary>Show JSON</summary><pre class="json">{
+  &quot;question&quot;: &quot;Who uses POST /query?&quot;,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;summary&quot;: &quot;POST /query is used by 16 components, 0 of them entry points. 1-10 of 16 are shown: ask \&quot;show me the rest\&quot; or \&quot;show all\&quot; for more.&quot;,
+  &quot;answers_total&quot;: 16,
+  &quot;answers&quot;: [
+    {
+      &quot;rank&quot;: 1,
+      &quot;name&quot;: &quot;call KFabric - Ingestion V2/20_golden_checks - Copy.py:157&quot;,
+      &quot;type&quot;: &quot;callsite&quot;,
+      &quot;file&quot;: &quot;KFabric - Ingestion V2/20_golden_checks - Copy.py&quot;,
+      &quot;line&quot;: 157,
+      &quot;evidence_status&quot;: &quot;inferred&quot;,
+      &quot;why&quot;: &quot;callsite that uses POST /query directly (CONSUMES_API); the link is inferred from a name match: a lead, not a fact&quot;
+    },
+    {
+      &quot;rank&quot;: 2,
+      &quot;name&quot;: &quot;call KFabric - Ingestion V2/20_golden_checks.py:47&quot;,
+      &quot;type&quot;: &quot;callsite&quot;,
+      &quot;file&quot;: &quot;KFabric - Ingestion V2/20_golden_checks.py&quot;,
+      &quot;line&quot;: 47,
+      &quot;evidence_status&quot;: &quot;inferred&quot;,
+      &quot;why&quot;: &quot;callsite that uses POST /query directly (CONSUMES_API); the link is inferred from a name match: a lead, not a fact&quot;
+    },
+    {
+      &quot;rank&quot;: 3,
+      &quot;name&quot;: &quot;call KFabric - Ingestion V2/comprehensive_retriever_tests.py:75&quot;,
+      &quot;type&quot;: &quot;callsite&quot;,
+      &quot;file&quot;: &quot;KFabric - Ingestion V2/comprehensive_retriever_tests.py&quot;,
+      &quot;line&quot;: 75,
+      &quot;evidence_status&quot;: &quot;inferred&quot;,
+      &quot;why&quot;: &quot;callsite that uses POST /query directly (CONSUMES_API); the link is inferred from a name match: a lead, not a fact&quot;
+    },
+    &quot;… 13 more&quot;
+  ],
+  &quot;totals&quot;: [
+    {
+      &quot;component&quot;: &quot;POST /query&quot;,
+      &quot;node&quot;: &quot;KBFabricIngestion:POST /query&quot;,
+      &quot;consumers&quot;: 16,
+      &quot;entry_points&quot;: 0,
+      &quot;services&quot;: 0,
+      &quot;tests&quot;: 0
+    }
+  ],
+  &quot;limits&quot;: [
+    &quot;Consumers outside the analysed repositories (or in repositories you cannot read) are not visible.&quot;
+  ],
+  &quot;freshness&quot;: &quot;Graph of 2 repositories, oldest scan 24 h ago.&quot;,
+  &quot;…&quot;: &quot;conversation_id, graph_version, scores and paging not shown&quot;
+}</pre></details>
+  </div>
+
+  <div class="faq">
+    <div class="q">Q2. Who uses fetchPrompts? <span class="pill ok">seen in code</span></div>
+    <div class="a"><b>Answer:</b> 9 places in the front end: the chat screen (<code>ChatComp</code>), the prompt cards (<code>EditableTagCards</code>, <code>handleEditTag</code>), and the Save and Delete prompt pop-ups (<code>SavePromptModal</code>, <code>DeletePromptModal</code> and their submit handlers). Changing <code>fetchPrompts</code> touches the chat screen and the whole prompt library.</div>
+    <details><summary>Show JSON</summary><pre class="json">{
+  &quot;question&quot;: &quot;Who uses fetchPrompts?&quot;,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;summary&quot;: &quot;fetchPrompts is used by 9 components, 0 of them entry points. All 9 are shown.&quot;,
+  &quot;answers_total&quot;: 9,
+  &quot;answers&quot;: [
+    {
+      &quot;rank&quot;: 1,
+      &quot;name&quot;: &quot;ChatComp&quot;,
+      &quot;type&quot;: &quot;function&quot;,
+      &quot;file&quot;: &quot;src/components/ChatComp.jsx&quot;,
+      &quot;line&quot;: 31,
+      &quot;evidence_status&quot;: &quot;source_confirmed&quot;,
+      &quot;why&quot;: &quot;function that uses fetchPrompts directly (CALLS)&quot;
+    },
+    {
+      &quot;rank&quot;: 2,
+      &quot;name&quot;: &quot;EditableTagCards&quot;,
+      &quot;type&quot;: &quot;function&quot;,
+      &quot;file&quot;: &quot;src/components/Prompt Library/EditableCards.jsx&quot;,
+      &quot;line&quot;: 26,
+      &quot;evidence_status&quot;: &quot;source_confirmed&quot;,
+      &quot;why&quot;: &quot;function that uses fetchPrompts directly (CALLS)&quot;
+    },
+    {
+      &quot;rank&quot;: 3,
+      &quot;name&quot;: &quot;handleEditTag&quot;,
+      &quot;type&quot;: &quot;function&quot;,
+      &quot;file&quot;: &quot;src/components/Prompt Library/EditableCards.jsx&quot;,
+      &quot;line&quot;: 48,
+      &quot;evidence_status&quot;: &quot;source_confirmed&quot;,
+      &quot;why&quot;: &quot;function that uses fetchPrompts directly (CALLS)&quot;
+    },
+    {
+      &quot;rank&quot;: 4,
+      &quot;name&quot;: &quot;DeletePromptModal&quot;,
+      &quot;type&quot;: &quot;function&quot;,
+      &quot;file&quot;: &quot;src/components/Prompt Library/Popup Modal/DeletePromptModal.jsx&quot;,
+      &quot;line&quot;: 46,
+      &quot;evidence_status&quot;: &quot;source_confirmed&quot;,
+      &quot;why&quot;: &quot;function that uses fetchPrompts directly (CALLS)&quot;
+    },
+    {
+      &quot;rank&quot;: 5,
+      &quot;name&quot;: &quot;handleSubmit&quot;,
+      &quot;type&quot;: &quot;function&quot;,
+      &quot;file&quot;: &quot;src/components/Prompt Library/Popup Modal/DeletePromptModal.jsx&quot;,
+      &quot;line&quot;: 57,
+      &quot;evidence_status&quot;: &quot;source_confirmed&quot;,
+      &quot;why&quot;: &quot;function that uses fetchPrompts directly (CALLS)&quot;
+    },
+    &quot;… 4 more&quot;
+  ],
+  &quot;totals&quot;: [
+    {
+      &quot;component&quot;: &quot;fetchPrompts&quot;,
+      &quot;node&quot;: &quot;QiBa-Frontend-React-ADO:src/components/ChatComp.jsx::fetchPrompts&quot;,
+      &quot;consumers&quot;: 9,
+      &quot;entry_points&quot;: 0,
+      &quot;services&quot;: 0,
+      &quot;tests&quot;: 0
+    }
+  ],
+  &quot;limits&quot;: [
+    &quot;Consumers outside the analysed repositories (or in repositories you cannot read) are not visible.&quot;
+  ],
+  &quot;freshness&quot;: &quot;Graph of 2 repositories, oldest scan 24 h ago.&quot;,
+  &quot;…&quot;: &quot;conversation_id, graph_version, scores and paging not shown&quot;
+}</pre></details>
+  </div>
+
+  <div class="faq">
+    <div class="q">Q3. Which tests should I run if I change fetchPrompts? <span class="pill none">no tests</span></div>
+    <div class="a"><b>Answer:</b> None exist. The front-end repository has no automated tests, so TIA answers “exercised by 0 tests” rather than inventing some. The change needs manual checks of the chat screen and prompt library.</div>
+    <details><summary>Show JSON</summary><pre class="json">{
+  &quot;question&quot;: &quot;Which tests should I run if I change fetchPrompts?&quot;,
+  &quot;status&quot;: &quot;empty&quot;,
+  &quot;summary&quot;: &quot;fetchPrompts is exercised by 0 tests.&quot;,
+  &quot;answers_total&quot;: 0,
+  &quot;answers&quot;: [],
+  &quot;totals&quot;: [
+    {
+      &quot;component&quot;: &quot;fetchPrompts&quot;,
+      &quot;node&quot;: &quot;QiBa-Frontend-React-ADO:src/components/ChatComp.jsx::fetchPrompts&quot;,
+      &quot;tests&quot;: 0,
+      &quot;direct&quot;: 0,
+      &quot;through_callers&quot;: 0
+    }
+  ],
+  &quot;limits&quot;: [
+    &quot;Static association: a test is listed because it calls or names this code (or code that uses it), not because it was seen to execute it or to pass.&quot;
+  ],
+  &quot;freshness&quot;: &quot;Graph of 2 repositories, oldest scan 24 h ago.&quot;,
+  &quot;…&quot;: &quot;conversation_id, graph_version, scores and paging not shown&quot;
+}</pre></details>
+  </div>
+
+  <div class="faq">
+    <div class="q">Q4. Which tests check POST /query? <span class="pill none">0 of 4 checked</span></div>
+    <div class="a"><b>Answer:</b> No test is attached to it. TIA lists the 4 things a test should check, and all 4 are missing: (1) the address is called at all; (2) a <code>top_k_graph</code> outside 1–50 is rejected; (3) a <code>top_k_semantic</code> outside 1–50 is rejected; (4) a request without <code>query</code> is rejected.</div>
+    <details><summary>Show JSON</summary><pre class="json">{
+  &quot;question&quot;: &quot;Which tests exercise POST /query?&quot;,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;summary&quot;: &quot;POST /query: 0 of 4 technical aspects covered (0.0%), 4 missing. The missing ones come first. All 4 are shown.&quot;,
+  &quot;answers_total&quot;: 4,
+  &quot;answers&quot;: [
+    {
+      &quot;rank&quot;: 1,
+      &quot;name&quot;: &quot;POST /query is exercised&quot;,
+      &quot;status&quot;: &quot;missing&quot;,
+      &quot;covered_by&quot;: [],
+      &quot;file&quot;: &quot;KFabric - Ingestion/kbfabric_ingest/retrieval/retriever_api.py&quot;
+    },
+    {
+      &quot;rank&quot;: 2,
+      &quot;name&quot;: &quot;an invalid &#x27;top_k_graph&#x27; is rejected (&gt;= 1; &lt;= 50)&quot;,
+      &quot;status&quot;: &quot;missing&quot;,
+      &quot;covered_by&quot;: [],
+      &quot;file&quot;: &quot;KFabric - Ingestion/kbfabric_ingest/retrieval/retriever_api.py&quot;
+    },
+    {
+      &quot;rank&quot;: 3,
+      &quot;name&quot;: &quot;an invalid &#x27;top_k_semantic&#x27; is rejected (&gt;= 1; &lt;= 50)&quot;,
+      &quot;status&quot;: &quot;missing&quot;,
+      &quot;covered_by&quot;: [],
+      &quot;file&quot;: &quot;KFabric - Ingestion/kbfabric_ingest/retrieval/retriever_api.py&quot;
+    },
+    {
+      &quot;rank&quot;: 4,
+      &quot;name&quot;: &quot;a request without the mandatory &#x27;query&#x27; is rejected&quot;,
+      &quot;status&quot;: &quot;missing&quot;,
+      &quot;covered_by&quot;: [],
+      &quot;file&quot;: &quot;KFabric - Ingestion/kbfabric_ingest/retrieval/retriever_api.py&quot;
+    }
+  ],
+  &quot;totals&quot;: [
+    {
+      &quot;component&quot;: &quot;POST /query&quot;,
+      &quot;node&quot;: &quot;KBFabricIngestion:POST /query&quot;,
+      &quot;covered&quot;: 0,
+      &quot;partial&quot;: 0,
+      &quot;missing&quot;: 4,
+      &quot;total&quot;: 4,
+      &quot;percent&quot;: 0.0
+    }
+  ],
+  &quot;notes&quot;: [
+    &quot;TIA&#x27;s graph attaches no test to this entry point itself; its coverage view (the technical aspects of the entry point and the tests that address each) is shown instead.&quot;
+  ],
+  &quot;limits&quot;: [
+    &quot;static, textual matching: &#x27;covered&#x27; means a test addresses the aspect, not that it passes&quot;
+  ],
+  &quot;freshness&quot;: &quot;Graph of 2 repositories, oldest scan 24 h ago.&quot;,
+  &quot;…&quot;: &quot;conversation_id, graph_version, scores and paging not shown&quot;
+}</pre></details>
+  </div>
+
+  <div class="faq">
+    <div class="q">Q5. What happens when someone calls POST /query? <span class="pill ok">mostly seen in code</span></div>
+    <div class="a"><b>Answer:</b> <code>query()</code> calls the hybrid retriever (<code>HybridRetriever.retrieve</code>, a guessed link). The retriever turns the question into numbers through <code>EmbeddingsClient.encode_single</code> → <code>encode</code> → <code>wait_until_ready</code> → <code>auto_load</code>, then expands graph paths. The whole chain is 335 steps.</div>
+    <details><summary>Show JSON</summary><pre class="json">{
+  &quot;question&quot;: &quot;What is the flow of POST /query?&quot;,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;summary&quot;: &quot;POST /query runs 334 steps.&quot;,
+  &quot;answers&quot;: [
+    {
+      &quot;name&quot;: &quot;POST /query&quot;,
+      &quot;text&quot;: [
+        &quot;POST /query  (KBFabricIngestion)&quot;,
+        &quot;  1 query [controller]  KFabric - Ingestion V2/kbfabric_ingest/retrieval/retriever_api.py:137&quot;,
+        &quot;    1.1 HybridRetriever.retrieve [client] (inferred)  KFabric - Ingestion V2/kbfabric_ingest/retrieval/hybrid_retriever.py:101&quot;,
+        &quot;      1.1.1 EmbeddingsClient.encode_single [client]  KFabric - Ingestion V2/custom_ml/embeddings/embeddings_client.py:402&quot;,
+        &quot;        1.1.1.1 EmbeddingsClient.encode [client]  KFabric - Ingestion V2/custom_ml/embeddings/embeddings_client.py:338&quot;,
+        &quot;          1.1.1.1.1 EmbeddingsClient.wait_until_ready [client]  KFabric - Ingestion V2/custom_ml/embeddings/embeddings_client.py:293&quot;,
+        &quot;            1.1.1.1.1.1 EmbeddingsClient.auto_load [client]  KFabric - Ingestion V2/custom_ml/embeddings/embeddings_client.py:321&quot;,
+        &quot;      1.1.2 HybridRetriever._expand_paths [client] (inferred)  KFabric - Ingestion V2/kbfabric_ingest/retrieval/hybrid_retriever.py:274&quot;,
+        &quot;… 32 more lines&quot;
+      ]
+    }
+  ],
+  &quot;notes&quot;: [
+    &quot;The flow of POST /query has 335 steps; the first 40 are shown. Ask \&quot;show the whole flow\&quot; for all of them.&quot;
+  ],
+  &quot;limits&quot;: [
+    &quot;TIA cut the flow of POST /query at its depth limit: deeper calls are not listed.&quot;
+  ],
+  &quot;…&quot;: &quot;other fields not shown&quot;
+}</pre></details>
+  </div>
+
+  <div class="faq">
+    <div class="q">Q6. What does cleanup_neo4j touch? <span class="pill ok">two copies found</span></div>
+    <div class="a"><b>Answer:</b> There are two functions with this name (in the V1 and V2 folders), and TIA answers for both instead of picking one. Each reads <code>neo4j</code>, writes <code>all</code> and makes one outside call on line 68. TIA also guesses that it calls <code>KGWriter.close</code> and <code>IngestionService.close</code>.</div>
+    <details><summary>Show JSON</summary><pre class="json">{
+  &quot;question&quot;: &quot;What does cleanup_neo4j depend on?&quot;,
+  &quot;status&quot;: &quot;ambiguous&quot;,
+  &quot;summary&quot;: &quot;2 components were named; each is answered. cleanup_neo4j depends on 11 components (2 data items). cleanup_neo4j depends on 11 components (2 data items). 1-10 of 22 are shown: ask \&quot;show me the rest\&quot; or \&quot;show all\&quot; for more.&quot;,
+  &quot;answers_total&quot;: 22,
+  &quot;answers&quot;: [
+    {
+      &quot;rank&quot;: 1,
+      &quot;name&quot;: &quot;all&quot;,
+      &quot;type&quot;: &quot;table&quot;,
+      &quot;file&quot;: &quot;KFabric - Ingestion V2/scripts/cleanup_databases.py&quot;,
+      &quot;line&quot;: 67,
+      &quot;evidence_status&quot;: &quot;source_confirmed&quot;,
+      &quot;why&quot;: &quot;table that cleanup_neo4j uses directly (WRITES)&quot;
+    },
+    {
+      &quot;rank&quot;: 2,
+      &quot;name&quot;: &quot;all&quot;,
+      &quot;type&quot;: &quot;table&quot;,
+      &quot;file&quot;: &quot;KFabric - Ingestion V2/scripts/cleanup_databases.py&quot;,
+      &quot;line&quot;: 67,
+      &quot;evidence_status&quot;: &quot;source_confirmed&quot;,
+      &quot;why&quot;: &quot;table that cleanup_neo4j uses directly (WRITES)&quot;
+    },
+    {
+      &quot;rank&quot;: 3,
+      &quot;name&quot;: &quot;neo4j&quot;,
+      &quot;type&quot;: &quot;table&quot;,
+      &quot;file&quot;: &quot;KFabric - Ingestion V2/scripts/cleanup_databases.py&quot;,
+      &quot;line&quot;: 67,
+      &quot;evidence_status&quot;: &quot;source_confirmed&quot;,
+      &quot;why&quot;: &quot;table that cleanup_neo4j uses directly (READS)&quot;
+    },
+    &quot;… 19 more&quot;
+  ],
+  &quot;totals&quot;: [
+    {
+      &quot;component&quot;: &quot;cleanup_neo4j&quot;,
+      &quot;node&quot;: &quot;KBFabricIngestion:KFabric - Ingestion V2/scripts/cleanup_databases.py::cleanup_neo4j&quot;,
+      &quot;dependencies&quot;: 11,
+      &quot;endpoints_of_other_services&quot;: 0,
+      &quot;services&quot;: 0,
+      &quot;data&quot;: 2,
+      &quot;topics&quot;: 0
+    }
+  ],
+  &quot;limits&quot;: [
+    &quot;558 outbound call(s) in the analysed code could not be resolved: what they call is not listed.&quot;
+  ],
+  &quot;freshness&quot;: &quot;Graph of 2 repositories, oldest scan 24 h ago.&quot;,
+  &quot;…&quot;: &quot;conversation_id, graph_version, scores and paging not shown&quot;
+}</pre></details>
+  </div>
+
+  <div class="faq">
+    <div class="q">Q7. Which code is shared the most? <span class="pill ok">seen in code</span></div>
+    <div class="a"><b>Answer:</b> 7 functions are used by more than one entry point. The top ones are <code>EmbeddingsClient.auto_load</code>, <code>encode</code> and <code>wait_until_ready</code>, each used by both <code>POST /jobs</code> and <code>POST /jobs/upload</code>. A bug there breaks both ways of starting an ingestion job.</div>
+    <details><summary>Show JSON</summary><pre class="json">{
+  &quot;question&quot;: &quot;What are the most shared components?&quot;,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;summary&quot;: &quot;7 components are shared by two or more entry points; the most shared come first. All 7 are shown.&quot;,
+  &quot;answers_total&quot;: 7,
+  &quot;answers&quot;: [
+    {
+      &quot;rank&quot;: 1,
+      &quot;name&quot;: &quot;EmbeddingsClient.auto_load&quot;,
+      &quot;file&quot;: &quot;KFabric - Ingestion V2/custom_ml/embeddings/embeddings_client.py&quot;,
+      &quot;line&quot;: 321,
+      &quot;entry_points&quot;: 2,
+      &quot;why&quot;: &quot;2 entry point(s) depend on it: POST /jobs, POST /jobs/upload&quot;
+    },
+    {
+      &quot;rank&quot;: 2,
+      &quot;name&quot;: &quot;EmbeddingsClient.encode&quot;,
+      &quot;file&quot;: &quot;KFabric - Ingestion V2/custom_ml/embeddings/embeddings_client.py&quot;,
+      &quot;line&quot;: 338,
+      &quot;entry_points&quot;: 2,
+      &quot;why&quot;: &quot;2 entry point(s) depend on it: POST /jobs, POST /jobs/upload&quot;
+    },
+    {
+      &quot;rank&quot;: 3,
+      &quot;name&quot;: &quot;EmbeddingsClient.wait_until_ready&quot;,
+      &quot;file&quot;: &quot;KFabric - Ingestion V2/custom_ml/embeddings/embeddings_client.py&quot;,
+      &quot;line&quot;: 293,
+      &quot;entry_points&quot;: 2,
+      &quot;why&quot;: &quot;2 entry point(s) depend on it: POST /jobs, POST /jobs/upload&quot;
+    },
+    &quot;… 4 more&quot;
+  ],
+  &quot;totals&quot;: [
+    {
+      &quot;component&quot;: &quot;the whole landscape&quot;,
+      &quot;shared_components&quot;: 7,
+      &quot;rule_gaps&quot;: 0
+    }
+  ],
+  &quot;limits&quot;: [
+    &quot;confirmed relationships only; a rule counts when it tests fields of the shared endpoint&#x27;s declared response schema&quot;
+  ],
+  &quot;freshness&quot;: &quot;Graph of 2 repositories, oldest scan 24 h ago.&quot;,
+  &quot;…&quot;: &quot;conversation_id, graph_version, scores and paging not shown&quot;
+}</pre></details>
+  </div>
+
+  <div class="faq">
+    <div class="q">Q8. How well tested is the backend? <span class="pill none">32% covered</span></div>
+    <div class="a"><b>Answer:</b> 42 of 130 checkable behaviours (32.3%) have a test, using the 103 tests found. The biggest gaps are <code>POST /jobs</code> (only 1 of 9 behaviours tested), <code>POST /jobs/upload</code> (1 of 7) and <code>POST /query</code> (0 of 4).</div>
+    <details><summary>Show JSON</summary><pre class="json">{
+  &quot;question&quot;: &quot;What is the test coverage?&quot;,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;summary&quot;: &quot;32.3% of 130 technical aspects over 66 entry points and pages are covered (42 covered, 0 partial, 88 missing), from 103 automated and 0 written tests. The entry points with the largest gaps come first. 1-10 of 66 are shown: ask \&quot;show me the rest\&quot; or \&quot;show all\&quot; for more.&quot;,
+  &quot;answers_total&quot;: 66,
+  &quot;answers&quot;: [
+    {
+      &quot;rank&quot;: 1,
+      &quot;name&quot;: &quot;POST /jobs&quot;,
+      &quot;file&quot;: &quot;KFabric - Ingestion V2/kbfabric_ingest/scheduler/api.py&quot;,
+      &quot;covered&quot;: 1,
+      &quot;missing&quot;: 8,
+      &quot;total&quot;: 9,
+      &quot;percent&quot;: 11.1,
+      &quot;why&quot;: &quot;8 of 9 technical aspect(s) have no test (11.1% covered)&quot;
+    },
+    {
+      &quot;rank&quot;: 2,
+      &quot;name&quot;: &quot;POST /jobs&quot;,
+      &quot;file&quot;: &quot;KFabric - Ingestion/kbfabric_ingest/scheduler/api.py&quot;,
+      &quot;covered&quot;: 1,
+      &quot;missing&quot;: 7,
+      &quot;total&quot;: 8,
+      &quot;percent&quot;: 12.5,
+      &quot;why&quot;: &quot;7 of 8 technical aspect(s) have no test (12.5% covered)&quot;
+    },
+    {
+      &quot;rank&quot;: 3,
+      &quot;name&quot;: &quot;POST /jobs/upload&quot;,
+      &quot;file&quot;: &quot;KFabric - Ingestion V2/kbfabric_ingest/scheduler/api.py&quot;,
+      &quot;covered&quot;: 1,
+      &quot;missing&quot;: 6,
+      &quot;total&quot;: 7,
+      &quot;percent&quot;: 14.3,
+      &quot;why&quot;: &quot;6 of 7 technical aspect(s) have no test (14.3% covered)&quot;
+    },
+    &quot;… 63 more&quot;
+  ],
+  &quot;totals&quot;: [
+    {
+      &quot;component&quot;: &quot;all entry points&quot;,
+      &quot;entry_points&quot;: 66,
+      &quot;aspects&quot;: 130,
+      &quot;covered&quot;: 42,
+      &quot;partial&quot;: 0,
+      &quot;missing&quot;: 88,
+      &quot;percent&quot;: 32.3,
+      &quot;automated_tests&quot;: 103,
+      &quot;written_tests&quot;: 0
+    }
+  ],
+  &quot;limits&quot;: [
+    &quot;static, textual matching: &#x27;covered&#x27; means a test addresses the aspect, not that it passes&quot;
+  ],
+  &quot;freshness&quot;: &quot;Graph of 2 repositories, oldest scan 24 h ago.&quot;,
+  &quot;…&quot;: &quot;conversation_id, graph_version, scores and paging not shown&quot;
+}</pre></details>
+  </div>
+
+  <div class="faq">
+    <div class="q">Q9. What does merging Development into main affect? (KBFabricIngestion) <span class="pill ok">real analysis</span></div>
+    <div class="a"><b>Answer:</b> 4 findings, all low risk and all seen in code. For example, <code>KGWriter.link_content_to_spine</code> uses a helper that the change removed (<code>_tokenize</code>). Nothing outside this repository is affected. TIA recommends running <code>test_upsert_prevents_duplicates</code>. TIA marks the result <code>partial</code> and lists what it could not see, such as 545 outbound calls it could not trace. This answer comes from analysis <code>tia-59033f0e4b3a</code> (<code>GET /api/v1/impact-analyses/tia-59033f0e4b3a</code>).</div>
+    <details><summary>Show JSON</summary><pre class="json">{
+  &quot;analysis_id&quot;: &quot;tia-59033f0e4b3a&quot;,
+  &quot;status&quot;: &quot;partial&quot;,
+  &quot;change&quot;: {
+    &quot;repository&quot;: &quot;KBFabricIngestion&quot;,
+    &quot;base_revision&quot;: &quot;d4a2498f3f10ddb32c20bbacd709da89d9028661&quot;,
+    &quot;proposed_revision&quot;: &quot;309dbd194646c04afab9ac06454e0f2570adcb5e&quot;,
+    &quot;change_type&quot;: &quot;config_or_file_change&quot;
+  },
+  &quot;summary&quot;: {
+    &quot;findings&quot;: 4,
+    &quot;by_severity&quot;: {
+      &quot;low&quot;: 4,
+      &quot;high&quot;: 0,
+      &quot;medium&quot;: 0,
+      &quot;unknown&quot;: 0,
+      &quot;critical&quot;: 0
+    },
+    &quot;material_findings&quot;: 0,
+    &quot;by_evidence_status&quot;: {
+      &quot;source_confirmed&quot;: 4
+    }
+  },
+  &quot;findings&quot;: [
+    {
+      &quot;id&quot;: &quot;F1&quot;,
+      &quot;severity&quot;: &quot;low&quot;,
+      &quot;reason&quot;: &quot;KGWriter.link_content_to_spine in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/kg_writer.py:1346 calls or depends on the changed component. Change: removed: _tokenize - removed; nothing in the repository calls &#x27;_tokenize&#x27; any more.&quot;,
+      &quot;evidence_status&quot;: &quot;source_confirmed&quot;,
+      &quot;remediation&quot;: &quot;Run local unit and integration tests for the changed symbols.&quot;
+    },
+    &quot;… 3 more, all low&quot;
+  ],
+  &quot;test_recommendations&quot;: {
+    &quot;tests&quot;: [
+      {
+        &quot;why&quot;: [
+          &quot;associated with KBFabricIngestion (test-import-call) on the impact path&quot;
+        ],
+        &quot;file&quot;: &quot;KFabric-Ingestion-V2/tests/test_upsert_quick.py&quot;,
+        &quot;repo&quot;: &quot;KBFabricIngestion&quot;,
+        &quot;test&quot;: &quot;test_upsert_prevents_duplicates&quot;,
+        &quot;states&quot;: [
+          &quot;exists&quot;,
+          &quot;associated&quot;
+        ],
+        &quot;priority&quot;: 2,
+        &quot;last_result&quot;: &quot;no_ci_results&quot;
+      }
+    ],
+    &quot;note&quot;: &quot;Tests not listed are not shown to be safe to skip: the list is based on the evidence available, and a test with no graph path to the change may still be affected.&quot;
+  },
+  &quot;…&quot;: &quot;unknowns, coverage, test pyramid, diagram and policy results not shown&quot;
+}</pre></details>
+  </div>
+
+  <div class="faq">
+    <div class="q">Q10. What changed in PR 7425? <span class="pill none">not analysed</span></div>
+    <div class="a"><b>Answer:</b> TIA says it has not analysed that pull request and will not guess. Run an analysis for it first (or let the ADO webhook do it), then ask again.</div>
+    <details><summary>Show JSON</summary><pre class="json">{
+  &quot;question&quot;: &quot;What changed in PR 7425?&quot;,
+  &quot;status&quot;: &quot;not_found&quot;,
+  &quot;summary&quot;: &quot;TIA has not analysed the change the question names.&quot;,
+  &quot;answers_total&quot;: 0,
+  &quot;answers&quot;: [],
+  &quot;notes&quot;: [
+    &quot;TIA has no analysis that names pull request 7425. It does not guess a change from a question: analyse the change in TIA first, then ask again.&quot;
+  ],
+  &quot;freshness&quot;: &quot;Graph of 2 repositories, oldest scan 24 h ago.&quot;,
+  &quot;…&quot;: &quot;conversation_id, graph_version, scores and paging not shown&quot;
+}</pre></details>
+  </div>
+
+  <div class="faq">
+    <div class="q">Q11. The same kind of question without chat (for scripts and test agents)</div>
+    <div class="a"><code>GET /api/v1/graph/query?question=consumers&amp;component=fetchPrompts&amp;repository=QiBa-Frontend-React-ADO</code> gives the same answer as Q2 in a compact form. Other <code>question</code> values are <code>dependencies</code>, <code>tests</code> and <code>covers</code>.</div>
+    <details><summary>Show JSON</summary><pre class="json">{
+  &quot;question&quot;: &quot;consumers&quot;,
+  &quot;asked&quot;: &quot;fetchPrompts&quot;,
+  &quot;repository&quot;: &quot;QiBa-Frontend-React-ADO&quot;,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;component&quot;: {
+    &quot;name&quot;: &quot;fetchPrompts&quot;,
+    &quot;type&quot;: &quot;function&quot;,
+    &quot;file&quot;: &quot;src/components/ChatComp.jsx&quot;,
+    &quot;line&quot;: 95
+  },
+  &quot;results&quot;: {
+    &quot;consumers&quot;: [
+      {
+        &quot;name&quot;: &quot;ChatComp&quot;,
+        &quot;type&quot;: &quot;function&quot;,
+        &quot;file&quot;: &quot;src/components/ChatComp.jsx&quot;,
+        &quot;line&quot;: 31,
+        &quot;evidence_status&quot;: &quot;source_confirmed&quot;,
+        &quot;relationship&quot;: &quot;CALLS&quot;
+      },
+      {
+        &quot;name&quot;: &quot;EditableTagCards&quot;,
+        &quot;type&quot;: &quot;function&quot;,
+        &quot;file&quot;: &quot;src/components/Prompt Library/EditableCards.jsx&quot;,
+        &quot;line&quot;: 26,
+        &quot;evidence_status&quot;: &quot;source_confirmed&quot;,
+        &quot;relationship&quot;: &quot;CALLS&quot;
+      },
+      {
+        &quot;name&quot;: &quot;handleEditTag&quot;,
+        &quot;type&quot;: &quot;function&quot;,
+        &quot;file&quot;: &quot;src/components/Prompt Library/EditableCards.jsx&quot;,
+        &quot;line&quot;: 48,
+        &quot;evidence_status&quot;: &quot;source_confirmed&quot;,
+        &quot;relationship&quot;: &quot;CALLS&quot;
+      },
+      &quot;… 6 more&quot;
+    ]
+  },
+  &quot;summary&quot;: {
+    &quot;consumers&quot;: 9,
+    &quot;entry_points&quot;: 0,
+    &quot;services&quot;: 0,
+    &quot;tests&quot;: 0
+  }
+}</pre></details>
+  </div>
+
+  <div class="note"><b>How to read any answer.</b> <code>summary</code> is the one-line answer. <code>answers</code> are the rows. <code>evidence_status</code> on each row is <code>source_confirmed</code> or <code>confirmed</code> when it was seen in code, and <code>inferred</code> when it is a guess. <code>limits</code> says what TIA could not see. <code>freshness</code> says how old the scan is.</div>
+</section>
+
+<footer>Generated from the code in <code>tia/</code> on 9 Dec 2026. Diagrams are inline SVG, so this file works offline. Appendix data read from the POC API on the same day.</footer>
+</main>
+</div>
+</div>
+</body>
+</html>

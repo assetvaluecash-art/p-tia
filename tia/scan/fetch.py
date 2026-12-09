@@ -105,6 +105,15 @@ class Remote:
         gitutil._git(self.path, "config", "submodule.recurse", "false")
         gitutil._git(self.path, "config", "fetch.recurseSubmodules", "false")
         gitutil._git(self.path, "remote", "add", "origin", self.url)
+        # Persist auth in the short-lived scan workspace so promisor/lazy blob fetches (which do not
+        # always inherit GIT_CONFIG_* from the parent) still send the PAT. Workspace is deleted after the scan.
+        if self.token:
+            from ..repos import _auth_header
+            hdr = _auth_header(self.provider, self.token)
+            gitutil._git(self.path, "config", "http.extraheader", hdr)
+            if self.provider == "ado":
+                gitutil._git(self.path, "config", "http.https://dev.azure.com/.extraheader", hdr)
+                gitutil._git(self.path, "config", "http.https://*.visualstudio.com/.extraheader", hdr)
         return self
 
     # ---- what the remote has (nothing is downloaded) -----------------------------------------------------------------------

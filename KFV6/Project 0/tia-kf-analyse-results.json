@@ -1,0 +1,1346 @@
+{
+  "KF-V2-3": {
+    "job": {
+      "id": "0581e39a-8da9-498c-890f-6187e504af08",
+      "kind": "impact_analysis",
+      "status": "succeeded",
+      "attempts": 1,
+      "max_attempts": 3,
+      "error": null,
+      "result": {
+        "status": "partial",
+        "analysis_id": "tia-98a2b4603b3a"
+      },
+      "group_key": "head:KF-V2-3:main",
+      "cancel_requested": false,
+      "created_at": "2026-12-08T16:33:36.659712+05:30",
+      "updated_at": "2026-12-08T16:33:38.821402+05:30",
+      "run_after": "2026-12-08T16:33:36.659712+05:30",
+      "progress": null,
+      "is_latest": true
+    },
+    "enqueue": {
+      "job_id": "0581e39a-8da9-498c-890f-6187e504af08",
+      "deduplicated": false,
+      "status": "queued",
+      "target": "KF-V2-3",
+      "base": "481c2d29a3c16075044cec94499546d64a8ae6f5",
+      "head": "f1f9ab7171949c4b173b110dff44739b7c2d9f13"
+    },
+    "analysis_id": "tia-98a2b4603b3a",
+    "status": "partial",
+    "summary": {
+      "message": "Test-only change; no production components affected within the analysed scope.",
+      "findings": 0,
+      "by_severity": {
+        "low": 0,
+        "high": 0,
+        "medium": 0,
+        "unknown": 0,
+        "critical": 0
+      },
+      "material_findings": 0,
+      "by_evidence_status": {}
+    },
+    "change": {
+      "service": "KF-V2-3",
+      "issue_keys": [],
+      "repository": "KF-V2-3",
+      "change_type": "test_only",
+      "pull_request": null,
+      "base_revision": "481c2d29a3c16075044cec94499546d64a8ae6f5",
+      "change_record": null,
+      "proposed_revision": "f1f9ab7171949c4b173b110dff44739b7c2d9f13",
+      "changed_components": [],
+      "tests_in_changed_repository": []
+    },
+    "comment": "<!-- tia-analysis -->\n### TIA impact analysis - `partial`\n\n`KF-V2-3` 481c2d2 -> f1f9ab7 - change type: **test_only**\n\n\n\nTest-only change; no production components affected within the analysed scope.\n\n**Test pyramid: 0 to run, 0 to write**\n\n\n**Architecture (evidence scope)**\n\n```mermaid\nflowchart LR\n  S0[\"KF-V2-3\"]:::changed\n  S1[\"KF-V6-fixed\"]\n  S0 -.->|CONSUMES_API| S1\n  S1 -.->|CONSUMES_API| S0\n  classDef changed stroke-width:2px\n```\n_Diagram summarises evidence edges among services in this analysis; not a full landscape map._\n\n\n**Coverage:** 6 repo(s) analysed; 2/1524 external calls identified (0%).\n\n**What we could not fully check**\n- 1522 outbound call site(s)/contract interaction(s) could not be resolved to a provider.\n- 13658 intra-repository call candidate(s) matched more than one function; they are linked as inferred CALLS (INF-CALL-AMBIGUOUS), not as confirmed edges.\n- 61 call(s) have no declared receiver type and name a function shared by more than 8 functions of the repository: they are not linked (they would link to all of them), so impact through them is not followed.\n- Files in unsupported languages were not analysed.\n- 28 declared route(s) could not be resolved to a handler (an include, router or view TIA cannot follow), so endpoints may be missing and their consumers unseen.\n- Analysis used stale data: 'QiBa-Node': the latest scan failed (Authentication required, or the repository does not exist: provide an access token (PAT) for private repositories.); analysed its last successful scan (2026-12-08T04:49:49+00:00) at revision 583af36.\n\n<sub>Advisory only - does not block merge. analysis `tia-98a2b4603b3a` - snapshot `snap-3cdad2cd4d70` - config `cfg-2;sev-1;inf-2`</sub>"
+  },
+  "KF-V6-fixed": {
+    "job": {
+      "id": "4cc6b377-0da0-4c31-b026-61e1b0da39a3",
+      "kind": "impact_analysis",
+      "status": "succeeded",
+      "attempts": 1,
+      "max_attempts": 3,
+      "error": null,
+      "result": {
+        "status": "partial",
+        "analysis_id": "tia-68a585e10a2a"
+      },
+      "group_key": "head:KF-V6-fixed:main",
+      "cancel_requested": false,
+      "created_at": "2026-12-08T16:33:36.694595+05:30",
+      "updated_at": "2026-12-08T16:33:40.050274+05:30",
+      "run_after": "2026-12-08T16:33:36.694595+05:30",
+      "progress": null,
+      "is_latest": true
+    },
+    "enqueue": {
+      "job_id": "4cc6b377-0da0-4c31-b026-61e1b0da39a3",
+      "deduplicated": false,
+      "status": "queued",
+      "target": "KF-V6-fixed",
+      "base": "d6231be517e633b4f5fbfb75f062811abbfed7b1",
+      "head": "7b181c309420a78be2eedc3df0cbbfda36be1ae7"
+    },
+    "analysis_id": "tia-68a585e10a2a",
+    "status": "partial",
+    "summary": {
+      "findings": 41,
+      "by_severity": {
+        "low": 41,
+        "high": 0,
+        "medium": 0,
+        "unknown": 0,
+        "critical": 0
+      },
+      "material_findings": 0,
+      "by_evidence_status": {
+        "inferred": 15,
+        "source_confirmed": 26
+      }
+    },
+    "change": {
+      "service": "KF-V6-fixed",
+      "issue_keys": [],
+      "repository": "KF-V6-fixed",
+      "change_type": "api_change",
+      "pull_request": null,
+      "base_revision": "d6231be517e633b4f5fbfb75f062811abbfed7b1",
+      "change_record": null,
+      "proposed_revision": "7b181c309420a78be2eedc3df0cbbfda36be1ae7",
+      "changed_components": [
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/kbfabric_ingest/security/api.py",
+          "line": 76,
+          "name": "KF-V6-fixed:GET /security/report",
+          "type": "api_endpoint",
+          "change": "endpoint_method_or_path_changed",
+          "detail": "GET /security/report -> GET /security/report/v2",
+          "effect": "breaking",
+          "breaking": true
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/_common/llm_client.py::LLMClient.ie_text_analysis",
+          "type": "function",
+          "change": "modified",
+          "detail": "LLMClient.ie_text_analysis: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/ie_client.py::IEClient._batch_text_ie",
+          "type": "function",
+          "change": "modified",
+          "detail": "IEClient._batch_text_ie: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/ingestion_service.py::IngestionService.run_ingestion",
+          "type": "function",
+          "change": "modified",
+          "detail": "IngestionService.run_ingestion: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/kg_writer.py::KGWriter.compute_graph_metrics",
+          "type": "function",
+          "change": "modified",
+          "detail": "KGWriter.compute_graph_metrics: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/kg_writer.py::KGWriter.link_content_to_spine",
+          "type": "function",
+          "change": "modified",
+          "detail": "KGWriter.link_content_to_spine: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/kg_writer.py::KGWriter.pre_seed_spine",
+          "type": "function",
+          "change": "modified",
+          "detail": "KGWriter.pre_seed_spine: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/lane2_two_pass.py::extract_for_category",
+          "type": "function",
+          "change": "modified",
+          "detail": "extract_for_category: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/parser.py::DocumentParser._convert_image_to_png",
+          "type": "function",
+          "change": "modified",
+          "detail": "DocumentParser._convert_image_to_png: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/parser.py::DocumentParser._optimize_image_for_vision",
+          "type": "function",
+          "change": "modified",
+          "detail": "DocumentParser._optimize_image_for_vision: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/parser.py::DocumentParser._parse_docx",
+          "type": "function",
+          "change": "modified",
+          "detail": "DocumentParser._parse_docx: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/parser.py::DocumentParser._parse_pdf",
+          "type": "function",
+          "change": "modified",
+          "detail": "DocumentParser._parse_pdf: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_anchoring.py::_load",
+          "type": "function",
+          "change": "modified",
+          "detail": "_load: signature changed (return type dict[str, set[str]] -> tuple[dict[str, set[str]], dict[str, set[str]]]); its callers in the repository were updated in the same change",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_anchoring.py::derive",
+          "type": "function",
+          "change": "modified",
+          "detail": "derive: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/vision_utils/emf_conversion.py::_try_enhance_converted_image",
+          "type": "function",
+          "change": "modified",
+          "detail": "_try_enhance_converted_image: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/vision_utils/emf_conversion.py::convert_emf_to_png",
+          "type": "function",
+          "change": "modified",
+          "detail": "convert_emf_to_png: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/llm/client.py::LLMClient._call_chat_api_generic",
+          "type": "function",
+          "change": "modified",
+          "detail": "LLMClient._call_chat_api_generic: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/llm/client.py::LLMClient._call_generate_api_generic",
+          "type": "function",
+          "change": "modified",
+          "detail": "LLMClient._call_generate_api_generic: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/llm/client.py::LLMClient._ie_image_analysis_optimized",
+          "type": "function",
+          "change": "modified",
+          "detail": "LLMClient._ie_image_analysis_optimized: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/llm/prompts.py::build_capability_context_section",
+          "type": "function",
+          "change": "modified",
+          "detail": "build_capability_context_section: logic changed; compatible signature change (parameter 'industry' added; parameter 'domain' added)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/llm/prompts.py::build_ie_user_content",
+          "type": "function",
+          "change": "modified",
+          "detail": "build_ie_user_content: logic changed; compatible signature change (parameter 'industry' added)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/security/api.py::generate_security_report",
+          "type": "function",
+          "change": "modified",
+          "detail": "generate_security_report: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/kg_writer.py::KGWriter._attach_capability_context",
+          "type": "function",
+          "change": "added",
+          "detail": "KGWriter._attach_capability_context: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::CapabilityStore.__init__",
+          "type": "function",
+          "change": "added",
+          "detail": "CapabilityStore.__init__: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::CapabilityStore._add_missing_properties",
+          "type": "function",
+          "change": "added",
+          "detail": "CapabilityStore._add_missing_properties: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::CapabilityStore._class_schema",
+          "type": "function",
+          "change": "added",
+          "detail": "CapabilityStore._class_schema: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::CapabilityStore._create_class",
+          "type": "function",
+          "change": "added",
+          "detail": "CapabilityStore._create_class: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::CapabilityStore._existing",
+          "type": "function",
+          "change": "added",
+          "detail": "CapabilityStore._existing: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::CapabilityStore._near",
+          "type": "function",
+          "change": "added",
+          "detail": "CapabilityStore._near: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::CapabilityStore.ensure",
+          "type": "function",
+          "change": "added",
+          "detail": "CapabilityStore.ensure: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::CapabilityStore.search",
+          "type": "function",
+          "change": "added",
+          "detail": "CapabilityStore.search: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::_domain_of",
+          "type": "function",
+          "change": "added",
+          "detail": "_domain_of: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::_index",
+          "type": "function",
+          "change": "added",
+          "detail": "_index: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::_property_spec",
+          "type": "function",
+          "change": "added",
+          "detail": "_property_spec: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::_read_jsonl",
+          "type": "function",
+          "change": "added",
+          "detail": "_read_jsonl: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::_record_properties",
+          "type": "function",
+          "change": "added",
+          "detail": "_record_properties: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::_records_from_taxonomy",
+          "type": "function",
+          "change": "added",
+          "detail": "_records_from_taxonomy: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::_short",
+          "type": "function",
+          "change": "added",
+          "detail": "_short: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::available_industries",
+          "type": "function",
+          "change": "added",
+          "detail": "available_industries: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::build_retrieved_context",
+          "type": "function",
+          "change": "added",
+          "detail": "build_retrieved_context: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::content_hash",
+          "type": "function",
+          "change": "added",
+          "detail": "content_hash: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::embedding_text",
+          "type": "function",
+          "change": "added",
+          "detail": "embedding_text: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::get_capability_store",
+          "type": "function",
+          "change": "added",
+          "detail": "get_capability_store: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::load_records",
+          "type": "function",
+          "change": "added",
+          "detail": "load_records: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::normalize_industry",
+          "type": "function",
+          "change": "added",
+          "detail": "normalize_industry: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::rag_enabled",
+          "type": "function",
+          "change": "added",
+          "detail": "rag_enabled: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::record_uuid",
+          "type": "function",
+          "change": "added",
+          "detail": "record_uuid: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py::reset_capability_store",
+          "type": "function",
+          "change": "added",
+          "detail": "reset_capability_store: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/kbfabric_ingest/llm/prompts.py::_retrieved_capability_context",
+          "type": "function",
+          "change": "added",
+          "detail": "_retrieved_capability_context: added",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/scripts/load_capability_store.py::main",
+          "type": "function",
+          "change": "added",
+          "detail": "main: added",
+          "effect": "compatible_change"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml",
+          "name": "relationship_types[17].allowed_triples[10].from",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[10].from is added to ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml",
+          "name": "relationship_types[17].allowed_triples[10].to",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[10].to is added to ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml",
+          "name": "relationship_types[17].allowed_triples[11].from",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[11].from is added to ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml",
+          "name": "relationship_types[17].allowed_triples[11].to",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[11].to is added to ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml",
+          "name": "relationship_types[17].allowed_triples[12].from",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[12].from is added to ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml",
+          "name": "relationship_types[17].allowed_triples[12].to",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[12].to is added to ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml",
+          "name": "relationship_types[17].allowed_triples[13].from",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[13].from is added to ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml",
+          "name": "relationship_types[17].allowed_triples[13].to",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[13].to is added to ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml",
+          "name": "relationship_types[17].allowed_triples[7].from",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[7].from is added to ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml",
+          "name": "relationship_types[17].allowed_triples[7].to",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[7].to is added to ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml",
+          "name": "relationship_types[17].allowed_triples[8].from",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[8].from is added to ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml",
+          "name": "relationship_types[17].allowed_triples[8].to",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[8].to is added to ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml",
+          "name": "relationship_types[17].allowed_triples[9].from",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[9].from is added to ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml",
+          "name": "relationship_types[17].allowed_triples[9].to",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[9].to is added to ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml",
+          "name": "relationship_types[17].description",
+          "type": "config_key",
+          "change": "value_changed",
+          "detail": "configuration relationship_types[17].description changes value in ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml",
+          "name": "relationship_types[17].allowed_triples[10].from",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[10].from is added to ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml",
+          "name": "relationship_types[17].allowed_triples[10].to",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[10].to is added to ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml",
+          "name": "relationship_types[17].allowed_triples[11].from",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[11].from is added to ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml",
+          "name": "relationship_types[17].allowed_triples[11].to",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[11].to is added to ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml",
+          "name": "relationship_types[17].allowed_triples[12].from",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[12].from is added to ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml",
+          "name": "relationship_types[17].allowed_triples[12].to",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[12].to is added to ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml",
+          "name": "relationship_types[17].allowed_triples[13].from",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[13].from is added to ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml",
+          "name": "relationship_types[17].allowed_triples[13].to",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[13].to is added to ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml",
+          "name": "relationship_types[17].allowed_triples[7].from",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[7].from is added to ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml",
+          "name": "relationship_types[17].allowed_triples[7].to",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[7].to is added to ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml",
+          "name": "relationship_types[17].allowed_triples[8].from",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[8].from is added to ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml",
+          "name": "relationship_types[17].allowed_triples[8].to",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[8].to is added to ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml",
+          "name": "relationship_types[17].allowed_triples[9].from",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[9].from is added to ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml",
+          "name": "relationship_types[17].allowed_triples[9].to",
+          "type": "config_key",
+          "change": "added",
+          "detail": "configuration relationship_types[17].allowed_triples[9].to is added to ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml",
+          "name": "relationship_types[17].description",
+          "type": "config_key",
+          "change": "value_changed",
+          "detail": "configuration relationship_types[17].description changes value in ingestion/KFabric-Ingestion-V6/config/enterprise_banking_ontology.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/industries/banking/extraction_policy.yaml",
+          "name": "relationship_types[17].description",
+          "type": "config_key",
+          "change": "value_changed",
+          "detail": "configuration relationship_types[17].description changes value in ingestion/KFabric-Ingestion-V6/config/industries/banking/extraction_policy.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/industries/health_insurance_care_services/extraction_policy.yaml",
+          "name": "relationship_types[17].description",
+          "type": "config_key",
+          "change": "value_changed",
+          "detail": "configuration relationship_types[17].description changes value in ingestion/KFabric-Ingestion-V6/config/industries/health_insurance_care_services/extraction_policy.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/config/industries/insurance/extraction_policy.yaml",
+          "name": "relationship_types[17].description",
+          "type": "config_key",
+          "change": "value_changed",
+          "detail": "configuration relationship_types[17].description changes value in ingestion/KFabric-Ingestion-V6/config/industries/insurance/extraction_policy.yaml; no analysed code reads it",
+          "effect": "unknown"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py",
+          "line": 482,
+          "name": "KBFABRIC_CAPABILITY_RAG",
+          "type": "config_key",
+          "change": "newly_read",
+          "detail": "rag_enabled now reads configuration KBFABRIC_CAPABILITY_RAG (not set in any configuration file of the repository)",
+          "effect": "behaviour_change"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_anchoring.py",
+          "name": "ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_anchoring.py::_SF",
+          "type": "module_value",
+          "change": "removed",
+          "detail": "module-level _SF removed in ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_anchoring.py; read by 1 analysed function(s)",
+          "effect": "behaviour_change"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py",
+          "name": "ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py",
+          "type": "file",
+          "change": "added",
+          "detail": "ingestion/KFabric-Ingestion-V6/kbfabric_ingest/ingest/v6_context/capability_store.py added",
+          "effect": "compatible_change"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/kbfabric_ingest/llm/prompts.py",
+          "name": "ingestion/KFabric-Ingestion-V6/kbfabric_ingest/llm/prompts.py::SYSTEM_PROMPTS",
+          "type": "module_value",
+          "change": "modified",
+          "detail": "module-level SYSTEM_PROMPTS modified in ingestion/KFabric-Ingestion-V6/kbfabric_ingest/llm/prompts.py; read by 2 analysed function(s)",
+          "effect": "behaviour_change"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/kbfabric_ingest/llm/prompts.py",
+          "name": "ingestion/KFabric-Ingestion-V6/kbfabric_ingest/llm/prompts.py::_RETRIEVAL_CACHE",
+          "type": "module_value",
+          "change": "added",
+          "detail": "module-level _RETRIEVAL_CACHE added in ingestion/KFabric-Ingestion-V6/kbfabric_ingest/llm/prompts.py; read by 0 analysed function(s)",
+          "effect": "behaviour_change"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/kbfabric_ingest/llm/prompts.py",
+          "name": "ingestion/KFabric-Ingestion-V6/kbfabric_ingest/llm/prompts.py::_RETRIEVAL_CACHE_LOCK",
+          "type": "module_value",
+          "change": "added",
+          "detail": "module-level _RETRIEVAL_CACHE_LOCK added in ingestion/KFabric-Ingestion-V6/kbfabric_ingest/llm/prompts.py; read by 0 analysed function(s)",
+          "effect": "behaviour_change"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/kbfabric_ingest/llm/prompts.py",
+          "name": "ingestion/KFabric-Ingestion-V6/kbfabric_ingest/llm/prompts.py::_RETRIEVAL_CACHE_MAX",
+          "type": "module_value",
+          "change": "added",
+          "detail": "module-level _RETRIEVAL_CACHE_MAX added in ingestion/KFabric-Ingestion-V6/kbfabric_ingest/llm/prompts.py; read by 0 analysed function(s)",
+          "effect": "behaviour_change"
+        },
+        {
+          "file": "ingestion/KFabric-Ingestion-V6/scripts/load_capability_store.py",
+          "name": "ingestion/KFabric-Ingestion-V6/scripts/load_capability_store.py",
+          "type": "file",
+          "change": "added",
+          "detail": "ingestion/KFabric-Ingestion-V6/scripts/load_capability_store.py added",
+          "effect": "compatible_change"
+        }
+      ],
+      "tests_in_changed_repository": [
+        {
+          "name": "test_get_current_customer_ontology_returns_platform_not_found",
+          "test": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/tests/fabric_foundry/knowledge_contextualization/test_api.py::test_get_current_customer_ontology_returns_platform_not_found",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_get_current_customer_ontology_returns_system_created_v1",
+          "test": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/tests/fabric_foundry/knowledge_contextualization/test_api.py::test_get_current_customer_ontology_returns_system_created_v1",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_get_customer_ontology_history_returns_newest_first",
+          "test": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/tests/fabric_foundry/knowledge_contextualization/test_api.py::test_get_customer_ontology_history_returns_newest_first",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_get_customer_ontology_history_returns_not_found_when_no_versions",
+          "test": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/tests/fabric_foundry/knowledge_contextualization/test_api.py::test_get_customer_ontology_history_returns_not_found_when_no_versions",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_get_customer_ontology_history_returns_single_system_created_v1",
+          "test": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/tests/fabric_foundry/knowledge_contextualization/test_api.py::test_get_customer_ontology_history_returns_single_system_created_v1",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_classification_parse_and_validation",
+          "test": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/tests/test_lane2_two_pass.py::test_classification_parse_and_validation",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_extract_for_category_skips_invalid_category",
+          "test": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/tests/test_lane2_two_pass.py::test_extract_for_category_skips_invalid_category",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_invalid_classification_does_not_invoke_pass2",
+          "test": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/tests/test_lane2_two_pass.py::test_invalid_classification_does_not_invoke_pass2",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_lane2_result_to_ie_dict_success_and_fallback",
+          "test": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/tests/test_lane2_two_pass.py::test_lane2_result_to_ie_dict_success_and_fallback",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_logs_include_classification_and_extraction_summary_fields",
+          "test": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/tests/test_lane2_two_pass.py::test_logs_include_classification_and_extraction_summary_fields",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_malformed_llm_response_handled_without_crash",
+          "test": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/tests/test_lane2_two_pass.py::test_malformed_llm_response_handled_without_crash",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_mock_provider_is_injectable_and_replaceable",
+          "test": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/tests/test_lane2_two_pass.py::test_mock_provider_is_injectable_and_replaceable",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_pass2_preserves_entity_description_and_aliases",
+          "test": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/tests/test_lane2_two_pass.py::test_pass2_preserves_entity_description_and_aliases",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_pass2_prompt_selection_by_category",
+          "test": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/tests/test_lane2_two_pass.py::test_pass2_prompt_selection_by_category",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_process_classification_invokes_only_process_extraction",
+          "test": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/tests/test_lane2_two_pass.py::test_process_classification_invokes_only_process_extraction",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_processing_runs_without_neo4j_graphdb",
+          "test": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/tests/test_lane2_two_pass.py::test_processing_runs_without_neo4j_graphdb",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_rule_classification_invokes_only_rule_extraction",
+          "test": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/tests/test_lane2_two_pass.py::test_rule_classification_invokes_only_rule_extraction",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_sample_blocks_produce_reviewable_outputs",
+          "test": "KF-V6-fixed:ingestion/KFabric-Ingestion-V6/tests/test_lane2_two_pass.py::test_sample_blocks_produce_reviewable_outputs",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        }
+      ]
+    },
+    "comment": "<!-- tia-analysis -->\n### TIA impact analysis - `partial`\n\n`KF-V6-fixed` d6231be -> 7b181c3 - change type: **api_change**\n\n**41 finding(s)** - 41 low\n\n**Test pyramid: 10 to run, 118 to write, 7 to confirm first (API 5/29; Unit 1/53; Contract 0/1; Integration and data 4/35: run/write)**\n\n**What to test** (entry points this change reaches)\n\n| Entry point | Service | Change effect | Tests found |\n|---|---|---|---|\n| `GET /security/report` | KF-V6-fixed | BREAKING | `test_get_current_customer_ontology_returns_platform_not_found`, `test_get_current_customer_ontology_returns_system_created_v1`, `test_get_customer_ontology_history_returns_newest_first` ... |\n| `POST /jobs` | KF-V6-fixed | behaviour change (inferred) | `test_get_current_customer_ontology_returns_platform_not_found`, `test_get_current_customer_ontology_returns_system_created_v1`, `test_get_customer_ontology_history_returns_newest_first` ... |\n| `POST /jobs/upload` | KF-V6-fixed | behaviour change (inferred) | `test_get_current_customer_ontology_returns_platform_not_found`, `test_get_current_customer_ontology_returns_system_created_v1`, `test_get_customer_ontology_history_returns_newest_first` ... |\n| `main` - no analysed API endpoint | KF-V6-fixed | behaviour change (inferred) | none found |\n| `step_extract_for_types` - no analysed API endpoint | KF-V6-fixed | behaviour change | `test_classification_parse_and_validation`, `test_extract_for_category_skips_invalid_category`, `test_invalid_classification_does_not_invoke_pass2` ... |\n| `convert_emf_to_png` - no analysed API endpoint | KF-V6-fixed | behaviour change | none found |\n| `run_ingestion_task` - no analysed API endpoint | KF-V6-fixed | behaviour change (inferred) | none found |\n| `main` - no analysed API endpoint | KF-V6-fixed | behaviour change (inferred) | none found |\n| `main` - no analysed API endpoint | KF-V6-fixed | behaviour change (inferred) | none found |\n| `main` - no analysed API endpoint | KF-V6-fixed | behaviour change (inferred) | none found |\n| `process_lane2_block_with_reconciliation` - no analysed API endpoint | KF-V6-fixed | behaviour change | `test_classification_parse_and_validation`, `test_extract_for_category_skips_invalid_category`, `test_invalid_classification_does_not_invoke_pass2` ... |\n| `main` - no analysed API endpoint | KF-V6-fixed | behaviour change | `test_classification_parse_and_validation`, `test_extract_for_category_skips_invalid_category`, `test_invalid_classification_does_not_invoke_pass2` ... |\n| _+1 more in the full report_ | | | |\n\n- **Configuration** - Configuration `relationship_types[17].allowed_triples[10].from` is added to ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml. No analysed code reads it: it may be read by a framework, another service or a deployment script - confirm with the developer what it controls.\n- **Configuration** - Configuration `relationship_types[17].allowed_triples[10].to` is added to ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml. No analysed code reads it: it may be read by a framework, another service or a deployment script - confirm with the developer what it controls.\n- **Configuration** - Configuration `relationship_types[17].allowed_triples[11].from` is added to ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml. No analysed code reads it: it may be read by a framework, another service or a deployment script - confirm with the developer what it controls.\n- **Configuration** - Configuration `relationship_types[17].allowed_triples[11].to` is added to ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml. No analysed code reads it: it may be read by a framework, another service or a deployment script - confirm with the developer what it controls.\n- **Configuration** - Configuration `relationship_types[17].allowed_triples[12].from` is added to ingestion/KFabric-Ingestion-V6/config/canonical/model.yaml. No analysed code reads it: it may be read by a framework, another service or a deployment script - confirm w"
+  },
+  "KFabric-Ingestion-V2@8080": {
+    "analysis_id": "tia-127799e8988a",
+    "job": {
+      "id": "c006e8c0-0bd0-4b37-8f77-1a7b816cc628",
+      "kind": "impact_analysis",
+      "status": "succeeded",
+      "attempts": 1,
+      "max_attempts": 3,
+      "error": null,
+      "result": {
+        "status": "partial",
+        "analysis_id": "tia-127799e8988a"
+      },
+      "group_key": "head:KFabric-Ingestion-V2:main",
+      "cancel_requested": false,
+      "created_at": "2026-12-08T16:33:55.450711+05:30",
+      "updated_at": "2026-12-08T16:33:57.456724+05:30",
+      "run_after": "2026-12-08T16:33:55.450711+05:30",
+      "is_latest": true
+    },
+    "status": "partial",
+    "summary": {
+      "findings": 163,
+      "by_severity": {
+        "low": 161,
+        "high": 2,
+        "medium": 0,
+        "unknown": 0,
+        "critical": 0
+      },
+      "material_findings": 2,
+      "by_evidence_status": {
+        "inferred": 137,
+        "source_confirmed": 26
+      }
+    },
+    "change": {
+      "service": "KFabric-Ingestion-V2",
+      "issue_keys": [],
+      "repository": "KFabric-Ingestion-V2",
+      "change_type": "api_change",
+      "pull_request": null,
+      "base_revision": "bb64b263652a87af07d5a1a9d4da84ac7097ab42",
+      "change_record": null,
+      "proposed_revision": "254de0a73ddcddec7f4d0e75084b2da91c8927f3",
+      "changed_components": [
+        {
+          "file": "kbfabric_ingest/scheduler/api.py",
+          "line": 1983,
+          "name": "KFabric-Ingestion-V2:DELETE /jobs/{}",
+          "type": "api_endpoint",
+          "change": "endpoint_removed",
+          "detail": "DELETE /jobs/{job_id} removed",
+          "effect": "breaking",
+          "breaking": true
+        },
+        {
+          "file": "kbfabric_ingest/scheduler/api.py",
+          "line": 2150,
+          "name": "KFabric-Ingestion-V2:GET /domains",
+          "type": "api_endpoint",
+          "change": "endpoint_removed",
+          "detail": "GET /domains removed",
+          "effect": "breaking",
+          "breaking": true
+        },
+        {
+          "file": "kbfabric_ingest/scheduler/api.py",
+          "line": 454,
+          "name": "KFabric-Ingestion-V2:schema:JobStatusResponse",
+          "type": "api_schema",
+          "change": "schema_field_removed",
+          "detail": "JobStatusResponse.ray_dashboard_url removed",
+          "effect": "compatible_change",
+          "breaking": false
+        },
+        {
+          "file": "kbfabric_ingest/scheduler/api.py",
+          "line": 454,
+          "name": "KFabric-Ingestion-V2:schema:JobStatusResponse",
+          "type": "api_schema",
+          "change": "schema_field_removed",
+          "detail": "JobStatusResponse.warning_count removed",
+          "effect": "compatible_change",
+          "breaking": false
+        },
+        {
+          "file": "kbfabric_ingest/scheduler/api.py",
+          "line": 412,
+          "name": "KFabric-Ingestion-V2:schema:ScheduleJobRequest",
+          "type": "api_schema",
+          "change": "schema_field_type_changed",
+          "detail": "ScheduleJobRequest.hitl_mode: Literal['auto_write', 'review_ambiguous', 'review_all'] | None -> Literal['review_ambiguous', 'review_all'] | None",
+          "effect": "breaking",
+          "breaking": true
+        },
+        {
+          "file": "kbfabric_ingest/scheduler/api.py",
+          "line": 476,
+          "name": "KFabric-Ingestion-V2:schema:ScheduleJobResponse",
+          "type": "api_schema",
+          "change": "schema_field_removed",
+          "detail": "ScheduleJobResponse.ray_dashboard_url removed",
+          "effect": "breaking",
+          "breaking": true
+        },
+        {
+          "file": "kbfabric_ingest/scheduler/api.py",
+          "line": 434,
+          "name": "KFabric-Ingestion-V2:schema:ScheduleJobWithFilesRequest",
+          "type": "api_schema",
+          "change": "schema_field_type_changed",
+          "detail": "ScheduleJobWithFilesRequest.hitl_mode: Literal['auto_write', 'review_ambiguous', 'review_all'] | None -> Literal['review_ambiguous', 'review_all'] | None",
+          "effect": "compatible_change",
+          "breaking": false
+        },
+        {
+          "name": "KFabric-Ingestion-V2:kbfabric_ingest/frontend/scheduler_ui.py::get_reports",
+          "type": "function",
+          "change": "modified",
+          "detail": "get_reports: documentation only (docstring); the code is unchanged",
+          "effect": "no_functional_change"
+        },
+        {
+          "name": "KFabric-Ingestion-V2:kbfabric_ingest/frontend/scheduler_ui.py::main",
+          "type": "function",
+          "change": "modified",
+          "detail": "main: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KFabric-Ingestion-V2:kbfabric_ingest/frontend/scheduler_ui.py::submit_job",
+          "type": "function",
+          "change": "modified",
+          "detail": "submit_job: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/actor.py::IngestionActor.submit_job",
+          "type": "function",
+          "change": "modified",
+          "detail": "IngestionActor.submit_job: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::get_job_status",
+          "type": "function",
+          "change": "modified",
+          "detail": "get_job_status: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::list_domains",
+          "type": "function",
+          "change": "removed",
+          "detail": "list_domains: removed; nothing in the repository calls 'list_domains' any more",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::root",
+          "type": "function",
+          "change": "modified",
+          "detail": "root: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::schedule_job",
+          "type": "function",
+          "change": "modified",
+          "detail": "schedule_job: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::schedule_job_with_files",
+          "type": "function",
+          "change": "modified",
+          "detail": "schedule_job_with_files: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/api.py::stop_job",
+          "type": "function",
+          "change": "removed",
+          "detail": "stop_job: removed; nothing in the repository calls 'stop_job' any more",
+          "effect": "compatible_change"
+        },
+        {
+          "name": "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/models.py::JobResult.to_dict",
+          "type": "function",
+          "change": "modified",
+          "detail": "JobResult.to_dict: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/progress.py::ProgressTracker.__init__",
+          "type": "function",
+          "change": "modified",
+          "detail": "ProgressTracker.__init__: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/progress.py::ProgressTracker._write_progress",
+          "type": "function",
+          "change": "modified",
+          "detail": "ProgressTracker._write_progress: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/progress.py::ProgressTracker.add_images",
+          "type": "function",
+          "change": "modified",
+          "detail": "ProgressTracker.add_images: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KFabric-Ingestion-V2:kbfabric_ingest/scheduler/progress.py::ProgressTracker.set_counts",
+          "type": "function",
+          "change": "modified",
+          "detail": "ProgressTracker.set_counts: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KFabric-Ingestion-V2:tests/performance/ingestion/concurrent_user_ramp.py::main",
+          "type": "function",
+          "change": "modified",
+          "detail": "main: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "name": "KFabric-Ingestion-V2:tests/test_e2e_api_latest.py::pick_domain",
+          "type": "function",
+          "change": "modified",
+          "detail": "pick_domain: logic changed (same signature)",
+          "effect": "behaviour_change"
+        },
+        {
+          "file": "kbfabric_ingest/scheduler/api.py",
+          "line": 84,
+          "name": "RAY_DASHBOARD_PUBLIC_URL",
+          "type": "config_key",
+          "change": "no_longer_read",
+          "detail": "get_job_status no longer reads configuration RAY_DASHBOARD_PUBLIC_URL",
+          "effect": "compatible_change"
+        },
+        {
+          "file": "kbfabric_ingest/scheduler/api.py",
+          "line": 84,
+          "name": "RAY_DASHBOARD_PUBLIC_URL",
+          "type": "config_key",
+          "change": "no_longer_read",
+          "detail": "schedule_job no longer reads configuration RAY_DASHBOARD_PUBLIC_URL",
+          "effect": "compatible_change"
+        },
+        {
+          "file": "kbfabric_ingest/scheduler/api.py",
+          "line": 84,
+          "name": "RAY_DASHBOARD_PUBLIC_URL",
+          "type": "config_key",
+          "change": "no_longer_read",
+          "detail": "schedule_job_with_files no longer reads configuration RAY_DASHBOARD_PUBLIC_URL",
+          "effect": "compatible_change"
+        }
+      ],
+      "tests_in_changed_repository": [
+        {
+          "name": "test_cross_encoder_sees_block_query_and_returns_raw_logits",
+          "test": "KFabric-Ingestion-V2:tests/evaluation/test_candidate_ranking.py::test_cross_encoder_sees_block_query_and_returns_raw_logits",
+          "association": "test-import-call",
+          "evidence_status": "source_confirmed"
+        },
+        {
+          "name": "test_weaviate_document_context_query_is_customer_tenant_domain_and_product_line_scoped",
+          "test": "KFabric-Ingestion-V2:tests/evaluation/test_candidate_ranking.py::test_weaviate_document_context_query_is_customer_tenant_domain_and_product_line_scoped",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_get_current_customer_ontology_returns_platform_not_found",
+          "test": "KFabric-Ingestion-V2:tests/fabric_foundry/knowledge_contextualization/test_api.py::test_get_current_customer_ontology_returns_platform_not_found",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_get_current_customer_ontology_returns_system_created_v1",
+          "test": "KFabric-Ingestion-V2:tests/fabric_foundry/knowledge_contextualization/test_api.py::test_get_current_customer_ontology_returns_system_created_v1",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_get_customer_ontology_history_returns_newest_first",
+          "test": "KFabric-Ingestion-V2:tests/fabric_foundry/knowledge_contextualization/test_api.py::test_get_customer_ontology_history_returns_newest_first",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_get_customer_ontology_history_returns_not_found_when_no_versions",
+          "test": "KFabric-Ingestion-V2:tests/fabric_foundry/knowledge_contextualization/test_api.py::test_get_customer_ontology_history_returns_not_found_when_no_versions",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_get_customer_ontology_history_returns_single_system_created_v1",
+          "test": "KFabric-Ingestion-V2:tests/fabric_foundry/knowledge_contextualization/test_api.py::test_get_customer_ontology_history_returns_single_system_created_v1",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_customer_domain_ontology_reaches_ie_from_active_v3",
+          "test": "KFabric-Ingestion-V2:tests/fabric_foundry/runtime/test_customer_ontology_ie_wiring.py::test_customer_domain_ontology_reaches_ie_from_active_v3",
+          "association": "test-import-call",
+          "evidence_status": "source_confirmed"
+        },
+        {
+          "name": "test_relationship_write_resolves_new_primary_temporary_endpoint",
+          "test": "KFabric-Ingestion-V2:tests/ingest/test_hitl_write_executor.py::test_relationship_write_resolves_new_primary_temporary_endpoint",
+          "association": "test-import-call",
+          "evidence_status": "source_confirmed"
+        },
+        {
+          "name": "test_checkpoint_artifact_rejects_tampering",
+          "test": "KFabric-Ingestion-V2:tests/ingest/test_ingestion_checkpoint_artifacts.py::test_checkpoint_artifact_rejects_tampering",
+          "association": "test-import-call",
+          "evidence_status": "source_confirmed"
+        },
+        {
+          "name": "test_checkpoint_artifact_round_trips_and_verifies_integrity",
+          "test": "KFabric-Ingestion-V2:tests/ingest/test_ingestion_checkpoint_artifacts.py::test_checkpoint_artifact_round_trips_and_verifies_integrity",
+          "association": "test-import-call",
+          "evidence_status": "source_confirmed"
+        },
+        {
+          "name": "test_enriched_checkpoint_preserves_typed_blocks_and_binary_images",
+          "test": "KFabric-Ingestion-V2:tests/ingest/test_ingestion_checkpoint_artifacts.py::test_enriched_checkpoint_preserves_typed_blocks_and_binary_images",
+          "association": "test-import-call",
+          "evidence_status": "source_confirmed"
+        },
+        {
+          "name": "test_store_replay_keys_are_deterministic_within_customer_scope",
+          "test": "KFabric-Ingestion-V2:tests/ingest/test_ingestion_checkpoint_artifacts.py::test_store_replay_keys_are_deterministic_within_customer_scope",
+          "association": "test-import-call",
+          "evidence_status": "source_confirmed"
+        },
+        {
+          "name": "test_worker_restore_loads_latest_checkpoint_when_provenance_matches",
+          "test": "KFabric-Ingestion-V2:tests/ingest/test_ingestion_checkpoint_artifacts.py::test_worker_restore_loads_latest_checkpoint_when_provenance_matches",
+          "association": "test-import-call",
+          "evidence_status": "source_confirmed"
+        },
+        {
+          "name": "test_worker_restores_report_inputs_without_loading_or_replaying_stores",
+          "test": "KFabric-Ingestion-V2:tests/ingest/test_ingestion_checkpoint_artifacts.py::test_worker_restores_report_inputs_without_loading_or_replaying_stores",
+          "association": "test-import-call",
+          "evidence_status": "source_confirmed"
+        },
+        {
+          "name": "test_resume_api_accepts_report_only_checkpoint_after_store_success",
+          "test": "KFabric-Ingestion-V2:tests/ingest/test_ingestion_job_read_api.py::test_resume_api_accepts_report_only_checkpoint_after_store_success",
+          "association": "test-import-call",
+          "evidence_status": "source_confirmed"
+        },
+        {
+          "name": "test_resume_redispatches_same_run_with_idempotent_attempt",
+          "test": "KFabric-Ingestion-V2:tests/ingest/test_ingestion_job_read_api.py::test_resume_redispatches_same_run_with_idempotent_attempt",
+          "association": "test-import-call",
+          "evidence_status": "source_confirmed"
+        },
+        {
+          "name": "test_persisted_block_and_entity_ids_are_customer_scoped",
+          "test": "KFabric-Ingestion-V2:tests/ingest/test_ingestion_metadata_contract.py::test_persisted_block_and_entity_ids_are_customer_scoped",
+          "association": "test-import-call",
+          "evidence_status": "source_confirmed"
+        },
+        {
+          "name": "test_synthetic_banking_relationships_reach_the_graph",
+          "test": "KFabric-Ingestion-V2:tests/ingest/test_synthetic_banking_relationship_e2e.py::test_synthetic_banking_relationships_reach_the_graph",
+          "association": "test-import-call",
+          "evidence_status": "source_confirmed"
+        },
+        {
+          "name": "test_ie_client_enrich_blocks",
+          "test": "KFabric-Ingestion-V2:tests/test_ie_client_contracts.py::test_ie_client_enrich_blocks",
+          "association": "test-import-call",
+          "evidence_status": "source_confirmed"
+        },
+        {
+          "name": "test_ie_client_image_blocks",
+          "test": "KFabric-Ingestion-V2:tests/test_ie_client_contracts.py::test_ie_client_image_blocks",
+          "association": "test-import-call",
+          "evidence_status": "source_confirmed"
+        },
+        {
+          "name": "test_trace_value_ref_is_stable_and_does_not_expose_raw_value",
+          "test": "KFabric-Ingestion-V2:tests/test_ingestion_observability.py::test_trace_value_ref_is_stable_and_does_not_expose_raw_value",
+          "association": "test-import-call",
+          "evidence_status": "source_confirmed"
+        },
+        {
+          "name": "test_embed_entity_texts_keys_by_entity_id",
+          "test": "KFabric-Ingestion-V2:tests/test_kg_entity_embeddings.py::test_embed_entity_texts_keys_by_entity_id",
+          "association": "test-import-call",
+          "evidence_status": "source_confirmed"
+        },
+        {
+          "name": "test_none_last_exception",
+          "test": "KFabric-Ingestion-V2:tests/test_retry.py::TestRetryExhaustedError.test_none_last_exception",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_stores_last_exception",
+          "test": "KFabric-Ingestion-V2:tests/test_retry.py::TestRetryExhaustedError.test_stores_last_exception",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_upsert_prevents_duplicates",
+          "test": "KFabric-Ingestion-V2:tests/test_upsert_quick.py::test_upsert_prevents_duplicates",
+          "association": "test-import-call",
+          "evidence_status": "source_confirmed"
+        },
+        {
+          "name": "test_platform_error_catalogue_mapping",
+          "test": "KFabric-Ingestion-V2:tests/utils/test_exceptions.py::test_platform_error_catalogue_mapping",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        },
+        {
+          "name": "test_platform_error_preserves_details",
+          "test": "KFabric-Ingestion-V2:tests/utils/test_exceptions.py::test_platform_error_preserves_details",
+          "association": "test-naming",
+          "evidence_status": "inferred"
+        }
+      ]
+    },
+    "comment": "<!-- tia-analysis -->\n### TIA impact analysis - `partial`\n\n`KFabric-Ingestion-V2` bb64b26 -> 254de0a - change type: **api_change**\n\n**163 finding(s), 2 need attention** - 2 high / 161 low\n\n**What to test** (entry points this change reaches)\n\n| Entry point | Service | Change effect | Tests found |\n|---|---|---|---|\n| `DELETE /jobs/{job_id}` | KFabric-Ingestion-V2 | BREAKING | none found |\n| `GET /domains` | KFabric-Ingestion-V2 | BREAKING | none found |\n| `POST /jobs` | KFabric-Ingestion-V2 | BREAKING | none found |\n| `POST /jobs/upload` | KFabric-Ingestion-V2 | BREAKING | none found |\n| `GET /` | KFabric-Ingestion-V2 | behaviour change | none found |\n| `GET /jobs/{job_id}` | KFabric-Ingestion-V2 | behaviour change | none found |\n| `POST /jobs/{job_id}/resume` | KFabric-Ingestion-V2 | behaviour change (inferred) | `test_cross_encoder_sees_block_query_and_returns_raw_logits`, `test_weaviate_document_context_query_is_customer_tenant_domain_and_product_line_scoped`, `test_customer_domain_ontology_reaches_ie_from_active_v3` ... |\n| `list_domains` - no analysed API endpoint | ingestion-portal | BREAKING | none found |\n| `stop_job` - no analysed API endpoint | ingestion-portal | BREAKING | none found |\n| `main` - no analysed API endpoint | KFabric-Ingestion-V2 | behaviour change (inferred) | `test_get_current_customer_ontology_returns_platform_not_found`, `test_get_current_customer_ontology_returns_system_created_v1`, `test_get_customer_ontology_history_returns_newest_first` ... |\n| `get_job_status_from_ray` - no analysed API endpoint | KFabric-Ingestion-V2 | behaviour change (inferred) | none found |\n| `ProgressTracker.add_entities` - no analysed API endpoint | KFabric-Ingestion-V2 | behaviour change | `test_cross_encoder_sees_block_query_and_returns_raw_logits`, `test_weaviate_document_context_query_is_customer_tenant_domain_and_product_line_scoped`, `test_customer_domain_ontology_reaches_ie_from_active_v3` ... |\n| _+22 more in the full report_ | | | |\n\n- **Configuration** - get_job_status no longer reads configuration `RAY_DASHBOARD_PUBLIC_URL`: whatever that setting controlled there no longer applies.\n- **Configuration** - schedule_job no longer reads configuration `RAY_DASHBOARD_PUBLIC_URL`: whatever that setting controlled there no longer applies.\n- **Configuration** - schedule_job_with_files no longer reads configuration `RAY_DASHBOARD_PUBLIC_URL`: whatever that setting controlled there no longer applies.\n\n\n<details><summary>Recommended tests</summary>\n\n- `test_cross_encoder_sees_block_query_and_returns_raw_logits` (KFabric-Ingestion-V2) - associated with KFabric-Ingestion-V2 (test-import-call) on the impact path\n- `test_weaviate_document_context_query_is_customer_tenant_domain_and_product_line_scoped` (KFabric-Ingestion-V2) - associated with KFabric-Ingestion-V2 (test-naming) on the impact path\n- `test_get_current_customer_ontology_returns_platform_not_found` (KFabric-Ingestion-V2) - associated with KFabric-Ingestion-V2 (test-naming) on the impact path\n- `test_get_current_customer_ontology_returns_system_created_v1` (KFabric-Ingestion-V2) - associated with KFabric-Ingestion-V2 (test-naming) on the impact path\n- `test_get_customer_ontology_history_returns_newest_first` (KFabric-Ingestion-V2) - associated with KFabric-Ingestion-V2 (test-naming) on the impact path\n- `test_get_customer_ontology_history_returns_not_found_when_no_versions` (KFabric-Ingestion-V2) - associated with KFabric-Ingestion-V2 (test-naming) on the impact path\n- `test_get_customer_ontology_history_returns_single_system_created_v1` (KFabric-Ingestion-V2) - associated with KFabric-Ingestion-V2 (test-naming) on the impact path\n- `test_customer_domain_ontology_reaches_ie_from_active_v3` (KFabric-Ingestion-V2) - associated with KFabric-Ingestion-V2 (test-import-call) on the impact path\n- `test_relationship_write_resolves_new_primary_temporary_endpoint` (KFabric-Ingestion-V2) - associated with KFabric-Ingestion-V2 (test-import-call) on the impact path\n- `test_check"
+  }
+}

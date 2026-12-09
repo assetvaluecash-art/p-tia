@@ -1378,7 +1378,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
                                                                          "unresolved_call_sites": 0}}
         try:
             g, _ = current_graph(ex)
-            view = build_view(ex, level, repos.split(",") if repos else None, q, focus, depth, min(max(limit, 10), 5000), graph=g,
+            view = build_view(ex, level, repos.split(",") if repos else None, q, focus, depth, min(max(limit, 10), 100_000), graph=g,
                               stale={r["key"]: r for r in store.list_relationships("stale")})
         except KeyError as e:
             raise HTTPException(404, str(e).strip("'\""))
@@ -2769,7 +2769,8 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         """FR-043: descriptive change-risk figures per application or team and period (never probabilities)."""
         if group not in ("application", "team") or period not in ("week", "month", "quarter"):
             raise HTTPException(400, "group must be application or team; period week, month or quarter")
-        reports = stored_reports(since, until)
+        registered = {r.name for r in svc.list()}
+        reports = [r for r in stored_reports(since, until) if (r.get("change") or {}).get("repository") in registered]
         cfg = store.effective_config()
         owners = {}
         for r in reports:
@@ -2778,6 +2779,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         es = evstore()
         refs = [(c.get("repo"), c.get("revision") or c.get("commit")) for r in es.list("incident", limit=5000) for c in r["data"].get("changes") or []]
         refs += [(r["data"]["repo"], r["data"]["revision"]) for r in es.list("incident_link", limit=5000)]
+        refs = [(repo, rev) for repo, rev in refs if not repo or repo in registered]
         return calibration.trends(reports, owners, refs, group, period)
 
     @app.get("/api/v1/impact-analyses/{aid}/findings")
@@ -3403,6 +3405,17 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
                 keep.setdefault(r.name, set()).add(r.last_commit)
         out = store.prune_cards(max(1, min(keep_heads, 1000)), keep)
         store.audit("cards_pruned", **out)
+        return out
+
+    @app.post("/api/v1/admin/purge-unregistered")
+    def purge_unregistered():
+        """Remove analyses, scan records and pull requests for repositories that are no longer registered (5b/7 leftovers)."""
+        out = store.purge_unregistered_history()
+        from .scan.workspace import sweep as sweep_workspaces
+        swept = sweep_workspaces(svc.scan_dir, older_than_s=0)
+        out["workspace_swept"] = swept
+        out["workspace_leftovers"] = _leftovers()
+        store.audit("unregistered_history_purged", purged=out.get("purged") or {}, workspace_swept=swept)
         return out
 
     # ---- Knowledge Fabric V2.5 door (TIA_KF_V2_INTEGRATION.docx, option B: a sibling of KF's /query) ----------------------------

@@ -48,7 +48,7 @@ class ScanSummaryResponse(BaseModel):
 
 
 @security_router.get(
-    "/report",
+    "/report/v2",
     response_model=SecurityReport,
     summary="Run Security Scan and Generate InfoSec Report",
     description="""

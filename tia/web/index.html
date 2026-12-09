@@ -112,10 +112,6 @@
   </div>
 
   <div id="tab-scanner" class="hidden">
-    <p class="mut">For a repository TIA must never read: the <b>TIA Code Scanner</b> runs in your own pipeline, reads the code there and sends only cards to
-      TIA. TIA never connects to the repository. Register its name here, create a service token with the roles <code>scanner</code> (and <code>viewer</code>
-      for <code>--wait</code>) under Administration, then run <code>python -m tia.scan baseline --repo NAME</code> in the pipeline
-      (examples: <code>deploy/scanner-examples/</code>).</p>
     <div class="row"><div><label for="scname">Repository name</label><input id="scname"></div>
       <div><label for="scbranch">Tracked branch</label><input id="scbranch" placeholder="main"></div></div>
     <p><button id="scadd">Register for the Code Scanner</button> <span id="scmsg" aria-live="polite"></span></p>
@@ -127,7 +123,7 @@
       <div><label>Access token (PAT) - needed for private repos; not stored</label><input id="token" type="password" autocomplete="off"></div>
       <div><label>Name (optional)</label><input id="name"></div>
       <div><label>Branch (optional)</label><input id="branch" placeholder="default branch"></div>
-      <div id="kfscopewrap" class="hidden"><label for="kfscopesel">Knowledge Fabric domain &rsaquo; product line</label><select id="kfscopesel"><option value="">none yet (not linked)</option></select></div>
+      <div id="kfscopewrap" class="hidden"><label for="kfscopesel">Knowledge Fabric domain &rsaquo; business line</label><select id="kfscopesel"><option value="">none yet (not linked)</option></select></div>
     </div>
     <p><button id="add">Ingest</button> <span id="addmsg"></span></p>
   </div>
@@ -144,8 +140,6 @@
   </div>
 
   <div id="tab-up" class="hidden">
-    <p class="mut">Send code from your own computer. Each upload is a snapshot stored as a revision; upload the same name again with a changed copy and use
-      <b>Analyse vs previous upload</b> to see its impact, with no Git host involved. Folders such as <code>.git</code>, <code>node_modules</code>, <code>__pycache__</code> and virtual environments are skipped. Limit: 2 GB per upload.</p>
     <div class="row">
       <div><label>Repository name (optional: defaults to the zip / folder name)</label><input id="upname"></div>
       <div><label>Zip file</label><input id="zipfile" type="file" accept=".zip,application/zip"></div>
@@ -163,9 +157,7 @@
     <p><button id="addlocal">Register</button> <span id="localmsg"></span></p>
   </div>
 
-  <p id="repofresh" class="mut" style="margin:4px 0"></p>
-  <p class="mut" style="margin:4px 0">TIA keeps no source code: each scan reads the code in a temporary workspace, keeps only cards (facts, file
-    lists, fingerprints) and deletes the code. The <b>Scan</b> column shows the latest scan of each repository.</p>
+  <p id="repofresh" class="mut hidden" style="margin:4px 0"></p>
   <table id="repos"><thead><tr><th>Name</th><th>Provider</th><th>Default branch</th><th>Latest commit</th><th>Branches</th><th>Synced</th><th>Scan</th><th></th></tr></thead><tbody></tbody></table>
   <div id="scanlive" class="mut" aria-live="polite" style="font-size:12px"></div>
   <div id="discwrap" class="hidden" style="margin-top:12px">
@@ -181,14 +173,15 @@
   <div class="ctl">
     <div><label>Level of detail</label><select id="glevel"><option value="service">Services</option><option value="endpoint">Endpoints &amp; schemas</option><option value="function">Functions, call sites, tests</option></select></div>
     <div><label>Repositories (none selected = all)</label><select id="grepos" multiple size="3"></select></div>
-    <div id="gprodwrap" class="hidden"><label for="gprod">Product (Knowledge Fabric)</label><select id="gprod"><option value="">all products</option></select></div>
+    <div id="gprodwrap" class="hidden"><label for="gprod">Business line</label><select id="gprod"><option value="">all business lines</option></select></div>
     <div><label>Search</label><input id="gq" placeholder="name, path, file"></div>
     <div><label>Layout</label><select id="glayout"><option>cose</option><option>breadthfirst</option><option>concentric</option><option>circle</option><option>grid</option></select></div>
+    <div><label for="glimit">Nodes to show</label><select id="glimit"><option value="0" selected>all</option><option value="400">400 (faster)</option><option value="2000">2 000</option><option value="10000">10 000</option></select></div>
     <div><button id="gload">Load graph</button> <button class="sec" id="gimpact" disabled title="Run an analysis in section 3 first">Show impact of last analysis</button> <button class="sec" id="gfit">Fit</button></div>
     <div id="gkfwrap" class="hidden"><label class="roles" style="margin:0"><input type="checkbox" id="gkf" style="width:auto"> Show Knowledge Fabric links</label></div>
   </div>
   <div id="ginfo" class="mut" style="margin-top:6px"></div>
-  <div id="gfresh" class="mut" style="margin-top:2px;font-size:12px"></div>
+  <div id="gfresh" class="mut hidden" style="margin-top:2px;font-size:12px"></div>
   <div id="gwrap"><div id="cy"></div><div id="gside"><span class="mut">Click a node or edge.</span></div></div>
   <div class="legend" id="typelegend" aria-label="Component types"></div>
   <div class="legend">
@@ -217,8 +210,6 @@
 
 <section id="prsec">
   <h2>Pull requests</h2>
-  <p class="mut" style="margin:0 0 6px">Every pull request TIA has seen: its scan, its effect, and its <b>test pyramid</b> (what to run and what to write, level
-    by level) for testers and testing agents. Each pull request is compared with the commit it branched from.</p>
   <div class="row">
     <div><label for="prrepo">Repository</label><select id="prrepo"><option value="">all</option></select></div>
     <div><label for="prstate">State</label><select id="prstate"><option value="open">open</option><option value="">any</option><option value="merged">merged</option><option value="closed">closed</option></select></div>
@@ -405,7 +396,7 @@
     <button role="tab" data-kftab="links" id="kft-links" aria-controls="kftab-links" aria-selected="false" tabindex="-1">Links</button>
     <button role="tab" data-kftab="gaps" id="kft-gaps" aria-controls="kftab-gaps" aria-selected="false" tabindex="-1">Gaps</button>
     <button role="tab" data-kftab="review" id="kft-review" aria-controls="kftab-review" aria-selected="false" tabindex="-1">Review</button>
-    <button role="tab" data-kftab="products" id="kft-products" aria-controls="kftab-products" aria-selected="false" tabindex="-1">Products</button>
+    <button role="tab" data-kftab="products" id="kft-products" aria-controls="kftab-products" aria-selected="false" tabindex="-1">Business tree</button>
     <button role="tab" data-kftab="ontology" id="kft-ontology" aria-controls="kftab-ontology" aria-selected="false" tabindex="-1">Ontology</button>
   </div>
   <div id="kftab-status" role="tabpanel" aria-labelledby="kft-status"><div id="kfstatusout"></div></div>
@@ -419,7 +410,7 @@
   </div>
   <div id="kftab-links" role="tabpanel" aria-labelledby="kft-links" class="hidden">
     <div class="ctl">
-      <div><label for="kflkind">Kind</label><select id="kflkind"><option value="">all kinds</option><option value="REALIZES|System">service &rarr; business system</option><option value="SAME_AS|TestCase">test case &rarr; test case</option><option value="REALIZES|FormCapture">screen &rarr; form</option><option value="STORES|DataEntity">entity or table &rarr; data entity</option><option value="ENFORCES|Rule">code rule &rarr; business rule</option><option value="PLACED_IN|">service &rarr; product</option></select></div>
+      <div><label for="kflkind">Kind</label><select id="kflkind"><option value="">all kinds</option><option value="REALIZES|System">service &rarr; business system</option><option value="SAME_AS|TestCase">test case &rarr; test case</option><option value="REALIZES|FormCapture">screen &rarr; form</option><option value="STORES|DataEntity">entity or table &rarr; data entity</option><option value="ENFORCES|Rule">code rule &rarr; business rule</option><option value="PLACED_IN|">service &rarr; tree place</option></select></div>
       <div><label for="kflstatus">Evidence</label><select id="kflstatus"><option value="">all evidence</option><option value="source_confirmed">source-confirmed</option><option value="contract_confirmed">contract-confirmed</option><option value="inferred">inferred (to confirm)</option></select></div>
       <div><label for="kflsource">Found by</label><select id="kflsource"><option value="">any way</option><option value="tenant_config">tenant settings alias</option><option value="tia-services.yaml">tia-services.yaml</option><option value="name">name</option><option value="test_case_id">same test case id</option><option value="review">a person's review</option></select></div>
       <div><label for="kfldomain">Domain</label><select id="kfldomain"><option value="">all domains</option></select></div>
@@ -435,11 +426,11 @@
     <div id="kfgout"></div>
   </div>
   <div id="kftab-review" role="tabpanel" aria-labelledby="kft-review" class="hidden">
-  <p class="mut">The links between the code and Knowledge Fabric's business graph that TIA is not sure of wait here for a person: links found by name, names that match several business items, close-name suggestions, business-rule pairs, product places, issue keys without a user story, and decisions whose business item disappeared. Every decision is recorded with who made it and is applied on the next bridge run. Keyboard: <kbd>j</kbd>/<kbd>k</kbd> next/previous item, <kbd>c</kbd> confirm, <kbd>r</kbd> reject, <kbd>l</kbd> later, <kbd>x</kbd> tick for bulk.</p>
+  <p class="mut">The links between the code and Knowledge Fabric's business graph that TIA is not sure of wait here for a person: links found by name, names that match several business items, close-name suggestions, business-rule pairs, tree places, issue keys without a user story, and decisions whose business item disappeared. Every decision is recorded with who made it and is applied on the next bridge run. Keyboard: <kbd>j</kbd>/<kbd>k</kbd> next/previous item, <kbd>c</kbd> confirm, <kbd>r</kbd> reject, <kbd>l</kbd> later, <kbd>x</kbd> tick for bulk.</p>
   <div class="ctl">
     <div><button class="sec" id="kfqgo" type="button">Show items to review</button></div>
     <div><label for="kfqstatus">Show</label><select id="kfqstatus"><option value="open">to review</option><option value="awaiting_second">waiting for a second person</option><option value="deferred">later</option><option value="decided">decided</option><option value="all">all</option></select></div>
-    <div><label for="kfqkind">Kind</label><select id="kfqkind"><option value="">all kinds</option><option value="guessed_link">link found by name</option><option value="ambiguous">name matches several</option><option value="suggested_link">suggestion</option><option value="rule_pair">business rule pair</option><option value="product_suggestion">product suggestion</option><option value="product_conflict">product conflict</option><option value="story_not_found">issue key without a story</option><option value="stale_decision">decision to move</option></select></div>
+    <div><label for="kfqkind">Kind</label><select id="kfqkind"><option value="">all kinds</option><option value="guessed_link">link found by name</option><option value="ambiguous">name matches several</option><option value="suggested_link">suggestion</option><option value="rule_pair">business rule pair</option><option value="product_suggestion">tree-place suggestion</option><option value="product_conflict">tree-place conflict</option><option value="story_not_found">issue key without a story</option><option value="stale_decision">decision to move</option></select></div>
     <div><button class="sec" id="kfqbulk" type="button" disabled>Confirm ticked (0)</button></div>
     <span id="kfqmsg" class="mut" aria-live="polite"></span>
   </div>
@@ -458,10 +449,10 @@
   </details>
   </div>
   <div id="kftab-products" role="tabpanel" aria-labelledby="kft-products" class="hidden">
-  <h3 style="margin-top:0">Products: where each repository sits in the business tree</h3>
-  <p class="mut">Choose the domain, product line and (optionally) function each repository serves, from the Knowledge Fabric customer's own tree. A change then reports the products it affects ("Affects Retail Cards"), and the repository's services are linked only inside that domain. TIA never guesses a product from code; suggestions from the business systems a service is linked to wait in the Review tab.</p>
+  <h3 style="margin-top:0">Business tree: where each repository sits</h3>
+  <p class="mut">Choose the domain, business line and (optionally) function each repository serves, from the Knowledge Fabric customer's own tree. A change then reports the tree places it affects (for example "Affects Retail Cards"), and the repository's services are linked only inside that domain. TIA never guesses a tree place from code; suggestions from the business systems a service is linked to wait in the Review tab.</p>
   <div class="ctl">
-    <div><button class="sec" id="kfpgo" type="button">Show product mapping</button></div>
+    <div><button class="sec" id="kfpgo" type="button">Show tree mapping</button></div>
     <span id="kfpmsg" class="mut" aria-live="polite"></span>
   </div>
   <div id="kfpout"></div>
@@ -525,7 +516,9 @@
   <h3 style="font-size:13px">Scans (what was read, and when the code was deleted)</h3>
   <p class="mut">Every scan is recorded: commit, files read, cards made, and when its workspace was deleted and checked. This is the evidence that TIA keeps no code.</p>
   <p><button class="sec" id="adscans" type="button">Show scans</button> <a id="adscanscsv" href="/api/v1/scans?format=csv&amp;limit=1000" download>Export CSV</a>
-    <button class="sec" id="adrmcode" type="button">Remove stored code</button> <span id="adscansmsg" class="mut" aria-live="polite"></span></p>
+    <button class="sec" id="adrmcode" type="button">Remove stored code</button>
+    <button class="sec" id="adpurge" type="button">Purge unregistered leftovers</button>
+    <span id="adscansmsg" class="mut" aria-live="polite"></span></p>
   <div id="adscansout"></div>
 </section>
 </main>
@@ -635,7 +628,7 @@ $("kfrout").addEventListener("click", async ev => {
 // ---- Knowledge Fabric review queue and product mapping (docs/KF-BRIDGE.md sections 11 and 12) ----
 const KFACT = {confirm: "Confirm", choose: "Choose", confirm_with_alias: "Confirm + keep alias", reject: "Reject", defer: "Later"};
 const KFKIND = {guessed_link: "link found by name", ambiguous: "name matches several", suggested_link: "suggestion", rule_pair: "business rule pair",
-  product_suggestion: "product suggestion", product_conflict: "product conflict", story_not_found: "issue key without a story", stale_decision: "decision to move"};
+  product_suggestion: "tree-place suggestion", product_conflict: "tree-place conflict", story_not_found: "issue key without a story", stale_decision: "decision to move"};
 function kfCand(r, c, pick) {
   const where = [c.domain || "", (c.product_lines || []).join(", "), c.why || ""].filter(Boolean).map(esc).join(" &middot; ");
   return `<li>${pick ? `<label><input type="radio" name="kfc-${esc(r.item_id)}" value="${esc(c.id)}"> ` : ""}<b>${esc(c.name || c.id)}</b>${where ? ` <span class="mut">${where}</span>` : ""}${pick ? "</label>" : ""}</li>`;
@@ -678,7 +671,7 @@ $("kfqout").addEventListener("click", async ev => {
       const row = sel.closest("tr");
       const c = JSON.parse(row.dataset.c || "null");
       body.place = c ? c[sel.value] : null;
-      if (!body.place) { $("kfqmsg").textContent = "This business system sits under no product line: map the repository in Products below."; return; }
+      if (!body.place) { $("kfqmsg").textContent = "This business system sits under no business line: map the repository in Business tree below."; return; }
     } else body.kf_entity_id = sel.value;
   }
   busy(b, true);
@@ -696,7 +689,7 @@ function kfPick(repo, cur) {
   const dom = KFCAT.domains.find(d => d.domain === cur.domain) || {product_lines: []};
   const pl = dom.product_lines.find(x => x.name === cur.product_line) || {functions: []};
   return `<select data-kfp="${esc(repo)}" data-l="domain" aria-label="domain of ${esc(repo)}">${kfOpts(KFCAT.domains.map(d => d.domain), cur.domain, "domain")}</select>
-    <select data-kfp="${esc(repo)}" data-l="product_line" aria-label="product line of ${esc(repo)}">${kfOpts(dom.product_lines.map(x => x.name), cur.product_line, "product line")}</select>
+    <select data-kfp="${esc(repo)}" data-l="product_line" aria-label="business line of ${esc(repo)}">${kfOpts(dom.product_lines.map(x => x.name), cur.product_line, "business line")}</select>
     <select data-kfp="${esc(repo)}" data-l="function" aria-label="function of ${esc(repo)}">${kfOpts(pl.functions.map(x => x.name), cur.function, "function (optional)")}</select>
     <button class="sec" data-kfps="${esc(repo)}">Save</button> <button class="sec" data-kfpr="${esc(repo)}">Remove</button>`;
 }
@@ -710,10 +703,10 @@ async function kfProducts() {
     KFVER = p.version;
     const placeTxt = r => { const xs = [...new Set(r.services.flatMap(sv => sv.places.map(x => `${esc(x.product_line)}${x.function ? " &gt; " + esc(x.function) : ""} <span class="mut">(${esc(x.domain)}, ${esc(x.source)})</span>`)))]; return xs.length ? xs.join("<br>") : '<span class="mut">not mapped</span>'; };
     const g = p.gaps || {};
-    $("kfpmsg").textContent = `${p.repositories.length} repositories; ${p.suggestions.length} suggestion(s) in the review list; ${(g.product_not_found || []).length} place(s) not found in the tree` + (p.at ? `; as of the bridge run of ${p.at}.` : ".") + (KFCAT.domains.length ? "" : " The business tree is read by the bridge: run it first.");
+    $("kfpmsg").textContent = `${p.repositories.length} repositories; ${p.suggestions.length} suggestion(s) in the review list; ${(g.product_not_found || []).length} tree place(s) not found` + (p.at ? `; as of the bridge run of ${p.at}.` : ".") + (KFCAT.domains.length ? "" : " The business tree is read by the bridge: run it first.");
     $("kfpout").innerHTML = `<table id="kfptable"><thead><tr><th style="width:18%">Repository</th><th style="width:28%">Place now</th><th>Map to</th></tr></thead><tbody>` +
       p.repositories.map(r => `<tr><td><b>${esc(r.repo)}</b></td><td>${placeTxt(r)}</td><td>${kfPick(r.repo, r.setting[0])}</td></tr>`).join("") + `</tbody></table>` +
-      ((g.product_not_found || []).length ? `<div class="banner"><b>Places not found in Knowledge Fabric's tree</b><ul>${g.product_not_found.map(x => `<li>${esc(x.repo || x.service)}: ${esc(x.place)} (${esc(x.missing)} not found${x.hint ? `; did you mean ${esc(x.hint)}?` : ""})</li>`).join("")}</ul></div>` : "");
+      ((g.product_not_found || []).length ? `<div class="banner"><b>Tree places not found in Knowledge Fabric</b><ul>${g.product_not_found.map(x => `<li>${esc(x.repo || x.service)}: ${esc(x.place)} (${esc(x.missing)} not found${x.hint ? `; did you mean ${esc(x.hint)}?` : ""})</li>`).join("")}</ul></div>` : "");
   } catch (e) { $("kfpmsg").textContent = String(e.message || e); $("kfpout").innerHTML = ""; }
 }
 $("kfpgo").onclick = kfProducts;
@@ -730,7 +723,7 @@ $("kfpout").addEventListener("click", async ev => {
   const repo = b.dataset.kfps || b.dataset.kfpr, td = b.closest("td"), get = l => td.querySelector(`select[data-l="${l}"]`).value;
   let places = [];
   if (b.dataset.kfps) {
-    if (!get("domain") || !get("product_line")) { $("kfpmsg").textContent = "Choose a domain and a product line."; return; }
+    if (!get("domain") || !get("product_line")) { $("kfpmsg").textContent = "Choose a domain and a business line."; return; }
     places = [{domain: get("domain"), product_line: get("product_line"), ...(get("function") ? {function: get("function")} : {})}];
   }
   busy(b, true);
@@ -748,9 +741,9 @@ const KF = {status: null, tab: "status", loaded: {}, links: null, items: {}, pag
 const KFSTATE = {off: "Off", never_run: "Never run", running: "Running", failed: "Failed", connected: "Connected", unbound: "Not bound"};
 const KFEV = {source_confirmed: "source-confirmed", contract_confirmed: "contract-confirmed", inferred: "inferred: please confirm"};
 const KFLABEL = {System: "Business system", TestCase: "Test case", FormCapture: "Form", DataEntity: "Data entity", Rule: "Business rule",
-  ProductLine: "Product line", Function: "Function", SubFunction: "Sub-function"};
+  ProductLine: "Business line", Function: "Function", SubFunction: "Sub-function"};
 const KFSRC = {tenant_config: "tenant settings alias", "tia-services.yaml": "tia-services.yaml", name: "name match", test_case_id: "same test case id",
-  review: "a person's review", declared: "product mapping", inherited: "inherited"};
+  review: "a person's review", declared: "tree-place mapping", inherited: "inherited"};
 const KFNEED = {config_write: "needs the release manager or administrator role", repo_write: "needs the engineer role", kf_review: "needs the engineer role"};
 const KFALIAS = {system_aliases: ["service", "Business system"], screen_aliases: ["screen (route or component)", "Form"], data_aliases: ["entity or table", "Data entity"]};
 const kfEv = s => `<span class="pill ev-${esc(s)}">${esc(KFEV[s] || s || "")}</span>`;
@@ -789,7 +782,7 @@ async function kfStatus() {
   catch (e) { $("kfstatus").innerHTML = `<span class="err">${esc(kfErr(e))}</span> <button class="sec" type="button" data-kfa="status">Retry</button>`; return null; }
   const s = KF.status, lr = s.last_run || {}, sm = lr.summary || {}, st = s.settings || {};
   const gapN = Object.entries(s.gaps || {}).filter(([k]) => k !== "rejected_by_review").reduce((a, [, n]) => a + n, 0);
-  const counts = [["realizes", "service→system"], ["same_as", "test case"], ["screens", "form"], ["data", "data"], ["rules", "rule"], ["products", "product"]]
+  const counts = [["realizes", "service→system"], ["same_as", "test case"], ["screens", "form"], ["data", "data"], ["rules", "rule"], ["products", "tree place"]]
     .filter(([k]) => sm[k]).map(([k, l]) => `${esc(sm[k])} ${l}`).join(" · ");
   const doms = st.domains === "auto" ? `all${lr.domains ? " (" + esc(lr.domains.length) + ")" : ""}, auto` : (st.domains || []).map(esc).join(", ");
   const running = s.state === "running";
@@ -1092,7 +1085,7 @@ function kfLinkRows() {
     page.map(l => `<tr><td>${esc(kfTiaKind(l))} <b>${esc(kfTiaName(l))}</b>${l.service && kfTiaKind(l) !== "service" ? ` <span class="mut">(${esc(l.service)})</span>` : ""}</td>
       <td>${esc(KFLABEL[l.to_label] || l.to_label)} <b>${esc(l.to_name)}</b> <span class="mut">(${esc(l.domain)})</span>
         <details><summary>details</summary><dl class="kv"><dt>entity id</dt><dd><code>${esc(l.to)}</code></dd><dt>id check</dt><dd>${esc(l.id_check)}</dd><dt>rule</dt><dd>${esc(l.rule || "none")}</dd>
-        <dt>strategy</dt><dd>${esc(l.strategy)}</dd><dt>code node</dt><dd><code>${esc(kfTid(l))}</code></dd>${l.product_line ? `<dt>product line</dt><dd>${esc(l.product_line)}</dd>` : ""}
+        <dt>strategy</dt><dd>${esc(l.strategy)}</dd><dt>code node</dt><dd><code>${esc(kfTid(l))}</code></dd>${l.product_line ? `<dt>business line</dt><dd>${esc(l.product_line)}</dd>` : ""}
         ${l.decided_by ? `<dt>decided</dt><dd>${esc(l.decided_by)}, ${esc(kfWhen(l.decided_at))}</dd>` : ""}</dl></details></td>
       <td>${kfEv(l.status)}</td><td>${esc(KFSRC[l.source] || l.source)}${l.decided_by ? `<br><span class="mut">by ${esc(l.decided_by)}</span>` : ""}</td><td>${kfLinkActions(l)}</td></tr>`).join("") + "</tbody></table>"
     : '<p class="mut">No link matches these filters.</p>';
@@ -1116,9 +1109,9 @@ const KFGAP = {
   test_cases_only_in_tia: ["Test cases only in TIA", "These test case ids are in the repositories but not in Knowledge Fabric. Check that both sides write ids the same way (NW-11 vs NW 11)."],
   test_cases_only_in_kf: ["Test cases only in Knowledge Fabric", "These test case ids are in Knowledge Fabric but in no repository."],
   unknown_domains: ["Domains the customer does not have", "A listed domain does not exist for this customer."],
-  unmapped_repositories: ["Repositories without a product", "These repositories have no place in the business tree yet."],
-  product_not_found: ["Product places not found", "A mapped place does not exist in the customer's business tree."],
-  product_conflicts: ["Product places that disagree", "The services' business systems sit under another product line than the one mapped."],
+  unmapped_repositories: ["Repositories without a tree place", "These repositories have no place in the business tree yet."],
+  product_not_found: ["Tree places not found", "A mapped place does not exist in the customer's business tree."],
+  product_conflicts: ["Tree places that disagree", "The services' business systems sit under another business line than the one mapped."],
   rejected_by_review: ["Pairs a person rejected", "Kept out of the links on purpose. Undo the decision in the Review tab to link them again."],
   stale_decisions: ["Decisions whose business item disappeared", "Knowledge Fabric re-ingested or renamed the item: move the decision in the Review tab."]};
 const KFGAPSET = {unmapped_service: "system_aliases", systems_without_code: "system_aliases", unlinked_screens: "screen_aliases", forms_without_screen: "screen_aliases", unlinked_data: "data_aliases", data_entities_without_code: "data_aliases"};
@@ -1154,7 +1147,7 @@ function kfGapRow(k, g) {
     case "unknown_domains":
       return `<li><b>${esc(g.domain)}</b> ${can("config_write") ? '<button class="sec" type="button" data-kfa="goto" data-to="connect">Fix domains</button>' : ""}</li>`;
     case "unmapped_repositories": case "product_not_found": case "product_conflicts":
-      return `<li>${esc(g.repo || g.service || "")} ${esc(g.place || (g.places || []).join(", "))} <button class="sec" type="button" data-kfa="goto" data-to="products">Products</button></li>`;
+      return `<li>${esc(g.repo || g.service || "")} ${esc(g.place || (g.places || []).join(", "))} <button class="sec" type="button" data-kfa="goto" data-to="products">Business tree</button></li>`;
     default:
       return `<li>${esc(g.name || g.kf_name || g.tia_id || JSON.stringify(g))} <span class="mut">${esc(g.tia_id || "")}</span></li>`;
   }
@@ -1350,7 +1343,7 @@ async function kfProductFilter() {
     for (const x of places) if (x.product_line) { const k = x.product_line + " (" + x.domain + ")";(KFPROD[k] = KFPROD[k] || new Set()).add(r.repo); }
   }
   const keys = Object.keys(KFPROD).sort(), cur = $("gprod").value;
-  $("gprod").innerHTML = '<option value="">all products</option>' + keys.map(k => `<option ${k === cur ? "selected" : ""}>${esc(k)}</option>`).join("");
+  $("gprod").innerHTML = '<option value="">all business lines</option>' + keys.map(k => `<option ${k === cur ? "selected" : ""}>${esc(k)}</option>`).join("");
   $("gprodwrap").classList.toggle("hidden", !keys.length);
 }
 $("gprod").onchange = () => {
@@ -1399,7 +1392,7 @@ async function loadRepos() {
     <td>${esc((r.branches||[]).slice(0,6).join(", "))}${(r.branches||[]).length>6?" ...":""}</td>
     <td class="mut">${r.last_synced ? new Date(r.last_synced*1000).toLocaleString() : ""}</td>
     <td>${repoScanCell(r)}</td>
-    <td>${r.kind === "upload" ? `<button class="sec" onclick="useUpload('${esc(r.name)}')">Analyse vs previous upload</button>` : r.kind === "scanner" ? "" : `<button class="sec" onclick="syncRepo('${esc(r.name)}')">Sync</button>`} <button class="sec" onclick="delRepo('${esc(r.name)}')">Remove</button>${KF.status && KF.status.last_run ? ` <button class="sec" type="button" data-kfa="map-product" data-repo="${esc(r.name)}" title="Choose the domain and product line this repository serves">Product&hellip;</button>` : ""}</td></tr>`).join("")
+    <td>${r.kind === "upload" ? `<button class="sec" onclick="useUpload('${esc(r.name)}')">Analyse vs previous upload</button>` : r.kind === "scanner" ? "" : `<button class="sec" onclick="syncRepo('${esc(r.name)}')">Sync</button>`} <button class="sec" onclick="delRepo('${esc(r.name)}')">Remove</button>${KF.status && KF.status.last_run ? ` <button class="sec" type="button" data-kfa="map-product" data-repo="${esc(r.name)}" title="Choose the domain and business line this repository serves">Tree place&hellip;</button>` : ""}</td></tr>`).join("")
     || `<tr><td colspan="8" class="mut">No repositories yet.</td></tr>`;
   fillRepoFilter();
   $("prrepo").innerHTML = `<option value="">all</option>` + repos.map(r => `<option>${esc(r.name)}</option>`).join("");
@@ -1441,7 +1434,9 @@ function scanProgressHtml(sc, opts) {
 function repoScanCell(r) {
   // the scan of the repository's current commit, unless a newer scan is running or failed (that is what needs attention)
   const all = SCANS[r.name] || [], latest = all[0];
-  const current = all.find(x => x.commit && x.commit === r.last_commit && x.outcome !== "running");
+  // a failed re-read of a commit that already has a good scan does not make the repository failed (Retry records no scan when nothing moved)
+  const ofCommit = all.filter(x => x.commit && x.commit === r.last_commit && x.outcome !== "running");
+  const current = (r.scan_status !== "failed" && ofCommit.find(x => x.outcome !== "failed")) || ofCommit[0];
   const sc = latest && (latest.outcome === "running" || latest.outcome === "failed") ? latest : (current || latest);
   if (r.kind === "local") return '<span class="mut">read in place (local)</span>';
   const who = r.kind === "scanner" ? '<span class="pill">scanned by your Code Scanner</span><br>' : "";
@@ -1506,7 +1501,7 @@ async function loadPullRequests() {
       <td>${a.effect ? `<span class="pill ${a.effect === "breaking" ? "critical" : a.effect === "behaviour_change" ? "medium" : ""}">${esc(a.effect)}</span>` : '<span class="mut">not analysed</span>'}</td>
       <td>${a.need_attention ?? ""}</td><td>${y.to_run ?? ""}</td><td>${y.to_write ?? ""}${y.confirm_first ? ` <span class="mut">(+${y.confirm_first} to confirm)</span>` : ""}</td>
       <td class="mut">${p.agents && p.agents.items_reported ? `${p.agents.items_reported}/${y.total || 0} reported` : "&mdash;"}</td></tr>`;
-  }).join("") || '<tr><td colspan="10" class="mut">No pull requests yet. They appear when a pull-request webhook or the Code Scanner reports one.</td></tr>';
+  }).join("") || '<tr><td colspan="10" class="mut">No pull requests.</td></tr>';
 }
 function pyramidChart(pyr) {
   const lv = pyr.summary.levels;
@@ -1588,14 +1583,23 @@ $("adrmcode").onclick = async () => {
   busy($("adrmcode"), true);
   try { const r = await api("/api/v1/admin/remove-stored-code", {method: "POST"}); msg("adscansmsg", `Removed ${r.removed.length}; ${r.failed.length} could not be scanned first`, r.failed.length ? "err" : "ok"); }
   catch (e) { msg("adscansmsg", e.message, "err"); }
-  busy($("adrmcode"), false);
+  finally { busy($("adrmcode"), false); }
+};
+$("adpurge").onclick = async () => {
+  if (!confirm("Delete analyses, scans and PRs for repositories that are no longer registered, and remove leftover scan workspaces?")) return;
+  busy($("adpurge"), true);
+  msg("adscansmsg", "Purging…");
+  try {
+    const r = await api("/api/v1/admin/purge-unregistered", {method: "POST"});
+    const n = Object.keys(r.purged || {}).length, w = (r.workspace_swept || []).length;
+    msg("adscansmsg", `Purged history for ${n} removed repo(s); swept ${w} scan workspace(s).`, "ok");
+    $("adscans").click();
+  } catch (e) { msg("adscansmsg", e.message, "err"); }
+  finally { busy($("adpurge"), false); }
 };
 // how current the graph is (CONSUMER-VALUE-PLAN C.4), shown under the repositories, the graph and every chat answer
 async function loadFreshness() {
-  try {
-    const f = await api("/api/v1/freshness");
-    for (const id of ["repofresh", "gfresh"]) { $(id).textContent = f.line; $(id).style.color = f.complete ? "" : "#9a6700"; }
-  } catch {}
+  // Freshness line kept off the UI (API still available for agents).
 }
 setInterval(() => { if (!document.hidden && !$("chatopen").classList.contains("hidden")) loadFreshness(); }, 60000);   // scans finish in the background
 // repositories whose webhooks reach TIA but that are not registered (C.3): register or ignore them in one click
@@ -1649,15 +1653,14 @@ async function refreshUploadCompare() {
   const revs = UPLOAD_REVS[name] || [];
   fillHeadChoices();
   if (revs.length < 2) {
-    hint.textContent = "Only one upload so far. Upload the changed copy of this repository to compare original → changed.";
+    hint.textContent = "";
     return;
   }
   // default Head/Base to newest vs previous when empty or still on the upload pair shorthand
   const h = $("head").value.trim(), b = $("base").value.trim();
   if (!h || h === "main") $("head").value = "main";
   if (!b || b === "main~1" || b === "main") $("base").value = "main~1";
-  const newer = revs[0], older = revs[1];
-  hint.textContent = `Saved compare: Changed ${newer.label} (${newer.commit.slice(0, 8)}) vs Original ${older.label} (${older.commit.slice(0, 8)}). Head=main, Base=main~1.`;
+  hint.textContent = "";
 }
 $("target").addEventListener("change", () => { fillHeadChoices(); refreshUploadCompare(); });
 // a browser's suggestion list only shows names that contain what is already typed, so a box holding "main" would hide develop:
@@ -2233,7 +2236,7 @@ function businessHtml(bi) {
   const its = (bi.items || []).map(i => `<li>${esc(i.kind)} <code>${esc(i.tia_name)}</code> <span class="mut">(${esc(i.service)})</span> ${esc(i.rel.toLowerCase())} ${what[i.kf_label] || esc(i.kf_label)} <b>${esc(i.kf_name)}</b> <span class="mut">(${esc(i.domain)}, ${esc(i.link.status)})</span>${reqLine(i.requirements)}</li>`).join("") +
     (bi.user_stories || []).map(s => `<li>implements user story <b>${esc(s.key)}</b> ${s.story !== s.key ? esc(s.story) : ""} <span class="mut">(${[s.commits.length ? "commit " + s.commits.slice(0, 3).map(c => esc(c.slice(0, 7))).join(", ") : ""].concat((s.named_in || []).map(x => esc(x.replace("_", " ")))).filter(Boolean).join(", ")})</span>${reqLine(s.requirements)}</li>`).join("");
   return `<h2 style="margin-top:16px">${esc(bi.summary.headline)}</h2>` + bizPathsHtml(bi) +
-    (prods ? `<table id="prodTable"><thead><tr><th style="width:34%">Product affected</th><th>Services</th><th style="width:12%">Entry points to test</th><th style="width:12%">Business test cases</th></tr></thead><tbody>${prods}</tbody></table>` : "") +
+    (prods ? `<table id="prodTable"><thead><tr><th style="width:34%">Tree place affected</th><th>Services</th><th style="width:12%">Entry points to test</th><th style="width:12%">Business test cases</th></tr></thead><tbody>${prods}</tbody></table>` : "") +
     (tc ? `<p><label class="roles" style="display:inline"><input type="checkbox" id="bizonly" style="width:auto"> Only test cases not in your repository suite</label>
       <button class="sec" type="button" id="bizcsv">Export business test cases (CSV)</button></p><table id="bizTable"><thead><tr><th style="width:24%">Business test case</th><th>Reached through</th><th style="width:16%">Evidence</th></tr></thead><tbody>${tc}</tbody></table>` : "") +
     (sys || its ? `<ul>${sys}${its}</ul>` : "") + bi.limits.map(l => `<p class="mut">${esc(l)}</p>`).join("") +
@@ -2568,14 +2571,16 @@ function showEdge(d) { $("gside").innerHTML = `<b>${esc(d.rel)}</b> <span class=
 async function gload(focus) {
   busy($("gload"), true); msg("ginfo", "Loading graph..."); loadFreshness();
   try {
-    const p = new URLSearchParams({level:$("glevel").value, limit: $("glevel").value === "function" ? 400 : 600});
+    const want = parseInt($("glimit").value, 10);
+    const p = new URLSearchParams({level: $("glevel").value, limit: String(want > 0 ? want : 100000)});
     const repos = [...$("grepos").selectedOptions].map(o => o.value); if (repos.length) p.set("repos", repos.join(","));
     if ($("gq").value.trim()) p.set("q", $("gq").value.trim());
     if (focus) { p.set("focus", focus); p.set("depth", 2); }
     const g = await api("/api/v1/graph?" + p); gmode = "landscape"; $("legimpact").classList.add("hidden");
     renderGraph(g, false);
     const st = g.stats;
-    msg("ginfo", `${st.nodes} nodes, ${st.edges} edges` + (st.truncated ? ` (showing the ${st.limit} best-connected of ${st.total_nodes}; narrow by repository, search, or focus)` : "") + (focus ? "  |  focused view: press Load graph for the full view" : "") + (st.unresolved_call_sites ? `  |  ${st.unresolved_call_sites} outbound call(s) could not be resolved` : ""), st.truncated ? "err" : "mut");
+    const heavy = !st.truncated && st.nodes >= 2000 ? "  |  large graph: layout may be slow in the browser" : "";
+    msg("ginfo", `${st.nodes} nodes, ${st.edges} edges` + (st.truncated ? ` (showing the ${st.limit} best-connected of ${st.total_nodes}; choose “all” under Nodes to show, or narrow by repository / search / focus)` : "") + heavy + (focus ? "  |  focused view: press Load graph for the full view" : "") + (st.unresolved_call_sites ? `  |  ${st.unresolved_call_sites} outbound call(s) could not be resolved` : ""), st.truncated ? "err" : "mut");
     if (!g.nodes.length) msg("ginfo", "Nothing to show. Ingest repositories first, or change the filters.");
   } catch (e) { msg("ginfo", e.message, "err"); }
   busy($("gload"), false);

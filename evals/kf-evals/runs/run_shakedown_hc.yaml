@@ -9,8 +9,8 @@ findings: config/findings_kf25.yaml
 load_requests: 12
 kf:
   version: "2.5"
-  ingestion_root: "C:/Users/DELL/Downloads/TIA/Project TIA/production/KFV6/Project 0/KF-2.5/ingestion/KFabric-Ingestion-V2"
-  retriever_root: "C:/Users/DELL/Downloads/TIA/Project TIA/production/KFV6/Project 0/KF-2.5/retriever"
+  ingestion_root: "C:/Users/DELL/Downloads/TIA/Project TIA/production/KFV6/KF-2.5/ingestion/KFabric-Ingestion-V2"
+  retriever_root: "C:/Users/DELL/Downloads/TIA/Project TIA/production/KFV6/KF-2.5/retriever"
 retriever:
   python: "C:/Users/DELL/kf_runtime/venv_retriever/Scripts/python.exe"
   port: 6302

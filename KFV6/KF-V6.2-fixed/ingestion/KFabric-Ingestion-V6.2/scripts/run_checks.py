@@ -4,7 +4,6 @@
 Usage, from the package folder (KFabric-Ingestion-V6.2/):
 
     KBF_ENV_FILE=/path/to/env.unittest python scripts/run_checks.py
-    python scripts/run_checks.py --test-fixed "../../../Project 0/test-fixed"
 
 Exit code 0 when every failure is a known one (tests/known_failures.txt), 1 when a test
 fails that is not on that list, 2 when pytest itself could not run. Known failures that now
@@ -61,9 +60,7 @@ def _summary(counts: dict[str, int] | None, output: str) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--test-fixed", help="also run Project 0/test-fixed against this tree")
-    args = parser.parse_args()
+    argparse.ArgumentParser(description=__doc__.splitlines()[0]).parse_args()
 
     env = dict(os.environ)
     env.setdefault("KBFABRIC_CAPABILITY_RAG", "off")
@@ -97,22 +94,6 @@ def main() -> int:
         print("NEW FAILURES:")
         print("  " + "\n  ".join(new))
         status = 1
-
-    if args.test_fixed:
-        tree = PACKAGE_ROOT.parents[1]
-        test_env = dict(env, KF_TEST_KF_ROOT=str(tree))
-        code, output = _run(
-            [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-rfE",
-             f"--junitxml={reports / 'test_fixed.xml'}", "."],
-            Path(args.test_fixed).resolve(), test_env,
-        )
-        counts = _junit_counts(reports / "test_fixed.xml")
-        print(f"test-fixed against {tree}: {_summary(counts, output)}")
-        failures = [m.group(2) for line in output.splitlines() if (m := _RESULT.match(line))]
-        broken = counts is None or counts["failures"] or counts["errors"]
-        if failures or broken or code not in (0, 5):
-            print("  " + "\n  ".join(failures or [output[-2000:]]))
-            status = 1
     print("RESULT:", "OK" if status == 0 else "FAILED")
     for report in reports.glob("*.xml"):
         report.unlink(missing_ok=True)

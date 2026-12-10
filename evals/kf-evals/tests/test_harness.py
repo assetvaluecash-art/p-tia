@@ -18,7 +18,7 @@ from kfevals.perturb import terse, typo
 from kfevals.stats import (bootstrap_mean, paired_difference, rule_of_three, wilson,
                            zero_failure_upper_bound)
 
-KF25 = Path("C:/Users/DELL/Downloads/TIA/Project TIA/production/KFV6/Project 0/KF-2.5/ingestion/KFabric-Ingestion-V2")
+KF25 = Path("C:/Users/DELL/Downloads/TIA/Project TIA/production/KFV6/KF-2.5/ingestion/KFabric-Ingestion-V2")
 ROOT = KF25 if KF25.exists() else None
 
 

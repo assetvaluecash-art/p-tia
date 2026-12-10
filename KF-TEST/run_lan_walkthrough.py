@@ -17,8 +17,8 @@ ZIPS = {
         ("changed", pathlib.Path("/Users/aurthurj/Downloads/ptia/KF-TEST/frontend/QiBa-Frontend-React-changed.zip")),
     ],
     "KF-V6-fixed": [
-        ("baseline", pathlib.Path("/Users/aurthurj/Downloads/ptia/KFV6/Project 0/KF-V6-fixed.zip")),
-        ("changed", pathlib.Path("/Users/aurthurj/Downloads/ptia/KFV6/Project 0/KF-V6-fixed-changed.zip")),
+        ("baseline", pathlib.Path("/Users/aurthurj/Downloads/ptia/archive/KFV6/Project 0/KF-V6-fixed.zip")),
+        ("changed", pathlib.Path("/Users/aurthurj/Downloads/ptia/archive/KFV6/Project 0/KF-V6-fixed-changed.zip")),
     ],
     "KF-V2-3": [
         ("baseline", pathlib.Path("/Users/aurthurj/Downloads/ptia/KF-TEST/KF-V2-3-original.zip")),

@@ -119,6 +119,9 @@ def _flatten(obj, prefix: str, out: dict):
 
 def parse_config(path: str, text: str) -> dict:
     """key (as written) -> comparable value text. Raises ValueError when the file cannot be read as configuration."""
+    from .extract_openapi import looks_like_openapi
+    if looks_like_openapi(path, text[:4096]):
+        return {}                     # an OpenAPI document under any name is a contract, not configuration (plan B1)
     p = path.lower()
     out: dict = {}
     if len(text) > MAX_CONFIG_BYTES:

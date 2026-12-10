@@ -404,6 +404,20 @@ def _unknowns(report: dict) -> str:
     return f"<ul>{''.join(rows)}</ul>"
 
 
+def _spec_drift(report: dict) -> str:
+    """Plan B8: where the OpenAPI document and the code disagree (new with this change; older drift counted)."""
+    sd = report.get("spec_drift") or {}
+    new, unverified, resolved, existing = sd.get("new") or [], sd.get("new_unverified") or [], sd.get("resolved") or [], sd.get("existing", 0)
+    if not (new or unverified or resolved or existing):
+        return ""
+    items = "".join(f"<li>{_e(d['detail'])} <span class=\"mut\">({_e(d['file'])}:{d['line']})</span></li>" for d in new)
+    note = (f"<p class=\"mut\">Not verified: {len(unverified)} documented error status(es) TIA does not see the code return.</p>"
+            if unverified else "")
+    return (f"<h3>Specification drift</h3><p>{len(new)} new" + (f", {len(resolved)} fixed" if resolved else "")
+            + (f"; {existing} already existed before this change" if existing else "") + ".</p>"
+            + (f"<ul>{items}</ul>" if items else "") + note)
+
+
 def _coverage(report: dict) -> str:
     cov = report.get("coverage")
     if not cov:
@@ -415,8 +429,18 @@ def _coverage(report: dict) -> str:
                    for r in cov.get("repositories_analysed", []))
     bits = []
     if cov.get("outbound_call_sites"):
-        bits.append(f"{cov['outbound_call_sites_resolved']}/{cov['outbound_call_sites']} external calls identified "
+        bits.append(f"{cov['outbound_call_sites_resolved']}/{cov['outbound_call_sites']} calls to other services identified "
                     f"({round(100 * (cov.get('resolution_rate') or 0))}%)")
+    if cov.get("unmapped_client_calls"):
+        top = ", ".join(f"{p} {n}" for p, n in list((cov.get("unmapped_client_packages") or {}).items())[:5])
+        bits.append(f"{cov['unmapped_client_calls']} calls through client packages no service map names, not counted ({_e(top)})")
+    for a, b in (cov.get("service_versions") or [])[:5]:
+        bits.append(f"{_e(a)} and {_e(b)} look like versions of one service: calls between them are not linked by path")
+    other = cov.get("not_outbound_calls") or {}
+    if any(other.values()):
+        bits.append("not calls to another service, not counted: " + ", ".join(
+            f"{other[k]} {v}" for k, v in (("own_service", "to the caller's own service"), ("own_package", "into the repository's own packages"),
+                                            ("test_code", "from test code")) if other.get(k)))
     if cov.get("data"):
         d = cov["data"]
         bits.append(f"{d['entities']} data entities, {d['data_access_relationships']} data-access relationships, {d['migrations']} migrations")
@@ -477,7 +501,7 @@ def render_page(report: dict, analysis_url: str = "") -> str:
 <h2>Findings</h2>{table}
 <h2>Changes analysed</h2>{_components(report)}
 <h2>What we could not fully check</h2>{_unknowns(report)}
-<h2>Coverage</h2>{_coverage(report)}
+<h2>Coverage</h2>{_coverage(report)}{_spec_drift(report)}
 <h2>Evidence</h2>
 <p>Evidence snapshot <code>{_e(str(snap or 'none'))}</code>. The analysis can be re-run on this snapshot and must give an identical result
 (<code>POST {_e(analysis_url or '/api/v1/impact-analyses/&lt;id&gt;')}/reproduce</code>).</p>

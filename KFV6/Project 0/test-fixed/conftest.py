@@ -2,9 +2,14 @@
 
 Copy of ../test/conftest.py pointed at KF-V6-fixed. The project root is this
 file's parent folder, so the suite runs from any checkout location.
+
+KF_TEST_KF_ROOT selects another KF tree (the folder holding ``ingestion/`` and
+``retriever/``), e.g. ``production/KFV6/KF-V6.2-fixed``. The ingestion package
+is the single ``ingestion/KFabric-Ingestion-V6*`` folder inside it.
 """
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -12,8 +17,12 @@ import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 BUNDLE_ROOT = PROJECT_ROOT / "ingestion_bundle"
-KF_ROOT = PROJECT_ROOT / "KF-V6-fixed" / "ingestion" / "KFabric-Ingestion-V6"
-RETRIEVER_ROOT = PROJECT_ROOT / "KF-V6-fixed" / "retriever"
+KF_TREE = Path(os.environ.get("KF_TEST_KF_ROOT") or (PROJECT_ROOT / "KF-V6-fixed")).resolve()
+_PACKAGES = sorted(p for p in (KF_TREE / "ingestion").glob("KFabric-Ingestion-V6*") if p.is_dir())
+if len(_PACKAGES) > 1:
+    raise RuntimeError(f"several ingestion packages under {KF_TREE / 'ingestion'}: {_PACKAGES}")
+KF_ROOT = _PACKAGES[0] if _PACKAGES else KF_TREE / "ingestion" / "KFabric-Ingestion-V6"
+RETRIEVER_ROOT = KF_TREE / "retriever"
 
 if str(KF_ROOT) not in sys.path:
     sys.path.insert(0, str(KF_ROOT))

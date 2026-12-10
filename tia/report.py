@@ -299,10 +299,12 @@ def render_comment(report: dict, max_rows: int = 12, link: str | None = None) ->
         for r in report["policy_results"]:
             L.append(f"- {r['outcome'].upper()} `{_md(r['id'])}`{'' if r['mandatory'] else ' (optional)'}: {_md(r['reason'])}")
     cov = report["coverage"]
-    if cov.get("outbound_call_sites"):
+    if cov.get("outbound_call_sites") or cov.get("unmapped_client_calls") or cov.get("service_versions"):
         L += ["", f"**Coverage:** {len(cov['repositories_analysed'])} repo(s) analysed; "
-              f"{cov['outbound_call_sites_resolved']}/{cov['outbound_call_sites']} external calls identified"
-              f" ({round(100 * (cov['resolution_rate'] or 0))}%)."]
+              f"{cov.get('outbound_call_sites_resolved', 0)}/{cov.get('outbound_call_sites', 0)} calls to other services identified"
+              + (f" ({round(100 * (cov['resolution_rate'] or 0))}%)" if cov.get("resolution_rate") is not None else "") + "."
+              + _not_counted_md(cov)]
+    L += _spec_drift_md(report.get("spec_drift") or {})
     unk = [u for u in report["unknowns"] if u["affects_confidence"]]
     if unk:
         L += ["", "**What we could not fully check**"]
@@ -359,6 +361,44 @@ def _evidence_md(report: dict) -> list:
     return L + ([""] if L else [])
 
 
+def _spec_drift_md(sd: dict) -> list:
+    """Plan B8: where the OpenAPI document and the code disagree - only what this change adds is listed; older drift is counted."""
+    new, unverified, resolved, existing = sd.get("new") or [], sd.get("new_unverified") or [], sd.get("resolved") or [], sd.get("existing", 0)
+    if not (new or unverified or resolved or existing):
+        return []
+    L = ["", f"**Specification drift:** {len(new)} new" + (f", {len(resolved)} fixed" if resolved else "")
+         + (f"; {existing} difference(s) already existed before this change" if existing else "") + "."]
+    L += [f"- {_md(d['detail'])} (`{_md(d['file'])}:{d['line']}`)" for d in new[:8]]
+    if len(new) > 8:
+        L.append(f"- _+{len(new) - 8} more in the full report_")
+    if unverified:
+        L.append(f"- _Not verified: {len(unverified)} documented error status(es) TIA does not see the code return (an exception handler "
+                 "it cannot follow may return them)._")
+    return L
+
+
+def _not_counted_md(cov: dict) -> str:
+    """Calls left out of the count above, and why (plan C4/C5): the reader should see they were looked at, not lost."""
+    parts = []
+    unmapped = cov.get("unmapped_client_packages") or {}
+    if cov.get("unmapped_client_calls"):
+        top = ", ".join(f"{_md(p)} {n}" for p, n in list(unmapped.items())[:5])
+        parts.append(f"{cov['unmapped_client_calls']} through client packages no service map names ({top}); map a package in "
+                     "tia-services.yaml if it calls a service")
+    other = cov.get("not_outbound_calls") or {}
+    labels = {"own_service": "to the caller's own service", "own_package": "into the repository's own packages",
+              "test_code": "from test code"}
+    rest = [f"{other[k]} {v}" for k, v in labels.items() if other.get(k)]
+    if rest:
+        parts.append("not calls to another service: " + ", ".join(rest))
+    text = (" Not counted: " + "; ".join(parts) + ".") if parts else ""
+    versions = cov.get("service_versions") or []
+    if versions:
+        text += " " + "; ".join(f"`{_md(a)}` and `{_md(b)}`" for a, b in versions[:5]) + (
+            " look like versions of one service: calls between them are not linked by path.")
+    return text
+
+
 def _test_scope_md(ts: dict | None, max_rows: int, report: dict) -> list:
     """The tester's view first: which entry points to test because of this change, and the rule gaps and consistency checks it touches."""
     reg = (ts or {}).get("regression") or {}
@@ -373,7 +413,10 @@ def _test_scope_md(ts: dict | None, max_rows: int, report: dict) -> list:
             name = f"{e['label']} (`{_md(e['entry_point'])}`)" if e.get("label") else f"`{_md(e['entry_point'])}`"
             if e["type"] != "endpoint":
                 name += " - no analysed API endpoint"
-            tests = ", ".join(f"`{_md(t['name'])}`{_result(t)}" for t in e["tests"][:3]) + (" ..." if len(e["tests"]) > 3 else "") or "none found"
+            # tests linked by import, call or HTTP first; a test linked only by its file name is marked (plan C2)
+            found = sorted(e["tests"], key=lambda t: t.get("association") == "test-naming")
+            tests = ", ".join(f"`{_md(t['name'])}`{_result(t)}" + (" (by name)" if t.get("association") == "test-naming" else "")
+                              for t in found[:3]) + (" ..." if len(found) > 3 else "") or "none found"
             ev = "" if e["evidence_status"] in ("source_confirmed", "contract_confirmed", "corroborated") else f" ({e['evidence_status']})"
             L.append(f"| {name} | {_md(e['service'])} | {EFFECT_TEXT[e['change_effect']]}{ev} | {tests} |")
         if len(rows) > max_rows:

@@ -47,17 +47,25 @@ def _priority(effect: Optional[str], severity: Optional[str] = None, rule_gap: b
     return "could"
 
 
+NAME_ONLY = "test-naming"     # a test linked by its file name alone (test_api.py -> api.py): a guess until someone confirms it
+
+
 def _status(tests: list, evidence_status: Optional[str]) -> str:
+    """run: a test reaches it by import, call or HTTP; confirm_first: the path is inferred, or its only tests are name matches;
+    write: no test found (plan C2: a name-only test is not evidence enough to say "run")."""
     if evidence_status == "inferred":
         return "confirm_first"
-    return "run" if any(t.get("exists", True) for t in tests or []) else "write"
+    present = [t for t in tests or [] if t.get("exists", True)]
+    if any(t.get("association") != NAME_ONLY for t in present):
+        return "run"
+    return "confirm_first" if present else "write"
 
 
 def _tests(tests) -> list:
     out = []
     for t in tests or []:
-        out.append({k: t.get(k) for k in ("name", "file", "repo", "result") if t.get(k) is not None} | {"kind": "automated"})
-    return sorted(out, key=lambda t: (t.get("repo") or "", t.get("file") or "", t.get("name") or ""))
+        out.append({k: t.get(k) for k in ("name", "file", "repo", "result", "association") if t.get(k) is not None} | {"kind": "automated"})
+    return sorted(out, key=lambda t: (t.get("association") == NAME_ONLY, t.get("repo") or "", t.get("file") or "", t.get("name") or ""))
 
 
 def _target(x: dict, typ: Optional[str] = None) -> dict:
@@ -109,7 +117,7 @@ def build(rep: dict, pack: Optional[dict] = None) -> dict:
                 "check": (f"{qual} is new: a unit test shows what it does" if added else f"{qual} still does what its callers expect ({c.get('detail') or c.get('change')})"),
                 "target": {"type": "function", "node": name, "name": qual, "repo": target_repo, **({"file": c["file"]} if c.get("file") else {})},
                 "why": {"change": c.get("detail") or c.get("change"), "effect": c.get("effect")},
-                "existing_tests": _tests(related), "status": "run" if related else "write", "source": "change.changed_components"})
+                "existing_tests": _tests(related), "status": _status(related, None), "source": "change.changed_components"})
         elif typ in ("module_value", "class_field", "class") and c.get("effect") != "no_functional_change":
             # a changed constant, field or class declaration: the code that reads it is what to check (its readers are in the findings)
             add("unit", "changed_value", c.get("name"), {

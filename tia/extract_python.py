@@ -23,7 +23,8 @@ from .extract_java import extract_file as extract_java_file, keep_reachable_sche
 from .extract_orm import function_refs, model_entity
 from .extract_ui import assemble_pages, extract_ui_file, is_ui_file
 from .testcases import is_testcase_file, parse_testcases
-from .extract_openapi import extract_openapi, is_openapi_file
+from .extract_openapi import extract_openapi, is_openapi_candidate, is_openapi_file
+from .spec_refs import resolve_spec_refs
 from .extract_django import file_facts as django_file_facts, resolve as resolve_django
 from .registry import catalog_service_map
 from .events import TOPIC as EVENT_TOPIC, assign_topics, is_event_schema_file, parse_event_schema
@@ -189,7 +190,13 @@ def _status_of(n) -> Optional[int]:
     if isinstance(v, int) and 100 <= v <= 599:
         return v
     m = re.search(r"HTTP_(\d{3})_", _unparse(n)) if isinstance(n, ast.Attribute) else None
-    return int(m.group(1)) if m else None
+    if m:
+        return int(m.group(1))
+    if isinstance(n, ast.Attribute) and n.attr.isupper() and _unparse(n.value).endswith("HTTPStatus"):
+        from http import HTTPStatus                       # HTTPStatus.CONFLICT -> 409
+        member = getattr(HTTPStatus, n.attr, None)
+        return int(member) if member is not None else None
+    return None
 
 
 def raised_statuses(node) -> list:
@@ -206,6 +213,27 @@ def raised_statuses(node) -> list:
             detail = next((_const_str(k.value) for k in call.keywords if k.arg == "detail"), None)
             out.append({"status": st, "line": n.lineno, **({"detail": detail[:120]} if detail else {})})
     return sorted(out, key=lambda x: (x["line"], x["status"]))
+
+
+def checked_statuses(node) -> list:
+    """Error statuses (400 and above) a function compares a response's status with: resp.status_code == 409, in (404, 409),
+    e.response.status_code != 422, resp.status == 404 (aiohttp). A consumer that checks a status relies on the provider returning it
+    (plan B6b)."""
+    out = set()
+    for n in ast.walk(node):
+        if not isinstance(n, ast.Compare):
+            continue
+        sides = [n.left] + list(n.comparators)
+        if not any(_unparse(s).endswith(("status_code", ".status")) for s in sides):
+            continue
+        for s in sides:
+            if _unparse(s).endswith(("status_code", ".status")):
+                continue
+            for x in (s.elts if isinstance(s, (ast.Tuple, ast.List, ast.Set)) else [s]):
+                st = _status_of(x)
+                if st and st >= 400:
+                    out.add(st)
+    return sorted(out)
 
 
 def asserted_statuses(node) -> list:
@@ -342,6 +370,8 @@ class _FileVisitor:
         self.consts: dict[str, tuple[str, str]] = {}     # NAME -> (kind, value)
         self.imports: dict[str, str] = {}                # alias -> module (or module.attr)
         self.import_modules: list[str] = []
+        self.imported_modules: list[str] = []            # plan C1: resolved relative imports and imported names, for test links
+        self.fn_statuses: dict = {}                      # function id -> HTTP statuses it checks on a response (plan B6b)
         self.router_prefix: dict[str, str] = {}
         self.client_vars: dict[str, tuple[str, str]] = {}  # unparsed target -> (pkg, class)
         self.is_test = _is_test_file(path)
@@ -373,6 +403,14 @@ class _FileVisitor:
                 if node.module:
                     self.import_modules.append(node.module)
                 base = self._absolute(node)
+                # plan C1: what a test imports, as module names a test link can match: a relative import resolved against this file
+                # (from .x import y -> <package>.x; from . import x -> <package>.x), and each imported name, which may itself be a
+                # module (from kbf.ingest import kg_writer -> kbf.ingest.kg_writer)
+                if node.level and base:
+                    self.imported_modules.append(base)
+                for a in node.names:
+                    if a.name != "*" and (base or node.module):
+                        self.imported_modules.append(f"{base or node.module}.{a.name}")
                 for a in node.names:
                     alias = a.asname or a.name
                     if node.module:
@@ -572,6 +610,7 @@ class _FileVisitor:
             if not self.is_migration:
                 self.out.data_refs += function_refs(node, fid, self.path, scope, self.out)
             self.local = self._local_consts(node)
+            self.fn_statuses[fid] = checked_statuses(node)      # plan B6b: the statuses this function checks on a response
             for stmt in node.body:          # body only: decorators are route declarations, not calls
                 for sub in ast.walk(stmt):
                     if isinstance(sub, ast.Call):
@@ -702,11 +741,12 @@ class _FileVisitor:
         owner = _unparse(f.value)
         # generated client call:  <client_var>.<operation>(...)
         if owner in self.client_vars:
-            pkg, _cls = self.client_vars[owner]
+            pkg, cls = self.client_vars[owner]
             self.out.callsites.append(CallSite(
                 id=f"{self.repo}:{self.path}:{call.lineno}", repo=self.repo, service=self.service,
                 file=self.path, line=call.lineno, function_id=fid, method=None, norm_path=None,
-                base_kind=None, base_value=None, client_pkg=pkg, client_attr=f.attr))
+                base_kind=None, base_value=None, client_pkg=pkg, client_attr=f.attr, client_cls=cls,
+                handles_statuses=self._handled_statuses(fid)))
             return
         root = owner.split(".")[0].split("(")[0]
         if f.attr not in HTTP_VERBS and f.attr != "request":
@@ -735,7 +775,10 @@ class _FileVisitor:
             id=f"{self.repo}:{self.path}:{call.lineno}", repo=self.repo, service=self.service,
             file=self.path, line=call.lineno, function_id=fid, method=method,
             norm_path=normalize_path(path, self.strip) if path is not None else None,
-            base_kind=bk, base_value=bv, reason=reason))
+            base_kind=bk, base_value=bv, reason=reason, handles_statuses=self._handled_statuses(fid)))
+
+    def _handled_statuses(self, fid) -> list:
+        return list(self.fn_statuses.get(fid) or [])
 
     def _orm_module(self) -> bool:
         return any(m.split(".")[0] in ("sqlalchemy", "sqlmodel", "django", "peewee", "tortoise", "pony", "mongoengine")
@@ -833,7 +876,7 @@ class _FileVisitor:
                                            sorted(_const_str(k) for k in body.keys if _const_str(k) is not None), vals])
         self.out.tests.append(TestCase(
             id=fid, repo=self.repo, file=self.path, name=node.name, line=node.lineno,
-            imports=sorted(set(self.import_modules)), called=sorted(set(calls)), http_calls=http,
+            imports=sorted(set(self.import_modules) | set(self.imported_modules)), called=sorted(set(calls)), http_calls=http,
             statuses=asserted_statuses(node), literals=literal_values(node), bodies=bodies))
         self.out.api_examples += self.asserted_responses(node)
 
@@ -1059,11 +1102,66 @@ def service_folder(path: str) -> Optional[str]:
     return None
 
 
+PYTHON_PROJECT_FILES = ("pyproject.toml", "setup.py", "setup.cfg")
+
+
+def is_python_project_file(path: str) -> bool:
+    """pyproject.toml / setup.py / setup.cfg of a Python project (not under tests, examples or node_modules) - plan C6."""
+    p = "/" + path
+    return (path.rsplit("/", 1)[-1] in PYTHON_PROJECT_FILES
+            and not any(d in p for d in ("/node_modules/", "/tests/", "/test/", "/examples/", "/site-packages/")))
+
+
+def python_project_name(path: str, text: str) -> Optional[str]:
+    """[project] name / [tool.poetry] name (pyproject.toml), [metadata] name (setup.cfg), name="..." (setup.py)."""
+    try:
+        if path.endswith("pyproject.toml"):
+            import tomllib
+            doc = tomllib.loads(text)
+            name = (doc.get("project") or {}).get("name") or ((doc.get("tool") or {}).get("poetry") or {}).get("name")
+        elif path.endswith("setup.cfg"):
+            import configparser
+            cp = configparser.ConfigParser()
+            cp.read_string(text)
+            name = cp.get("metadata", "name", fallback=None)
+        else:
+            m = re.search(r"""\bname\s*=\s*["']([^"']+)["']""", text)
+            name = m.group(1) if m else None
+    except Exception:                           # an unreadable project file names nothing; the folder name is used
+        name = None
+    return name.strip() if isinstance(name, str) and name.strip() else None
+
+
+def _python_project_roots(files: dict) -> dict:
+    """{folder: service} for the Python projects of a repository (plan C6, 10 Dec 2026): each folder with pyproject.toml / setup.py /
+    setup.cfg, named by the project's own name, else by the folder. The root tia-services.yaml can turn it off
+    (python_project_roots: false)."""
+    root_decl = files.get("tia-services.yaml") or files.get("tia-services.yml")
+    if root_decl:
+        try:
+            doc = yaml.safe_load(root_decl) or {}
+            if isinstance(doc, dict) and doc.get("python_project_roots") is False:
+                return {}
+        except yaml.YAMLError:
+            pass
+    roots: dict = {}
+    for path in sorted(p for p in files if is_python_project_file(p)):
+        folder = path.rsplit("/", 1)[0] if "/" in path else ""
+        if not folder:
+            continue                                # a project at the repository root is the repository's own service
+        name = python_project_name(path, files[path]) or folder.rsplit("/", 1)[-1]
+        roots.setdefault(folder, name)
+    return roots
+
+
 def service_roots(files: dict) -> dict:
     """A repository that holds several services (a monorepo): {folder: service} for every sub-folder named by its own tia-services.yaml
-    (service:) or Spring spring.application.name. Empty unless at least two different services live in two different folders: a
-    repository with one service keeps one name, as before."""
+    (service:) or Spring spring.application.name, or holding a Python project (pyproject.toml / setup.py / setup.cfg; plan C6). Empty
+    unless at least two different services live in two different folders: a repository with one service keeps one name, as before."""
     roots: dict = {}
+    for folder, name in _python_project_roots(files).items():      # lowest precedence: an owner's or Spring's name wins below
+        roots[folder] = name
+    python_only = set(roots)
     for path in sorted(files):
         folder = service_folder(path)
         if not folder:
@@ -1077,8 +1175,9 @@ def service_roots(files: dict) -> dict:
                 name = None
         else:
             name = spring_application_name({path: files[path]})
-        if isinstance(name, str) and name.strip() and folder not in roots:
+        if isinstance(name, str) and name.strip() and (folder not in roots or folder in python_only):
             roots[folder] = name.strip()
+            python_only.discard(folder)
         elif isinstance(name, str) and name.strip() and path.endswith(("tia-services.yaml", "tia-services.yml")):
             roots[folder] = name.strip()                      # an owner's own declaration wins over the framework's name
     return roots if len(set(roots.values())) >= 2 and len(roots) >= 2 else {}
@@ -1130,13 +1229,24 @@ def read_service_map(files: dict) -> dict:
 
 
 SOURCE_EXT = (".py", ".java")
+_LOCK_FILE = re.compile(r"(^|/)([^/]*-lock\.json|[^/]*\.lock\.json|pnpm-lock\.ya?ml|composer\.lock)$", re.I)
+
+
+def maybe_specification(path: str) -> bool:
+    """A YAML / JSON file that may be an OpenAPI document whatever its name (plan B1): read, and recognised by its content. Pact
+    contracts (contracts/*.json, read at assembly) and lock files are not."""
+    name = path.rsplit("/", 1)[-1]
+    return (is_openapi_candidate(path) and not (path.startswith("contracts/") and path.endswith(".json"))
+            and not _LOCK_FILE.search(path) and not is_service_config(path)
+            and name not in ("tia-services.yaml", "tia-services.yml", "catalog-info.yaml", "catalog-info.yml")
+            and not path.startswith(".github/"))
 
 
 def is_extractable(path: str) -> bool:
     """Files whose facts are extracted per file and cached: Python and Java source, SQL and Liquibase migrations, front-end templates
-    and scripts, written test cases."""
+    and scripts, written test cases, and YAML / JSON files that may be OpenAPI documents."""
     return (path.endswith(SOURCE_EXT) or adapter_for(path) is not None or is_data_file(path) or is_sql_source(path)
-            or is_connector_path(path) or is_testcase_file(path) or is_openapi_file(path) or is_event_schema_file(path)
+            or is_connector_path(path) or is_testcase_file(path) or maybe_specification(path) or is_event_schema_file(path)
             or is_ui_file(path))
 
 
@@ -1153,7 +1263,7 @@ def extract_source(repo: str, service: str, path: str, text: str, strip_prefixes
         ev, acc, fns, unk = connector_facts(repo, path, text)
         part.events, part.sql_access, part.functions, part.data_unknowns = ev, acc, fns, unk
         part.files_analysed = 1 if fns else 0
-    elif is_openapi_file(path):
+    elif maybe_specification(path) and is_openapi_file(path, text):      # B1: recognised by its content, whatever its name
         part = extract_openapi(repo, service, path, text, strip_prefixes)
     elif is_event_schema_file(path):
         part = RepoExtract(repo=repo, service=service, commit="", extractor_version=EXTRACTOR_VERSION)
@@ -1185,6 +1295,8 @@ def extract_source(repo: str, service: str, path: str, text: str, strip_prefixes
             part.non_python_files = 1          # a script with no page in it (e.g. Node server code) is still not analysed
     elif is_sql_source(path) and not is_data_file(path):
         part = RepoExtract(repo=repo, service=service, commit="", extractor_version=EXTRACTOR_VERSION)
+    elif maybe_specification(path) and not is_data_file(path):
+        part = RepoExtract(repo=repo, service=service, commit="", extractor_version=EXTRACTOR_VERSION)   # YAML / JSON, not a specification
     else:
         part = extract_data_file(repo, service, path, text)
     _sql_lineage(part, path, text)
@@ -1454,8 +1566,32 @@ def flag_duplicate_routes(out: RepoExtract) -> None:
                                                  "changes cannot be told apart between them (an include prefix TIA cannot read?)"})
 
 
+def merge_specifications(out: RepoExtract) -> None:
+    """The same endpoint declared by the code and by an OpenAPI document: one endpoint with the code's structure, and the document's
+    description, deprecation and documented errors. What the document declares is kept in spec_contract to compare (drift)."""
+    spec_by_id = {e.id: e for e in out.endpoints if e.source == "openapi"}
+    spec_fields = {s.name: s.fields for s in out.schemas if s.file.lower().endswith((".yaml", ".yml", ".json"))}
+    code_ids = set()
+    for e in out.endpoints:
+        if e.source != "code":
+            continue
+        code_ids.add(e.id)
+        s = spec_by_id.get(e.id)
+        if s is None:
+            continue
+        e.doc, e.deprecated, e.errors = s.doc, e.deprecated or s.deprecated, [dict(x) for x in s.errors]
+        e.spec_file, e.spec_line = s.file, s.line
+        e.spec_contract = {
+            "params": [{k: p.get(k) for k in ("name", "in", "type", "required")} for p in s.params],
+            "success_status": s.success_status, "request_schemas": list(s.request_schemas), "response_schema": s.response_schema,
+            "request_fields": {k: v.get("type") for n in s.request_schemas for k, v in (spec_fields.get(n) or {}).items()},
+            "response_fields": {k: v.get("type") for k, v in (spec_fields.get(s.response_schema) or {}).items()},
+        }
+    out.endpoints = [e for e in out.endpoints if e.source == "code" or e.id not in code_ids]
+
+
 def assemble(repo: str, commit: str, tree_paths: list, smap: dict, service: str, per_file: dict,
-             small_files: dict, strip: tuple = ()) -> RepoExtract:
+             small_files: dict, strip: tuple = (), read_texts=None) -> RepoExtract:
     """Merge per-file facts into the repository extract. The same function serves full and incremental extraction,
     so an incremental result equals a full rescan by construction (AC-021).
 
@@ -1526,9 +1662,10 @@ def assemble(repo: str, commit: str, tree_paths: list, smap: dict, service: str,
     resolve_router_prefixes(out, strip)        # FastAPI include_router / Flask register_blueprint prefixes live in other files
     resolve_dependencies(out)                  # FastAPI dependency aliases (CurrentUser) are declared in other files
     resolve_advice(out)                        # Spring @ControllerAdvice applies to the handlers of every controller
-    # a specification declares what the code may also declare: the code wins (the specification can be out of date)
-    code_eps = {e.id for e in out.endpoints if e.source == "code"}
-    out.endpoints = [e for e in out.endpoints if e.source == "code" or e.id not in code_eps]
+    resolve_spec_refs(out, read_texts)        # OpenAPI references to other files of the repository (plan B3)
+    # a specification declares what the code may also declare: the code wins on structure (the specification can be out of date) and
+    # the specification adds its description, deprecation and documented errors, and what it declares, for drift (plan B7)
+    merge_specifications(out)
     code_schemas = {s.name for s in out.schemas if not s.file.lower().endswith((".yaml", ".yml", ".json"))}
     out.schemas = [s for s in out.schemas if s.name not in code_schemas or not s.file.lower().endswith((".yaml", ".yml", ".json"))]
     resolve_data(out, smap)                    # ORM mappings, repositories and migrations need facts from several files
@@ -1588,5 +1725,6 @@ def extract_repo(repo: str, commit: str, files: dict[str, str], strip_prefixes: 
     roots = smap.get("service_roots") or {}
     per_file = {p: extract_source(repo, service_for(p, roots, service), p, files[p], strip_prefixes) for p in files if is_extractable(p)}
     return assemble(repo, commit, list(files), smap, service, per_file,
-                    {p: t for p, t in files.items() if (p.startswith("contracts/") and p.endswith(".json")) or is_service_config(p) or is_shared_config(p)},
-                    strip_prefixes)
+                    {p: t for p, t in files.items() if (p.startswith("contracts/") and p.endswith(".json")) or is_service_config(p) or is_shared_config(p)
+                     or is_python_project_file(p)},
+                    strip_prefixes, read_texts=lambda paths: {p: files[p] for p in paths if p in files})

@@ -65,6 +65,14 @@ def api_aspects(item: dict, g, filters: dict) -> list:
     for s in item["error_statuses"]:
         out.append({"id": f"{ep}#status:{s['status']}", "kind": "error_status", "status": s["status"],
                     "title": f"answers {s['status']}" + (f" ({s['detail']})" if s.get("detail") else "") + f" - raised in {s['function']}"})
+    # plan B9: an error the specification documents is an aspect too (also for an endpoint declared only in the specification)
+    raised = {s["status"] for s in item["error_statuses"]}
+    shared = set(item.get("service_wide_errors") or [])
+    for d in item.get("documented_errors") or []:
+        if isinstance(d.get("status"), int) and d["status"] not in raised and str(d["status"]) not in shared:
+            out.append({"id": f"{ep}#status:{d['status']}", "kind": "error_status", "status": d["status"],
+                        "title": f"answers {d['status']}" + (f" ({d['description']})" if d.get("description") else "")
+                                 + " - documented in the specification"})
     seen = set()
     for fn in sorted(n for n in dependencies(g, ep) if g.nodes[n]["type"] == "function") if ep in g.nodes else []:
         for flt in filters.get(fn, []):

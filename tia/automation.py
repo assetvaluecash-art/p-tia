@@ -274,9 +274,25 @@ def _handler_statuses(ex, handler_id: str) -> list:
     return list(uniq.values())
 
 
-def endpoint_inventory(ex, e, labels: dict) -> dict:
+SHARED_ERROR_SHARE = 0.6      # an error on at least 60% of a service's endpoints (3 or more) is listed once for the service (plan B9)
+
+
+def shared_errors(endpoints: list) -> set:
+    """(status, schema) pairs that most endpoints of one service document: generic errors (400/401/403/500 from a shared component)."""
+    if len(endpoints) < 3:
+        return set()
+    counts: dict = {}
+    for e in endpoints:
+        for key in {(x["status"], x.get("schema")) for x in (e.errors or [])}:
+            counts[key] = counts.get(key, 0) + 1
+    return {k for k, n in counts.items() if n >= SHARED_ERROR_SHARE * len(endpoints)}
+
+
+def endpoint_inventory(ex, e, labels: dict, shared: Optional[set] = None) -> dict:
     schemas = {s.name: s for s in ex.schemas}
-    rejected = 400 if e.file.endswith(".java") else 422
+    documented = {x["status"] for x in (e.errors or []) if isinstance(x.get("status"), int)}
+    # the validation error the specification documents, else the framework's default (plan B9)
+    rejected = 422 if 422 in documented else 400 if 400 in documented else (400 if e.file.endswith(".java") else 422)
     inputs = []
     for p in e.params:
         r = rules_of(p, ex.enums)
@@ -313,14 +329,29 @@ def endpoint_inventory(ex, e, labels: dict) -> dict:
             inp.setdefault(i["in"], {})[i["name"]] = x["value"]
             cases.append({"id": f"C{len(cases) + 1}", "kind": "boundary or allowed value", "field": i["name"], "input": inp,
                           "expect": "accepted", "why": x["why"]})
+    # plan B9: one negative test per documented error specific to this endpoint. TIA writes the expected answer; which input triggers it
+    # (a duplicate payment) is business knowledge, so the tester supplies it. Errors shared by most of the service are listed once.
+    shared = shared or set()
+    for x in sorted(e.errors or [], key=lambda x: str(x["status"])):
+        if (x["status"], x.get("schema")) in shared or x["status"] == "default":
+            continue
+        cases.append({"id": f"C{len(cases) + 1}", "kind": "documented error", "status": x["status"],
+                      "input": "needs a tester: " + (x.get("description") or f"a request that makes it answer {x['status']}"),
+                      "expect": f"rejected ({x['status']})" + (f" with the body of {x['schema']}" if x.get("schema") else ""),
+                      "why": x.get("description") or "documented in the specification"})
     classes = [max(1, sum(1 for x in i["valid"] if x["value"] is not None)) for i in inputs]
     resp = schemas.get(e.response_schema or "")
     return {"entry_point": f"{e.method} {e.path}", "node": e.id, "service": e.service, "repo": e.repo, "file": e.file, "line": e.line,
             **({"label": labels[e.id]} if e.id in labels else {}), "method": e.method, "path": e.path,
+            **({"summary": e.doc["summary"]} if e.doc and e.doc.get("summary") else {}),
+            **({"deprecated": True} if e.deprecated else {}),
             "inputs": inputs, "request_schema": body.name if body else None,
             "response_schema": resp.name if resp else None,
             "response_fields": [{"name": n, "type": f.get("type"), **({"multi": True} if f.get("multi") else {})} for n, f in (resp.fields.items() if resp else [])],
             "error_statuses": _handler_statuses(ex, e.handler_id),
+            "documented_errors": [{k: x.get(k) for k in ("status", "description", "schema", "file", "line")}
+                                  for x in sorted(e.errors or [], key=lambda x: str(x["status"]))],
+            "service_wide_errors": sorted({str(s) for s, _ in shared}),
             "cases": cases[:MAX_CASES], "case_count": len(cases), "cases_truncated": len(cases) > MAX_CASES,
             "valid_combinations": _product(classes)}
 
@@ -334,7 +365,13 @@ def _product(xs) -> int:
 
 def api_inventory(extracts: dict, labels: Optional[dict] = None) -> list:
     labels = labels or {}
-    out = [endpoint_inventory(ex, e, labels) for _, ex in sorted(extracts.items()) for e in ex.endpoints]
+    out = []
+    for _, ex in sorted(extracts.items()):
+        by_service: dict = {}
+        for e in ex.endpoints:
+            by_service.setdefault(e.service, []).append(e)
+        shared = {s: shared_errors(eps) for s, eps in by_service.items()}
+        out += [endpoint_inventory(ex, e, labels, shared.get(e.service)) for e in ex.endpoints]
     return sorted(out, key=lambda x: (x["repo"], x["path"], x["method"]))
 
 

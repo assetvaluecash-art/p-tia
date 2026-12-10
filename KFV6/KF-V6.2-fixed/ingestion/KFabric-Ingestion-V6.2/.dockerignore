@@ -1,0 +1,136 @@
+# ==========================
+# Python
+# ==========================
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+coverage/
+htmlcov/
+
+# ==========================
+# Virtual Environments
+# ==========================
+venv/
+.venv/
+env/
+ENV/
+
+# ==========================
+# Git
+# ==========================
+.git/
+.gitignore
+.gitattributes
+
+# ==========================
+# IDE
+# ==========================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ==========================
+# Logs
+# ==========================
+logs/
+*.log
+
+# ==========================
+# Data / Generated Content
+# ==========================
+data/
+datasets/
+output/
+outputs/
+artifacts/
+tmp/
+temp/
+cache/
+
+# ==========================
+# Database Files
+# ==========================
+*.db
+*.sqlite
+*.sqlite3
+
+# ==========================
+# Large Data Files
+# ==========================
+*.csv
+*.parquet
+*.feather
+*.jsonl
+*.orc
+*.h5
+
+# ==========================
+# Model Files
+# ==========================
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.gguf
+*.pickle
+*.pkl
+
+# ==========================
+# Ray
+# ==========================
+ray_results/
+session_latest/
+
+# ==========================
+# Build Artifacts
+# ==========================
+dist/
+build/
+*.egg-info/
+.eggs/
+
+# ==========================
+# Docker
+# ==========================
+docker-data/
+docker-volumes/
+
+# ==========================
+# Node
+# ==========================
+node_modules/
+
+# ==========================
+# OS Files
+# ==========================
+.DS_Store
+Thumbs.db
+
+# ==========================
+# Archives
+# ==========================
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+
+# ==========================
+# Azure DevOps
+# ==========================
+.azure-pipelines/
+# ==========================
+# Not part of the image (KF-V6.2-fixed): tests, docs and evaluation tooling stay in the repository
+# ==========================
+tests/
+docs/
+scripts/evaluation/
+.spacy_blank_en/
+# Shared-storage id written by the API at runtime; an image must never carry one
+.kf_root_id

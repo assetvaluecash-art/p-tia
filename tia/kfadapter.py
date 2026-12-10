@@ -318,8 +318,11 @@ def pack_chunks(pack: Optional[dict], domain: str) -> list:
                           {"missing_aspects": r["missing_aspects"], "failing_tests": r["failing_tests"]}))
     for k, it in enumerate(pack["api"]["endpoints"]):
         ins = "; ".join(f"{i['name']} ({'required' if i['required'] else 'optional'}{', ' + i['rules'] if i['rules'] else ''})" for i in it["inputs"][:12])
-        errs = ", ".join(str(s["status"]) for s in it["error_statuses"]) or "none declared"
-        text = (f"API TEST MATRIX {it.get('label') + ': ' if it.get('label') else ''}{it['entry_point']} ({it['service']}): {len(it['inputs'])} input(s), "
+        statuses = [str(s["status"]) for s in it["error_statuses"]]
+        statuses += [str(d["status"]) for d in it.get("documented_errors") or [] if str(d["status"]) not in statuses]   # plan B5
+        errs = ", ".join(statuses) or "none declared"
+        name = it.get("label") or it.get("summary")                                                                       # plan B10
+        text = (f"API TEST MATRIX {name + ': ' if name else ''}{it['entry_point']} ({it['service']}): {len(it['inputs'])} input(s), "
                 f"{it['case_count']} generated case(s), error statuses {errs}. Inputs: {ins or 'none'}.")
         out.append(_chunk(aid, f"api-{k}", "api_matrix", "tia_api_matrix", "endpoint", text, 0.5, str(it.get("file") or ""), domain,
                           {"entry_point": it["entry_point"], "service": it["service"], "repo": it["repo"], "inputs": len(it["inputs"]),

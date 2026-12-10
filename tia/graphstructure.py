@@ -11,7 +11,7 @@ import json
 
 from .graphschema import LIMITS
 from .models import normalize_path
-from .models import INFERRED, SOURCE_CONFIRMED, Edge
+from .models import CONTRACT_CONFIRMED, INFERRED, SOURCE_CONFIRMED, Edge
 
 
 def _limits(constraints: dict) -> dict:
@@ -58,20 +58,10 @@ def function_index(ex) -> tuple:
 
 
 def _statuses(ex, handler_id: str) -> list:
-    """Error statuses the handler (and the functions it calls, resolved by unique name) answers with."""
-    by_id, by_name = function_index(ex)
-    seen, todo, out = {handler_id}, [handler_id], set()
-    while todo:
-        f = by_id.get(todo.pop())
-        if f is None:
-            continue
-        out |= {int(s["status"]) for s in f.statuses if str(s.get("status", "")).isdigit()}
-        for c in f.calls:
-            cands = by_name.get(c, [])
-            if len(cands) == 1 and cands[0].id not in seen:
-                seen.add(cands[0].id)
-                todo.append(cands[0].id)
-    return sorted(out)
+    """Error statuses the handler (the functions it calls, resolved by unique name, and the code the framework runs for it) answers with.
+    The walk lives in the rules layer (contracts.handler_statuses), which the contract comparison uses too."""
+    from .contracts import handler_statuses
+    return handler_statuses(function_index(ex), handler_id)
 
 
 def add_structure(g, extracts: dict):
@@ -99,7 +89,10 @@ def _api(g, repo, ex, ev):
         fid = f"{owner}:{place}:{name}"
         t = str(spec.get("type") or "")
         base = t.split("[")[-1].split("<")[-1].strip("]> ").split(".")[-1]
-        allowed = [str(v) for v in enums.get(base, [])] or [str(v) for v in (spec.get("constraints") or {}).get("enum", []) or []]
+        # every extractor writes constraints["allowed"]; this read only "enum", so allowed values given that way never reached the
+        # graph (plan B0.9)
+        cons = spec.get("constraints") or {}
+        allowed = [str(v) for v in enums.get(base, [])] or [str(v) for v in (cons.get("allowed") or cons.get("enum") or [])]
         g.add_node(fid, type="field", repo=repo, service=ex.service, name=name, field_type=t or None, required=bool(spec.get("required")),
                    multi=bool(spec.get("multi")), nullable=bool(spec.get("nullable")), **{"in": place},
                    **({"allowed_values": allowed} if allowed else {}), **_limits(spec.get("constraints") or {}))
@@ -128,6 +121,7 @@ def _api(g, repo, ex, ev):
             for name, spec in sorted(resp.fields.items()):
                 fid = field(sid, "body", name, spec)
                 g.add_edge(Edge(sid, "HAS_FIELD", fid, SOURCE_CONFIRMED, "extract", None, ev(resp.file, resp.line)))
+        _documentation_and_errors(g, repo, ex, ev, e, schemas, field)
         for n, x in enumerate(examples.get((e.method, e.norm_path), []), 1):
             xid = f"{sid}:example{n}"
             g.add_node(xid, type="example", repo=repo, service=ex.service, file=x.get("file"), line=x.get("line"),
@@ -135,6 +129,40 @@ def _api(g, repo, ex, ev):
                        partial=bool(x.get("partial")), body_json=json.dumps(x.get("body"), sort_keys=True, default=str),
                        **({"test": x["test"]} if x.get("test") else {}))
             g.add_edge(Edge(sid, "HAS_EXAMPLE", xid, SOURCE_CONFIRMED, f"{x['source']}-example", None, ev(x.get("file"), x.get("line"))))
+
+
+def _documentation_and_errors(g, repo, ex, ev, e, schemas: dict, field) -> None:
+    """Plan B4/B5: the operation's description (doc, DOCUMENTED_BY) and its error responses (error, RETURNS_ERROR). An error the
+    specification documents is contract_confirmed; one the code returns is source_confirmed (documented or not)."""
+    if e.id in g.nodes:
+        if e.doc and e.doc.get("summary"):
+            g.nodes[e.id]["summary"] = e.doc["summary"]          # shown beside METHOD /path, never part of the label (plan B10)
+        if e.deprecated:
+            g.nodes[e.id]["deprecated"] = True
+    if e.doc:
+        did = f"{e.id}#doc"
+        g.add_node(did, type="doc", repo=repo, service=ex.service, name=f"{e.method} {e.path} documentation",
+                   summary=e.doc.get("summary"), description=e.doc.get("description"), tags=list(e.doc.get("tags") or []),
+                   operation_id=e.doc.get("operation_id"), file=e.doc.get("file") or e.spec_file or e.file,
+                   line=e.doc.get("line") or e.spec_line or e.line)
+        g.add_edge(Edge(e.id, "DOCUMENTED_BY", did, CONTRACT_CONFIRMED, "openapi", None,
+                        ev(e.doc.get("file") or e.spec_file or e.file, e.doc.get("line") or e.spec_line or e.line)))
+    documented = {err["status"]: err for err in e.errors or []}
+    returned = set(_statuses(ex, e.handler_id)) if e.source == "code" else set()
+    for status in sorted(set(documented) | returned, key=str):
+        err = documented.get(status) or {}
+        source = "both" if status in documented and status in returned else ("openapi" if status in documented else "code")
+        xid = f"{e.id}#error:{status}"
+        g.add_node(xid, type="error", repo=repo, service=ex.service, name=f"{e.method} {e.path} {status}", status=status,
+                   description=err.get("description"), schema=err.get("schema"), source=source, documented=status in documented,
+                   file=err.get("file") or e.file, line=err.get("line") or e.line)
+        g.add_edge(Edge(e.id, "RETURNS_ERROR", xid, SOURCE_CONFIRMED if status in returned else CONTRACT_CONFIRMED,
+                        "openapi" if source == "openapi" else "extract", None, ev(err.get("file") or e.file, err.get("line") or e.line)))
+        body = schemas.get(err.get("schema") or "")
+        if body:
+            for name, spec in sorted(body.fields.items()):
+                fid = field(xid, "body", name, spec)
+                g.add_edge(Edge(xid, "HAS_FIELD", fid, CONTRACT_CONFIRMED, "openapi", None, ev(body.file, body.line)))
 
 
 def _ui(g, repo, ex, ev, endpoints_by_key):

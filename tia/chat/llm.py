@@ -59,8 +59,8 @@ def facts_of(answer: dict) -> str:
 
     def rows(a: dict, n: int) -> None:
         for r in (a.get("answers") or [])[:n]:
-            lines.append(f"- {r.get('name')} [{r.get('type') or ''}]" + (f" in {r['repo']}" if r.get("repo") else "")
-                         + (f": {r['why']}" if r.get("why") else ""))
+            lines.append(f"- {r.get('name')} [{r.get('type') or ''}]" + (f" ({r['summary']})" if r.get("summary") else "")
+                         + (f" in {r['repo']}" if r.get("repo") else "") + (f": {r['why']}" if r.get("why") else ""))
     if answer.get("parts"):
         for i, p in enumerate(answer["parts"], 1):
             lines.append(f"Part {i}: {p.get('question') or ''}")

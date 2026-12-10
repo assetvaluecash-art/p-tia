@@ -386,7 +386,7 @@ A report that only listed what it found would look complete even when it was not
 |---|---|
 | event_consumers | Event consumers are analysed for Kafka (code and tia-services.yaml declarations) only; consumers over other messaging (AMQP, JMS, cloud queues) are not seen. |
 | external_consumers | Consumers outside the 3 analysed repositories cannot be seen; no external consumer inventory is connected. |
-| compatibility_not_evaluated | Compatibility was not evaluated for: headers, error response bodies. |
+| compatibility_not_evaluated | Compatibility was not evaluated for: headers, error response bodies of endpoints no specification documents. |
 | ci_results_unavailable | No CI test results have been ingested for 3 repository(ies) with relevant tests: their tests are listed as associated, not as passed or failed. |
 | coverage_unavailable | No coverage has been ingested: whether a test executes a component is unknown, not 'no'. |
 | runtime_evidence_absent | No runtime evidence has been ingested: relationships come from source and contracts only, and a dependency not seen in them is not excluded. |
@@ -541,13 +541,13 @@ _Diagram summarises evidence edges among services in this analysis; not a full l
 **Contract changes**
 - BREAKING: Payment.disputed removed
 
-**Coverage:** 3 repo(s) analysed; 6/7 external calls identified (86%).
+**Coverage:** 3 repo(s) analysed; 6/7 calls to other services identified (86%).
 
 **What we could not fully check**
 - Event consumers are analysed for Kafka (code and tia-services.yaml declarations) only; consumers over other messaging (AMQP, JMS, cloud queues) are not seen.
 - Consumers outside the 3 analysed repositories cannot be seen; no external consumer inventory is connected.
 
-<sub>Advisory only - does not block merge. analysis `<analysis-id>` - snapshot `<snapshot-id>` - config `cfg-2;sev-1;inf-2`</sub>
+<sub>Advisory only - does not block merge. analysis `<analysis-id>` - snapshot `<snapshot-id>` - config `cfg-2;sev-2;inf-2`</sub>
 ```
 
 Everything from the earlier chapters is in it: the four high findings, the test scope with the testers' names, the rule-gap question, the written test cases to run again, the tests to run, and the unknowns. The last line says it is **advisory**: it informs the review, it does not block the merge, unless the organisation chooses to make its release rules enforcing.
@@ -572,9 +572,9 @@ TIA's code is in the folder `tia/`, split into ten layers. A layer may use the l
 | 2 | HTTP API, web UI and agent surfaces | Every way in: the REST API and web UI, sign-in, permissions on each request, the shareable report page, MCP for coding assistants, Ask TIA (questions in plain words, answered from the same views; `chat`) and the Knowledge Fabric adapter. | 28 |
 | 3 | Orchestration, ingestion and jobs | Turns a request into work: resolves revisions, registers and syncs repositories, queues jobs and runs an analysis end to end, the same way for the UI, the API and a pull-request webhook. | 15 |
 | 4 | Source-control and change-management connectors | Talks to the outside on the platform's behalf: webhooks in, pull-request comments and check runs out, repository permissions mirrored from the host, ServiceNow change records, and the Neo4j mirror of the graph for Knowledge Fabric. | 12 |
-| 5 | Impact engine and tester views | The deterministic core: diff the change, follow its whole impact through the graph (`reach`: one pass, whatever the repository's size; or within limits an organisation sets), attach evidence, score with the rule table, and turn the result into the report and the tester views (test scope, regression test selection, configuration checks, coverage, automation inventory, tester pack, graph questions). | 22 |
+| 5 | Impact engine and tester views | The deterministic core: diff the change, follow its whole impact through the graph (`reach`: one pass, whatever the repository's size; or within limits an organisation sets), attach evidence, score with the rule table, and turn the result into the report and the tester views (test scope, regression test selection, configuration checks, coverage, automation inventory, tester pack, graph questions). | 23 |
 | 6 | Graph and identity resolution | Connects facts from many repositories into one typed graph: who calls which endpoint, which code reads which table, with the resolution strategy and evidence on every edge, plus the use-case structure (screens, elements, locators, requests, fields, rules). | 9 |
-| 7 | Extraction (language adapters) | Reads code as bytes and parses it into facts (endpoints, call sites, functions, schemas, tables, tests, UI elements). | 23 |
+| 7 | Extraction (language adapters) | Reads code as bytes and parses it into facts (endpoints, call sites, functions, schemas, tables, tests, UI elements). | 25 |
 | 8 | Tenancy, identity and persistence | Everything stored, and who it belongs to: tenant-bound database transactions, the analysis and evidence store with its audit chain, tenants and their configuration, users, roles, secrets and customer keys, retention and backup. | 11 |
 | 9 | Rules (deterministic, versioned) | The rule tables and their evaluation: severity, release policy, contract and event compatibility, team coordination. | 6 |
 | 10 | Foundations | Shared building blocks with no business logic: the data model, read-only git access, secret scrubbing, safe outbound connections, air-gap guard, transport security, logging, metrics and tracing. | 14 |

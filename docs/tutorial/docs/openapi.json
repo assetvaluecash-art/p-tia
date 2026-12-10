@@ -2720,6 +2720,24 @@
     "x-tia-permission": "admin"
    }
   },
+  "/api/v1/admin/purge-unregistered": {
+   "post": {
+    "description": "Remove analyses, scan records and pull requests for repositories that are no longer registered (5b/7 leftovers).",
+    "operationId": "purge_unregistered_api_v1_admin_purge_unregistered_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Purge Unregistered",
+    "x-tia-permission": "admin"
+   }
+  },
   "/api/v1/admin/remove-stored-code": {
    "post": {
     "description": "Make cards of every kept clone's head, then delete the clones and upload repositories (D7): afterwards TIA keeps no code.",

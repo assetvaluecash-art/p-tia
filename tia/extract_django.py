@@ -23,6 +23,7 @@ import re
 from typing import Optional
 
 from .models import Endpoint, Function, Schema, normalize_path
+from .pymodules import nearest
 
 DJANGO_ROOTS = ("django", "rest_framework")
 URL_FUNCS = {"path", "re_path", "url"}
@@ -359,17 +360,24 @@ def resolve(out, strip: tuple = ()) -> None:
         if f["kind"] == "view_class":
             classes_by_name.setdefault(f["name"], []).append(f)
 
-    def find_module(target: str) -> Optional[str]:
+    def find_module(target: str, near: Optional[str] = None) -> Optional[str]:
+        """Exact dotted path, else the one url module whose path ends with it; of several (two copies of a project in one repository),
+        the one nearest the file that refers to it (plan C1)."""
         if target in urlconfs:
             return target
         hits = [m for m in urlconfs if m.endswith("." + target)]
+        if len(hits) > 1 and near:
+            hits = nearest(hits, near, lambda m: urlconfs[m]["file"])
         return hits[0] if len(hits) == 1 else None
 
-    def find_view(ref: str) -> Optional[dict]:
-        """Exact dotted path, else the one view whose path ends with it (an import that omits a source root such as src.)."""
+    def find_view(ref: str, near: Optional[str] = None) -> Optional[dict]:
+        """Exact dotted path, else the one view whose path ends with it (an import that omits a source root such as src.); of several,
+        the one nearest the url module that names it."""
         if ref in views:
             return views[ref]
         hits = [r for r in views if r.endswith("." + ref)]
+        if len(hits) > 1 and near:
+            hits = nearest(hits, near, lambda r: views[r]["file"])
         return views[hits[0]] if len(hits) == 1 else None
 
     def lineage(cls: dict, seen=None) -> list:
@@ -448,7 +456,7 @@ def resolve(out, strip: tuple = ()) -> None:
     def expand_router(prefix: str, router: dict, uc: dict):
         slash = "/" if router["trailing_slash"] else ""
         for reg in router["registrations"]:
-            view = find_view(reg["view"]) if reg["view"] else None
+            view = find_view(reg["view"], uc["file"]) if reg["view"] else None
             if reg["prefix"] is None or view is None or view["kind"] != "view_class":
                 unknown({"file": uc["file"], "line": reg["line"]}, f"router.register(..., {reg['expr']}) cannot be resolved to a viewset")
                 continue
@@ -483,7 +491,7 @@ def resolve(out, strip: tuple = ()) -> None:
                 continue
             here = _join(prefix, r)
             if "include" in p:
-                tm = find_module(p["include"])
+                tm = find_module(p["include"], uc["file"])
                 if tm is None:
                     unknown(where, f"include({p['include']!r}): no such url module in the repository")
                 elif tm not in seen:
@@ -499,14 +507,14 @@ def resolve(out, strip: tuple = ()) -> None:
             elif "include_inline" in p:
                 walk(uc, p["include_inline"], here, depth + 1, seen)
             else:
-                view = find_view(p["view"])
+                view = find_view(p["view"], uc["file"])
                 if view is None:
                     unknown(where, f"the view {p['view']} is not in the repository")
                 else:
                     emit_view(here, view, p.get("actions"), where)
 
-    roots = [s["root_urlconf"] for s in facts if s["kind"] == "settings"]
-    root_mods = [m for m in (find_module(r) for r in roots) if m]
+    roots = [(s["root_urlconf"], s.get("file")) for s in facts if s["kind"] == "settings"]
+    root_mods = [m for m in (find_module(r, f) for r, f in roots) if m]
     if not root_mods:
         included = {find_module(p["include"]) for uc in urlconfs.values() for p in uc["patterns"] + [x for v in uc["lists"].values() for x in v]
                     if p.get("include")}

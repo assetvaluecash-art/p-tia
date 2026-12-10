@@ -11,6 +11,7 @@ from .extract_python import module_name
 from .graphschema import TRAVERSED_DST_TO_SRC, TRAVERSED_SRC_TO_DST
 from .graphstructure import add_structure
 from .models import CONTRACT_CONFIRMED, INFERRED, SOURCE_CONFIRMED, Edge, RepoExtract
+from .pymodules import NAMING_MAX, nearest
 from .resolve import resolve_consumers
 
 # Relationships whose destination change affects the source (caller / subclass / reader), and the reverse: both from the graph schema
@@ -64,6 +65,8 @@ class Graph:
         self.ambiguous_calls = 0
         self.ambiguous_dropped = 0                  # calls whose name matches more than AMBIGUOUS_MAX functions: not linked
         self.sql_unresolved: list[dict] = []        # procedure calls that match no analysed definition (FR-041)
+        # tests whose file name (test_api.py) matched several equally near modules: not linked by name (plan C2)
+        self.naming_ambiguous: list[dict] = []
 
     def add_node(self, nid: str, **attrs):
         self.nodes[nid] = attrs
@@ -97,7 +100,7 @@ class Graph:
                  for e in self.edges]
         return {"nodes": self.nodes, "edges": edges, "unresolved": self.unresolved,
                 "resolution_stats": self.resolution_stats, "ambiguous_calls": self.ambiguous_calls, "sql_unresolved": self.sql_unresolved,
-                "ambiguous_dropped": self.ambiguous_dropped}
+                "ambiguous_dropped": self.ambiguous_dropped, "naming_ambiguous": self.naming_ambiguous}
 
     @staticmethod
     def from_dict(d: dict) -> "Graph":
@@ -118,6 +121,7 @@ class Graph:
         g.unresolved, g.resolution_stats, g.ambiguous_calls = d["unresolved"], d["resolution_stats"], d["ambiguous_calls"]
         g.sql_unresolved = d.get("sql_unresolved", [])
         g.ambiguous_dropped = d.get("ambiguous_dropped", 0)
+        g.naming_ambiguous = d.get("naming_ambiguous", [])
         return g
 
 
@@ -174,7 +178,8 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
                        method=e.method, path=e.norm_path, route=e.path)
         for c in ex.callsites:
             g.add_node(c.id, type="callsite", repo=repo, service=c.service, file=c.file, line=c.line,
-                       **({"client_pkg": c.client_pkg, "client_attr": c.client_attr} if c.client_pkg else {}))
+                       **({"client_pkg": c.client_pkg, "client_attr": c.client_attr} if c.client_pkg else {}),
+                       **({"handles_statuses": list(c.handles_statuses)} if getattr(c, "handles_statuses", None) else {}))
         for t in ex.tests:
             g.add_node(t.id, type="test", repo=repo, service=ex.service_of(t.file), file=t.file, line=t.line, name=t.name)
 
@@ -316,8 +321,24 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
         # loops' order, so the graph is the same
         mod_order = {m: i for i, m in enumerate(funcs_by_module)}
         mods_by_last = defaultdict(list)
+        # every dot-ending of a module name: an import names a module from its source root (kbfabric_ingest.ingest.kg_writer), while
+        # the module is named from the repository root (ingestion.KFabric-Ingestion-V6.kbfabric_ingest.ingest.kg_writer) - plan C1
+        mods_by_ending = defaultdict(list)
         for m in funcs_by_module:
             mods_by_last[m.rsplit(".", 1)[-1]].append(m)
+            parts = m.split(".")
+            for k in range(len(parts)):
+                mods_by_ending[".".join(parts[k:])].append(m)
+
+        def module_file(m):
+            return funcs_by_module[m][0].file
+
+        def own_service_modules(mods: list, path) -> list:
+            """modules in the service of `path` when it has any, else all (the module-level twin of own_service)."""
+            if multi and len(mods) > 1:
+                mine = svc(path)
+                return [m for m in mods if svc(module_file(m)) == mine] or mods
+            return mods
         fns_by_stem = defaultdict(list)
         for f in ex.functions:
             fns_by_stem[_file_stem(f.file)].append(f)
@@ -340,10 +361,18 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
                         g.add_edge(Edge(t.id, "TESTS", ep.id, SOURCE_CONFIRMED, "test-http-call", None,
                                         ev(t.file, t.line)))
                         linked = True
-            # a module the test imports, or one whose name ends an import (backend.app.models imported as app.models): every dot-suffix
-            # of an import names a module the test may mean
-            suffixes = {".".join(p[k:]) for i in t.imports for p in [i.split(".")] for k in range(len(p))}
-            for mod in sorted((m for m in suffixes if m in mod_order), key=mod_order.get):
+            # a module the test imports: the import and the module name end each other at a dot (backend.app.models imported as
+            # app.models, or kbfabric_ingest.ingest.kg_writer declared under ingestion/KFabric-Ingestion-V6/). When one repository holds
+            # several matching modules (two copies of a service), the ones nearest the test are meant (plan C1)
+            matched: set = set()
+            for imp in sorted(set(t.imports)):
+                parts = imp.split(".")
+                cands = set(mods_by_ending.get(imp, ()))
+                cands.update(m for m in (".".join(parts[k:]) for k in range(1, len(parts))) if m in mod_order)
+                if len(cands) > 1:
+                    cands = nearest(own_service_modules(sorted(cands, key=mod_order.get), t.file), t.file, module_file)
+                matched.update(cands)
+            for mod in sorted(matched, key=mod_order.get):
                 for f in own_service(funcs_by_module[mod], t.file):
                     if f.qualname.split(".")[-1] in t.called and f.id != t.id:
                         g.add_edge(Edge(t.id, "TESTS", f.id, SOURCE_CONFIRMED, "test-import-call", None,
@@ -359,8 +388,14 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
                         linked = True
             if test_naming and not linked and _structural(t.file):
                 stem = _test_stem(t.file)
-                for f in (own_service(fns_by_stem.get(stem, []), t.file) if stem else ()):
-                    if f.file != t.file:
+                fns = [f for f in (own_service(fns_by_stem.get(stem, []), t.file) if stem else ()) if f.file != t.file]
+                # only the nearest files of that name, and none when more than NAMING_MAX are equally near (plan C2)
+                files = nearest(sorted({f.file for f in fns}), t.file)
+                if len(files) > NAMING_MAX:
+                    g.naming_ambiguous.append({"test": t.id, "file": t.file, "name_matches": len(files)})
+                    files = []
+                for f in fns:
+                    if f.file in files:
                         g.add_edge(Edge(t.id, "TESTS", f.id, INFERRED, "test-naming", "INF-TEST-NAMING", ev(t.file, t.line)))
                 linked = True
             if test_naming and not linked:
@@ -371,9 +406,14 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
                     stem = stem[5:-3] if stem.startswith("test_") else stem[:-8] if stem.endswith("_test.py") else None
                 if stem:
                     # a Java module is named by its package, so one module may hold the files of several services: the functions of the
-                    # test's own service, when it has any
-                    fns = own_service([f for mod in sorted(mods_by_last.get(stem, ()), key=mod_order.get) for f in funcs_by_module[mod]],
-                                      t.file)
+                    # test's own service, when it has any. Of the modules with that name only the nearest to the test (tests/x/test_api.py
+                    # -> x/api.py), and none when more than NAMING_MAX are equally near: a name alone cannot tell which is meant (plan C2)
+                    mods = own_service_modules(sorted(mods_by_last.get(stem, ()), key=mod_order.get), t.file)
+                    mods = nearest(mods, t.file, module_file)
+                    if len(mods) > NAMING_MAX:
+                        g.naming_ambiguous.append({"test": t.id, "file": t.file, "name_matches": len(mods)})
+                        mods = []
+                    fns = own_service([f for mod in mods for f in funcs_by_module[mod]], t.file)
                     for f in fns:
                         g.add_edge(Edge(t.id, "TESTS", f.id, INFERRED, "test-naming", "INF-TEST-NAMING",
                                         ev(t.file, t.line)))

@@ -11,7 +11,8 @@ generated from it (python tools/gen_graph_schema.py), so the code, the check and
 """
 from __future__ import annotations
 
-GRAPH_SCHEMA_VERSION = "gs-3"        # part of every graph version's identity (tia.graphstore): a schema change builds new versions
+GRAPH_SCHEMA_VERSION = "gs-4"        # part of every graph version's identity (tia.graphstore): a schema change builds new versions
+                                     # gs-4 (10 Dec 2026, plan Part B): doc and error nodes, DOCUMENTED_BY and RETURNS_ERROR
 LIMITS = ("max_length", "min_length", "minimum", "maximum", "exclusive_minimum", "exclusive_maximum", "pattern", "format")
 
 # group: what the node belongs to, for the document. detail: many per screen/endpoint; overview views leave them out unless asked.
@@ -20,12 +21,13 @@ NODE_TYPES = {
     "service": {"group": "code", "description": "A deployable service (one per analysed repository).",
                 "properties": ["service", "repo"]},
     "endpoint": {"group": "code", "description": "An HTTP API entry point a service exposes.",
-                 "properties": ["method", "route", "path", "repo", "service", "file", "line"]},
+                 "properties": ["method", "route", "path", "repo", "service", "file", "line"],
+                 "optional": ["summary", "deprecated"]},
     "function": {"group": "code", "description": "A function or method (qualified name).", "properties": ["name", "repo", "service", "file", "line"]},
     "type": {"group": "code", "description": "A class, interface or record (for inheritance).", "properties": ["name", "kind", "repo", "file", "line"]},
     "schema": {"group": "code", "description": "A request or response body type declared in code or OpenAPI.", "properties": ["name", "repo", "file", "line"]},
     "callsite": {"group": "code", "description": "An outbound HTTP call in code (the consumer side of CONSUMES_API).", "properties": ["repo", "file", "line"],
-                 "optional": ["client_pkg", "client_attr"]},
+                 "optional": ["client_pkg", "client_attr", "handles_statuses"]},
     "test": {"group": "code", "description": "An automated test in a repository.", "properties": ["name", "repo", "file", "line"]},
     "contract_ref": {"group": "code", "description": "A consumer contract declared in a repository whose code does not show the call.",
                      "properties": ["repo", "service", "file"]},
@@ -64,6 +66,13 @@ NODE_TYPES = {
                             "allowed values and limits.",
               "properties": ["name", "in", "field_type", "required", "multi", "nullable", "repo", "service"],
               "optional": ["allowed_values", *LIMITS]},
+    "doc": {"group": "api", "detail": True,
+            "description": "What the OpenAPI document says about an operation: summary, description, tags and operation id. Shown to "
+                           "readers; never used to match or link anything.",
+            "properties": ["name", "summary", "description", "tags", "operation_id", "repo", "service", "file", "line"]},
+    "error": {"group": "api", "description": "An error response of an endpoint: its status (409, 4XX, default), what the documentation "
+                                            "says it means, and its body schema. Documented in a specification, returned by the code, or both.",
+              "properties": ["name", "status", "description", "schema", "source", "documented", "repo", "service", "file", "line"]},
     "example": {"group": "api", "detail": True,
                 "description": "An example or expected response: from the OpenAPI specification, or what a test asserts about the response "
                                "(partial when the test checks only some fields). The body is JSON text.",
@@ -106,7 +115,12 @@ EDGE_TYPES = {
     # API testing
     "ACCEPTS": {"from": {"endpoint"}, "to": {"request"}, "impact": None, "description": "The endpoint's request."},
     "RETURNS": {"from": {"endpoint"}, "to": {"response"}, "impact": None, "description": "The endpoint's response."},
-    "HAS_FIELD": {"from": {"request", "response"}, "to": {"field"}, "impact": None, "description": "A field of the request or response."},
+    "HAS_FIELD": {"from": {"request", "response", "error"}, "to": {"field"}, "impact": None,
+                  "description": "A field of the request, the response or an error response body."},
+    "RETURNS_ERROR": {"from": {"endpoint"}, "to": {"error"}, "impact": None,
+                      "description": "An error response the endpoint documents or returns (plan B5)."},
+    "DOCUMENTED_BY": {"from": {"endpoint"}, "to": {"doc"}, "impact": None,
+                      "description": "The OpenAPI description of the endpoint's operation (plan B4)."},
     "HAS_EXAMPLE": {"from": {"response"}, "to": {"example"}, "impact": None, "description": "An example or expected response."},
     # rules
     "APPLIES_RULE": {"from": {"function"}, "to": {"rule"}, "impact": None, "description": "The function applies the business rule."},

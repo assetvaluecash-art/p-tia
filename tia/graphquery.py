@@ -38,7 +38,10 @@ def _label(nid: str, n: dict) -> str:
 def _row(g, nid: str, **extra) -> dict:
     n = g.nodes[nid]
     return {"node": nid, "type": n.get("type"), "name": _label(nid, n), "service": n.get("service"), "repo": n.get("repo"),
-            "file": n.get("file"), "line": n.get("line"), **extra}
+            "file": n.get("file"), "line": n.get("line"),
+            # plan B10: what the OpenAPI document says the operation does, beside the name (never part of the name, which is parsed)
+            **({"summary": n["summary"]} if n.get("summary") else {}), **({"deprecated": True} if n.get("deprecated") else {}),
+            **extra}
 
 
 def find(g, component: str, repository: Optional[str] = None, only_tests: bool = False) -> list:

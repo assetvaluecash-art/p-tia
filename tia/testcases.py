@@ -28,6 +28,17 @@ COLUMNS = {
 MAX_CASES = 5000
 
 
+_TEST_NAME = re.compile(r"(^test.*\.py$|_test\.(py|go)$|\.(test|spec)\.[jt]sx?$|Tests?\.(java|kt|cs)$|IT\.java$)")
+
+
+def is_test_path(path: str, test_files: set = frozenset()) -> bool:
+    """A test file: one the extractors read tests from, or one named or placed like a test (tests/, test/, __tests__/, src/test/,
+    test_x.py, x_test.go, x.test.js, XTests.java), or a written test-case file."""
+    p = "/" + path
+    return (path in test_files or any(d in p for d in ("/tests/", "/test/", "/__tests__/", "/src/test/"))
+            or bool(_TEST_NAME.search(path.rsplit("/", 1)[-1])) or is_testcase_file(path))
+
+
 def is_testcase_file(path: str) -> bool:
     p = "/" + path.lower()
     return p.endswith(TESTCASE_EXT) and any("/" + d in p for d in TESTCASE_DIRS)

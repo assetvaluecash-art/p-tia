@@ -2106,7 +2106,7 @@ function show(rep, comment, opts) {
     : "";
   const s = rep.summary || {};
   const CHANGE_TYPE = {api_change: "API change", data_change: "data change", behaviour_change: "behaviour change", unknown: "unknown change type"};
-  $("summary").textContent = rep.status === "failed" ? "" : `${rep.change.repository} ${rep.change.base_revision.slice(0,7)} → ${rep.change.proposed_revision.slice(0,7)}  ·  ${CHANGE_TYPE[rep.change.change_type] || rep.change.change_type}  ·  ${s.findings} finding(s)${s.material_findings ? `, ${s.material_findings} need attention` : ""}` + (rep.coverage && rep.coverage.outbound_call_sites ? `  ·  ${rep.coverage.outbound_call_sites_resolved}/${rep.coverage.outbound_call_sites} external calls identified` : "") + (s.message ? "  ·  " + s.message : "") + (rep.redacted && rep.redacted.note ? "  ·  " + rep.redacted.note : "");
+  $("summary").textContent = rep.status === "failed" ? "" : `${rep.change.repository} ${rep.change.base_revision.slice(0,7)} → ${rep.change.proposed_revision.slice(0,7)}  ·  ${CHANGE_TYPE[rep.change.change_type] || rep.change.change_type}  ·  ${s.findings} finding(s)${s.material_findings ? `, ${s.material_findings} need attention` : ""}` + (rep.coverage && rep.coverage.outbound_call_sites ? `  ·  ${rep.coverage.outbound_call_sites_resolved}/${rep.coverage.outbound_call_sites} calls to other services identified` : "") + (s.message ? "  ·  " + s.message : "") + (rep.redacted && rep.redacted.note ? "  ·  " + rep.redacted.note : "");
   CUR_AID = rep.analysis_id; LASTREP = rep;
   FILTERS.forEach(k => { $("f_" + k).value = "" }); $("fcount").textContent = "";
   $("findings").querySelector("tbody").innerHTML = findingRows(rep.findings || []) || `<tr><td colspan="7" class="mut">No findings.</td></tr>`;

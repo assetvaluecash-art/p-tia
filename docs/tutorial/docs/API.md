@@ -104,6 +104,10 @@ Request body:
 | `client_secret_ref` | string (optional) | no |  |
 | `client_secret` | string (optional) | no |  |
 
+### `POST /api/v1/admin/purge-unregistered`
+
+**Needs:** `admin` (`administrator`).  Remove analyses, scan records and pull requests for repositories that are no longer registered (5b/7 leftovers).
+
 ### `POST /api/v1/admin/remove-stored-code`
 
 **Needs:** `admin` (`administrator`).  Make cards of every kept clone's head, then delete the clones and upload repositories (D7): afterwards TIA keeps no code.

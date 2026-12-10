@@ -16,7 +16,17 @@ from typing import Optional
 from .models import CONFIRMED, SEVERITY_ORDER, STALE
 
 RULE_IDS = ("SEV-BREAKING-CRITICAL", "SEV-BREAKING-CONFIRMED", "SEV-NONBREAKING-CRITICAL", "SEV-NONBREAKING-CONFIRMED", "SEV-LOCAL",
-            "SEV-UNCLASSIFIED", "SEV-INFERRED-CAP", "SEV-STALE-CAP", "SEV-DATA-MAPPING-BROKEN", "SEV-DATA-UPDATED")
+            "SEV-UNCLASSIFIED", "SEV-INFERRED-CAP", "SEV-STALE-CAP", "SEV-DATA-MAPPING-BROKEN", "SEV-DATA-UPDATED",
+            "SEV-BREAKING-NO-KNOWN-CONSUMER", "SEV-BREAKING-INTERNAL-NO-KNOWN-CONSUMER",
+            "DRIFT-UNDOCUMENTED", "DRIFT-NOT-IN-CODE")                # plan B8: specification drift (low by default)
+
+
+def compute_no_known_consumer(internal: bool) -> tuple[str, str]:
+    """A breaking change to an endpoint that no analysed repository calls (plan C3, 10 Dec 2026).
+
+    Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so the change is treated as breaking
+    for them: High. An endpoint the service declares internal (tia-services.yaml ``internal_paths:``) is Medium."""
+    return ("medium", "SEV-BREAKING-INTERNAL-NO-KNOWN-CONSUMER") if internal else ("high", "SEV-BREAKING-NO-KNOWN-CONSUMER")
 
 
 def _rank(sev: str) -> int:

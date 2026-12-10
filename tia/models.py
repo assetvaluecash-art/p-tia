@@ -46,6 +46,15 @@ class Endpoint:
                                                  # generated from the specification calls, so a test using that client reaches this endpoint
     router: Optional[str] = None                 # Python: "<module>:<router variable>" the route is declared on; its include prefixes are
                                                  # applied at assembly (include_router(..., prefix=), register_blueprint(..., url_prefix=))
+    # ---- from an OpenAPI document (TODO-UPGRADE.md / plan Part B, 10 Dec 2026) ----
+    doc: Optional[dict] = None                   # {summary, description, tags, operation_id, file, line}: shown, never used to match or link
+    deprecated: bool = False                     # the operation is marked deprecated (a fact: becoming deprecated is a change for consumers)
+    errors: list = field(default_factory=list)   # documented error responses [{status, description, schema, file, line}];
+                                                 # status is a number, "4XX", "5XX" or "default"
+    spec_file: Optional[str] = None              # the specification that documents this code-declared endpoint (merged at assembly)
+    spec_line: Optional[int] = None
+    spec_contract: Optional[dict] = None         # what that specification declares, kept to compare with the code (drift):
+                                                 # {params, success_status, request_schemas, response_schema, request_fields, response_fields}
 
 
 @dataclass
@@ -75,6 +84,9 @@ class CallSite:
     client_pkg: Optional[str] = None
     client_attr: Optional[str] = None
     reason: Optional[str] = None  # why path/base is unknown
+    client_cls: Optional[str] = None   # the class of the client object (FeesApi): tells a generated API client from a library (plan C5)
+    handles_statuses: list = field(default_factory=list)   # HTTP statuses the calling function checks (resp.status_code == 409,
+                                                            # HttpClientErrorException.Conflict): a removed one breaks it (plan B6b)
 
 
 @dataclass
@@ -243,6 +255,8 @@ class RepoExtract:
     js_bases: dict = field(default_factory=dict)           # JavaScript/TypeScript: path -> {exported name: [kind, value, path prefix]}, the
                                                            # address constants a module exports (API_BASE_URL), for the calls of the modules
                                                            # that import them (assembly input)
+    spec_refs: list = field(default_factory=list)          # OpenAPI: references to another file of the repository [{from_file, target_path,
+                                                           # pointer}], read and resolved at assembly, never inside one file's card (plan B3)
 
     def to_dict(self) -> dict:
         """The extract as plain data (the same as dataclasses.asdict, without its deep copy, which took tens of seconds on a repository of
@@ -285,7 +299,7 @@ class RepoExtract:
             django_facts=d.get("django_facts", []), route_unknowns=d.get("route_unknowns", []),
             structure_only=d.get("structure_only", {}), file_facts=d.get("file_facts", {}),
             router_includes=d.get("router_includes", []), dep_aliases=d.get("dep_aliases", {}), advice=d.get("advice", []),
-            service_roots=d.get("service_roots", {}), js_bases=d.get("js_bases", {}))
+            service_roots=d.get("service_roots", {}), js_bases=d.get("js_bases", {}), spec_refs=d.get("spec_refs", []))
 
     def service_of(self, path: Optional[str]) -> str:
         """The service a file belongs to: the deepest service folder containing it (a monorepo), else the repository's service."""

@@ -19,10 +19,14 @@ from __future__ import annotations
 
 from .models import RepoExtract
 
-NOT_EVALUATED = ["headers", "error response bodies"]
+NOT_EVALUATED = ["headers", "error response bodies of endpoints no specification documents"]
 RULES = {"request_enum_value_removed": "breaking", "response_enum_value_added": "breaking", "request_constraint_tightened": "breaking",
          "request_param_required": "breaking", "response_shape_changed": "breaking", "success_status_changed": "breaking",
-         "auth_added": "breaking", "auth_changed": "breaking", "auth_removed": "compatible"}
+         "auth_added": "breaking", "auth_changed": "breaking", "auth_removed": "compatible",
+         # plan B6 (10 Dec 2026): documented error responses, deprecation, removed or retyped parameters
+         "error_status_removed": "breaking", "error_status_added": "compatible", "error_schema_field_removed": "breaking",
+         "error_schema_field_type_changed": "breaking", "error_schema_field_added": "compatible", "endpoint_deprecated": "compatible",
+         "request_param_removed": "compatible", "request_param_type_changed": "breaking"}
 
 
 def _allowed(f: dict, enums: dict):
@@ -48,9 +52,80 @@ def _tightened(b: dict, h: dict) -> list:
     return out
 
 
+def function_index(ex: RepoExtract) -> tuple:
+    """(by id, by short name) of an extract's functions."""
+    by_id = {f.id: f for f in ex.functions}
+    by_name: dict = {}
+    for f in ex.functions:
+        by_name.setdefault(f.qualname.split(".")[-1], []).append(f)
+    return by_id, by_name
+
+
+def handler_statuses(index: tuple, handler_id: str) -> list:
+    """Error statuses a handler answers with: its own, those of the functions it calls (resolved by unique name), and those of code the
+    framework runs for it (a Spring @ExceptionHandler in a @ControllerAdvice, Function.invokes). The one walk; graphstructure uses it."""
+    by_id, by_name = index
+    seen, todo, out = {handler_id}, [handler_id], set()
+    while todo:
+        f = by_id.get(todo.pop())
+        if f is None:
+            continue
+        out |= {int(s["status"]) for s in f.statuses if str(s.get("status", "")).isdigit()}
+        for inv in getattr(f, "invokes", None) or []:
+            if inv.get("function") and inv["function"] not in seen:
+                seen.add(inv["function"])
+                todo.append(inv["function"])
+        for c in f.calls:
+            cands = by_name.get(c, [])
+            if len(cands) == 1 and cands[0].id not in seen:
+                seen.add(cands[0].id)
+                todo.append(cands[0].id)
+    return sorted(out)
+
+
+def _error_statuses(index: tuple, e) -> dict:
+    """{status: {description, schema, source}}: documented errors, and the statuses the code returns (plan B5/B6)."""
+    out = {x["status"]: {"description": x.get("description"), "schema": x.get("schema"), "source": "openapi"} for x in (e.errors or [])}
+    if e.source == "code":
+        for st in handler_statuses(index, e.handler_id):
+            out.setdefault(st, {"description": None, "schema": None, "source": "code"})
+    return out
+
+
+def _diff_errors(e, h, base: RepoExtract, head: RepoExtract, add, indexes: tuple) -> None:
+    """A removed error status or a changed error body breaks consumers that handle it; a new one is listed (plan B6)."""
+    be, he = _error_statuses(indexes[0], e), _error_statuses(indexes[1], h)
+    for st in sorted(set(be) - set(he), key=str):
+        desc = be[st].get("description")
+        add("error_status_removed", "error_status_removed", e.id, [e.id], h.file, h.line,
+            f"{e.method} {e.path}: error {st} removed" + (f" ({desc})" if desc else ""), status=st)
+    for st in sorted(set(he) - set(be), key=str):
+        desc = he[st].get("description")
+        add("error_status_added", "error_status_added", e.id, [e.id], h.file, h.line,
+            f"{e.method} {e.path}: new error {st}" + (f" ({desc})" if desc else ""), status=st)
+    base_schemas, head_schemas = {s.name: s for s in base.schemas}, {s.name: s for s in head.schemas}
+    for st in sorted(set(be) & set(he), key=str):
+        bs, hs = base_schemas.get(be[st].get("schema") or ""), head_schemas.get(he[st].get("schema") or "")
+        if bs is None or hs is None:
+            continue
+        for fname, bf in bs.fields.items():
+            hf = hs.fields.get(fname)
+            if hf is None:
+                add("error_schema_field_removed", "error_schema_field_removed", e.id, [e.id], h.file, h.line,
+                    f"{e.method} {e.path}: error {st} body field {bs.name}.{fname} removed", status=st)
+            elif hf.get("type") != bf.get("type"):
+                add("error_schema_field_type_changed", "error_schema_field_type_changed", e.id, [e.id], h.file, h.line,
+                    f"{e.method} {e.path}: error {st} body field {bs.name}.{fname}: {bf.get('type')} -> {hf.get('type')}", status=st)
+        for fname in hs.fields:
+            if fname not in bs.fields:
+                add("error_schema_field_added", "error_schema_field_added", e.id, [e.id], h.file, h.line,
+                    f"{e.method} {e.path}: error {st} body field {hs.name}.{fname} added", status=st)
+
+
 def diff_contracts(base: RepoExtract, head: RepoExtract, rules: dict = None) -> list[dict]:
     rules = {**RULES, **(rules or {})}
     changes: list[dict] = []
+    indexes = (function_index(base), function_index(head))       # built once: a repository may hold tens of thousands of functions
 
     def add(kind, rule, element, seeds, file, line, detail, **extra):
         changes.append({"kind": kind, "breaking": rules.get(rule, "breaking") == "breaking" if rule else True, "rule": rule,
@@ -115,6 +190,20 @@ def diff_contracts(base: RepoExtract, head: RepoExtract, rules: dict = None) -> 
                 if t:
                     add("request_constraint_tightened", "request_constraint_tightened", e.id, [e.id], h.file, h.line,
                         f"{e.method} {e.path}: parameter '{n}' {'; '.join(t)}")
+        # plan B6: a parameter removed or retyped (before, only the head's parameters were compared)
+        for n, old in bp.items():
+            if old.get("in") == "path":
+                continue
+            new = hp.get(n)
+            if new is None:
+                add("request_param_removed", "request_param_removed", e.id, [e.id], h.file, h.line,
+                    f"{e.method} {e.path}: {old.get('in')} parameter '{n}' removed (consumers that send it lose its effect)")
+            elif old.get("type") and new.get("type") and old["type"] != new["type"]:
+                add("request_param_type_changed", "request_param_type_changed", e.id, [e.id], h.file, h.line,
+                    f"{e.method} {e.path}: parameter '{n}': {old['type']} -> {new['type']}")
+        if h.deprecated and not e.deprecated:
+            add("endpoint_deprecated", "endpoint_deprecated", e.id, [e.id], h.file, h.line, f"{e.method} {e.path} is now deprecated")
+        _diff_errors(e, h, base, head, add, indexes)
 
     # ---- schemas -------------------------------------------------------------------------------------
     head_schemas: dict = {}

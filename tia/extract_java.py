@@ -93,6 +93,25 @@ MOCKMVC_STATUS = {"isBadRequest": 400, "isUnauthorized": 401, "isForbidden": 403
                   "is4xxClientError": 400, "is5xxServerError": 500}
 
 
+# plan B6b: the statuses a consumer's method checks on a response (a removed one breaks it)
+_EXCEPTION_STATUS = {"BadRequest": 400, "Unauthorized": 401, "Forbidden": 403, "NotFound": 404, "MethodNotAllowed": 405,
+                     "NotAcceptable": 406, "Conflict": 409, "Gone": 410, "UnsupportedMediaType": 415, "UnprocessableEntity": 422,
+                     "TooManyRequests": 429, "InternalServerError": 500, "BadGateway": 502, "ServiceUnavailable": 503,
+                     "GatewayTimeout": 504}
+_STATUS_EXCEPTION = re.compile(r"\b(?:HttpClientErrorException|HttpServerErrorException|WebClientResponseException|FeignException)\.(\w+)")
+_STATUS_READ = re.compile(r"getStatusCode\(\)|getRawStatusCode\(\)|statusCode\(\)|\.status\(\)|onStatus\(")
+
+
+def java_checked_statuses(text: str) -> list:
+    """Error statuses a method checks: catch (HttpClientErrorException.Conflict e), e.getStatusCode() == HttpStatus.CONFLICT,
+    response.getStatusCode().value() == 409, WebClient onStatus(...)."""
+    out = {s for name in _STATUS_EXCEPTION.findall(text) if (s := _EXCEPTION_STATUS.get(name))}
+    if _STATUS_READ.search(text):
+        out |= {HTTP_STATUS[n] for n in re.findall(r"HttpStatus\.([A-Z_]+)", text) if (HTTP_STATUS.get(n) or 0) >= 400}
+        out |= {int(x) for x in re.findall(r"(?:==|!=|equals\()\s*([45]\d\d)\b", text)}
+    return sorted(out)
+
+
 def _status_name(text: str) -> Optional[int]:
     m = re.search(r"HttpStatus\.([A-Z_]+)", text)
     if m:
@@ -217,6 +236,7 @@ class _JavaVisitor:
     def __init__(self, repo: str, service: str, path: str, src: bytes, root: Node, out: RepoExtract, strip: tuple):
         self.repo, self.service, self.path, self.root, self.out, self.strip = repo, service, path, root, out, strip
         self.is_test_file = _is_test_file(path)
+        self.fn_checks: dict = {}                         # function id -> error statuses it checks on a response (plan B6b)
         self.package = ""
         self.imports: dict[str, str] = {}                 # simple name -> fqn
         self.import_list: list[str] = []
@@ -1093,6 +1113,7 @@ class _JavaVisitor:
 
     # ---- outbound calls ---------------------------------------------------------------------------------------------------------
     def _scan_body(self, body: Node, fid: str):
+        self.fn_checks[fid] = java_checked_statuses(_t(body))
         for n in _walk(body):
             if n.type != "method_invocation":
                 continue
@@ -1122,7 +1143,8 @@ class _JavaVisitor:
             elif var and typ and typ not in BUILTIN_TYPES:
                 imported = self.imports.get(typ)
                 fqn = imported or (f"{self.package}.{typ}" if self.package else typ)
-                rec = {"type": typ, "fqn": fqn, "method": name, "function_id": fid, "file": self.path, "line": line}
+                rec = {"type": typ, "fqn": fqn, "method": name, "function_id": fid, "file": self.path, "line": line,
+                       "checks": self.fn_checks.get(fid, [])}
                 # a type imported from a framework package is the framework's; a type of the project's own package is the
                 # project's even when that package is itself under org.springframework (spring-petclinic)
                 if not (imported and imported.startswith(FRAMEWORK_PREFIXES)) and rec not in self.out.typed_calls:
@@ -1159,7 +1181,7 @@ class _JavaVisitor:
         self.out.callsites.append(CallSite(
             id=f"{self.repo}:{self.path}:{line}", repo=self.repo, service=self.service, file=self.path, line=line,
             function_id=fid, method=method, norm_path=normalize_path(path, self.strip) if path is not None else None,
-            base_kind=bk, base_value=bv, reason=reason))
+            base_kind=bk, base_value=bv, reason=reason, handles_statuses=self.fn_checks.get(fid, [])))
 
     # ---- tests --------------------------------------------------------------------------------------------------------------------
     def _add_test(self, m: Node, fid: str, name: str, calls: list, body: Optional[Node], line: int):
@@ -1320,7 +1342,7 @@ def resolve_clients(out: RepoExtract, smap: dict, strip_prefixes: tuple = ()) ->
             out.callsites.append(CallSite(
                 id=f"{out.repo}:{tc['file']}:{tc['line']}", repo=out.repo, service=out.service, file=tc["file"], line=tc["line"],
                 function_id=tc["function_id"], method=spec[0], norm_path=spec[1], base_kind=c["base_kind"],
-                base_value=c["base_value"]))
+                base_value=c["base_value"], handles_statuses=tc.get("checks", [])))
             continue
         pkg = tc["fqn"].rsplit(".", 1)[0]
         key = max((k for k in packages if pkg == k or pkg.startswith(k + ".")), key=len, default=None)
@@ -1328,7 +1350,7 @@ def resolve_clients(out: RepoExtract, smap: dict, strip_prefixes: tuple = ()) ->
             out.callsites.append(CallSite(
                 id=f"{out.repo}:{tc['file']}:{tc['line']}", repo=out.repo, service=out.service, file=tc["file"], line=tc["line"],
                 function_id=tc["function_id"], method=None, norm_path=None, base_kind=None, base_value=None,
-                client_pkg=key, client_attr=tc["method"]))
+                client_pkg=key, client_attr=tc["method"], client_cls=tc["type"], handles_statuses=tc.get("checks", [])))
     out.typed_calls = []
 
 

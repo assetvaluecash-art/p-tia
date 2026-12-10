@@ -170,9 +170,13 @@ def entry_name(g, nid: str) -> str:
 
 
 def labels_of(extracts: dict) -> dict:
-    """Plain-language names of entry points declared by their owners (tia-services.yaml `entry_points:`), keyed by endpoint node id."""
+    """Plain-language names of entry points, keyed by endpoint node id: declared by their owners (tia-services.yaml `entry_points:`),
+    else the OpenAPI operation's summary (plan B10). Shown beside METHOD /path, never used to match anything."""
     out = {}
     for ex in extracts.values():
+        for e in ex.endpoints:
+            if e.doc and e.doc.get("summary"):
+                out[e.id] = str(e.doc["summary"])[:120]
         declared = (ex.service_map or {}).get("entry_points") or {}
         if not isinstance(declared, dict):
             continue

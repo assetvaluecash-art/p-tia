@@ -220,6 +220,12 @@ def since_last_push(store: Store, src, rep: dict, prev: dict, strip: tuple, excl
     a, b = prev["change"]["proposed_revision"], rep["change"]["proposed_revision"]
     out = {"previous_analysis": prev["analysis_id"], "previous_head": a, "head": b, "files": [], "functions": [],
            "findings_added": [], "findings_resolved": []}
+    # an analysis made by another TIA version reads the code differently: listing the difference as "since the last push" would show
+    # TIA's own upgrade as changes in the pull request (plan section E, 10 Dec 2026). The comparison restarts with this analysis.
+    if (prev.get("extractor_versions") or {}) != (rep.get("extractor_versions") or {}) and prev.get("extractor_versions"):
+        out["restarted"] = True
+        out["headline"] = "Since the last push: TIA was upgraded since the previous analysis, so the comparison restarts with this one."
+        return out
     if a != b:
         try:
             out["files"] = [{"status": st, "path": pth} for st, pth in src.changed_files(a, b)]

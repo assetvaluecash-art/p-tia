@@ -26,8 +26,9 @@ from .graph import Graph
 from .graphstore import get_or_build
 from .models import (CONFIRMED, COMPLETE, COMPLETE_WITH_GAPS, CONTRACT_CONFIRMED, CORROBORATED, FAILED,
                      INFERRED, PARTIAL, RUNTIME_OBSERVED, SEVERITY_ORDER, SOURCE_CONFIRMED, STALE, RepoExtract)
+from .pymodules import NAMING_MAX, import_matches, nearest
 from .resolve import merged_service_map
-from .severity import apply_override, compute, compute_data, is_material
+from .severity import apply_override, compute, compute_data, compute_no_known_consumer, is_material
 from . import telemetry, tracing
 from .scrub import scrub_json
 from .tenantconfig import DEFAULT, TenantConfig, diff as config_diff
@@ -35,6 +36,7 @@ from .store import Store
 from .sources import as_source
 from .testscope import cap_section, classify_function, test_scope
 from . import configkeys
+from . import specdrift
 from . import regression
 from .reach import SeedSet, bits_of, reach_all
 from .testcases import is_testcase_file
@@ -200,15 +202,7 @@ def _without_files(ex: RepoExtract, files: set) -> RepoExtract:
                                types=keep(ex.types))
 
 
-_TEST_NAME = re.compile(r"(^test.*\.py$|_test\.(py|go)$|\.(test|spec)\.[jt]sx?$|Tests?\.(java|kt|cs)$|IT\.java$)")
-
-
-def is_test_path(path: str, test_files: set = frozenset()) -> bool:
-    """A test file: one the extractors read tests from, or one named or placed like a test (tests/, test/, __tests__/, src/test/,
-    test_x.py, x_test.go, x.test.js, XTests.java), or a written test-case file."""
-    p = "/" + path
-    return (path in test_files or any(d in p for d in ("/tests/", "/test/", "/__tests__/", "/src/test/"))
-            or bool(_TEST_NAME.search(path.rsplit("/", 1)[-1])) or is_testcase_file(path))
+from .testcases import is_test_path  # noqa: E402,F401  (lives in the extraction layer so the graph layer can use it too)
 
 
 _EMPTY_FACTS = {"module": {}, "other": "", "imports": "", "classes": {}}
@@ -344,16 +338,24 @@ def _at_proposed_revision(g, reached: dict, seeds: list, target: str, base_fn: d
         stem = t.file.rsplit("/", 1)[-1].split(".")[0]
         stem = re.sub(r"^test_|_test$|(Tests|Test|IT)$", "", stem).lower()
         for name in t.called:
-            for n in by_short.get(name, []):
-                fmod = module_name(g.nodes[n]["file"])
-                if any(_imports(i, fmod) for i in t.imports) or g.nodes[n]["file"].rsplit("/", 1)[-1].split(".")[0].lower() == stem:
-                    links.append((n, "test-import-call"))
+            cands = by_short.get(name, [])
+            # several copies of a module (two versions of a service in one repository): the ones nearest the test (plan C1)
+            imported = nearest([n for n in cands if any(_imports(i, module_name(g.nodes[n]["file"])) for i in t.imports)],
+                               t.file, lambda n: g.nodes[n]["file"])
+            for n in imported:
+                links.append((n, "test-import-call"))
+            # the file name alone (test_x.py -> x.py) is a name match, inferred, not an import (it was labelled test-import-call)
+            named = [n for n in cands if n not in imported and g.nodes[n]["file"].rsplit("/", 1)[-1].split(".")[0].lower() == stem]
+            named = nearest(named, t.file, lambda n: g.nodes[n]["file"])
+            if len(named) <= NAMING_MAX:
+                links += [(n, "test-naming") for n in named]
         for n, how in sorted(set(links)):
             if t.id not in g.nodes:
                 g.add_node(t.id, type="test", repo=target, service=head_ex.service_of(t.file), file=t.file, line=t.line, name=t.name,
                            added=True)
             r = affected[n]
-            e = Edge(t.id, "TESTS", n, SOURCE_CONFIRMED, how, None, {"repo": target, "file": t.file, "line": t.line, "commit": head_ex.commit})
+            status, rule = (INFERRED, "INF-TEST-NAMING") if how == "test-naming" else (SOURCE_CONFIRMED, None)
+            e = Edge(t.id, "TESTS", n, status, how, rule, {"repo": target, "file": t.file, "line": t.line, "commit": head_ex.commit})
             if t.id not in reached:
                 reached[t.id] = {"path": r["path"] + [t.id], "edges": r["edges"] + [e], "seeds": list(r["seeds"]), "also": []}
             elif n not in reached[t.id]["path"]:
@@ -361,7 +363,7 @@ def _at_proposed_revision(g, reached: dict, seeds: list, target: str, base_fn: d
 
 
 def _imports(imp: str, fmod: str) -> bool:
-    return imp == fmod or fmod.endswith("." + imp) or imp.endswith("." + fmod)
+    return import_matches(imp, fmod)
 
 
 def analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool = True) -> dict:
@@ -429,6 +431,7 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
     unevaluated = {k: len(getattr(base_ex, k)) - len(getattr(cmp_base, k)) for k in ("endpoints", "schemas", "functions", "entities", "migrations")}
     unevaluated = {k: v for k, v in unevaluated.items() if v}
     contract_changes = diff_contracts(cmp_base, head_ex, cfg.compatibility)
+    drift_report = specdrift.compare(cmp_base, head_ex)          # plan B8: where the specification and the code disagree
     event_changes = diff_events(cmp_base, head_ex, cfg.compatibility)
     data_changes, changed_migrations = diff_data(cmp_base, head_ex)
     base_fn = {f.id: f for f in cmp_base.functions}
@@ -455,7 +458,9 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
         for s in c["seeds"]:
             seeds.append({"node": s, "kind": "breaking" if c["breaking"] else "nonbreaking",
                           "breaking": c["breaking"], "label": c["detail"],
-                          "effect": "breaking" if c["breaking"] else "compatible_change"})
+                          "effect": "breaking" if c["breaking"] else "compatible_change",
+                          "contract": True,
+                          **({"error_status": c["status"]} if c["kind"] == "error_status_removed" else {})})
     for c in event_changes:
         changed_components.append({"type": "event_schema" if c["seeds"][0].startswith(cmp_base.service + ":eschema:") else "event_topic",
                                    "name": c["element"], "change": c["kind"], "breaking": c["breaking"], "rule": c["rule"],
@@ -863,6 +868,21 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
         sb = bits_of(r["seeds"])
         kinds = {k for k, m in kind_mask.items() if sb & m}
         kind = "breaking" if "breaking" in kinds else "nonbreaking" if "nonbreaking" in kinds else "unclassified"
+        # plan B6b: when the only breaking change on the path is a removed error status, a consumer that checks that status breaks; one
+        # that does not is listed for review, not as breaking
+        status_note = None
+        if kind == "breaking" and typ in ("callsite", "contract_ref", "runtime_ref"):
+            removed = [seeds[i] for i in r["seeds"] if seeds[i].get("breaking")]
+            if removed and all("error_status" in s for s in removed):
+                gone = {s["error_status"] for s in removed}
+                checks = set(nd.get("handles_statuses") or [])
+                if checks & gone:
+                    status_note = (f"The consumer checks status {', '.join(map(str, sorted(checks & gone, key=str)))}, which the provider "
+                                   "no longer returns")
+                elif typ == "callsite":
+                    kind = "nonbreaking"
+                    status_note = (f"The consumer does not check status {', '.join(map(str, sorted(gone, key=str)))}: the removed error is "
+                                   "listed for review, not as breaking")
         status = _path_status(r["edges"], is_stale)
         comp_service = nd["service"]
         crit = smap["criticality"].get(comp_service)
@@ -879,6 +899,8 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
                                "against the consumer's latest source; confirm before relying on it")
         if kind == "unclassified":
             limitations.append("File-level analysis: the change could not be classified at symbol level")
+        if status_note:
+            limitations.append(status_note)
         if cross and not tests:
             limitations.append("No relevant test evidence found in the analysed sources")
         if not smap["criticality"]:
@@ -1007,6 +1029,63 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
                                           "confirm which service the base URL points to"] if status == INFERRED else []),
             "required_verification": [f"Confirm the new call {cs.method or 'GET'} {cs.norm_path} exists in the service it is sent to "
                                       "(or add it there)", f"Run the {head_ex.service_of(cs.file)} flows that use it end to end"]})
+    # plan C3 (10 Dec 2026): a breaking change to an endpoint of the changed repository that no analysed repository calls is a finding of
+    # its own. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen. Before, such a change was
+    # only a changed component, and the report said "N low" with nothing needing attention.
+    with_consumer = {p["node"] for f in findings
+                     if f["repository"] != req.target or f["node_type"] in ("callsite", "contract_ref", "runtime_ref") for p in f["path"]}
+    # only a breaking change to the endpoint's own contract (its route, parameters, request or response schema, errors): a data or code
+    # change that merely reaches an endpoint through its handler is not a contract change of that endpoint
+    broken_eps: dict = {}
+    for s in seeds:
+        n = s["node"]
+        if (s.get("breaking") and s.get("contract") and n in g.nodes and g.nodes[n]["type"] == "endpoint"
+                and g.nodes[n]["repo"] == req.target):
+            broken_eps.setdefault(n, set()).add(s["label"])
+    for n, r in reached.items():
+        nd = g.nodes[n]
+        if nd["type"] == "endpoint" and nd["repo"] == req.target:
+            labels = {seeds[i]["label"] for i in r["seeds"] if seeds[i].get("breaking") and seeds[i].get("contract")}
+            if labels:
+                broken_eps.setdefault(n, set()).update(labels)
+    internal_paths = {ex.service: [str(p) for p in (ex.service_map or {}).get("internal_paths") or []] for ex in extracts.values()}
+    for n in sorted(broken_eps):
+        nd = g.nodes[n]
+        if n in with_consumer or (nd.get("file") and is_test_path(nd["file"])):
+            continue
+        ep_path = nd.get("path") or ""
+        internal = any(ep_path.startswith(p) for p in internal_paths.get(nd["service"], []))
+        sev, rule = compute_no_known_consumer(internal)
+        labels = "; ".join(sorted(x for x in broken_eps[n] if x)) or "breaking change"
+        tests = tests_for(n, direct=True)
+        findings.append({
+            "component": nd["service"], "repository": nd["repo"], "node": n, "node_type": "endpoint", "impact_type": "contract",
+            "severity": sev, "severity_rule": rule, "material": True, "evidence_status": SOURCE_CONFIRMED,
+            "reason": (f"{nd['service']} endpoint {nd.get('method')} {ep_path} changes in a breaking way ({labels}) and no analysed "
+                       "repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be "
+                       "seen, so treat the change as breaking for them."
+                       + (" The service declares this path internal (tia-services.yaml internal_paths)." if internal else "")),
+            "change_nature": "breaking", "depth": 0,
+            "path": [{"node": n, "type": "endpoint", "repo": nd["repo"], "file": nd.get("file"), "line": nd.get("line")}],
+            "path_edges": [], "evidence": {"repo": nd["repo"], "file": nd.get("file"), "line": nd.get("line"), "commit": base_sha},
+            "tests": tests,
+            "limitations": ["No consumer was found in the analysed repositories; consumers elsewhere are not visible to the analysis"],
+            "required_verification": [f"Find every caller of {nd.get('method')} {ep_path} (front ends, partner integrations, other teams) "
+                                      "and confirm each is updated, or keep the old contract working (for example the old route "
+                                      "beside the new one)"] + ([run_text(tests)] if tests else [])})
+    # plan B8: drift the change adds between the specification and the code is a low finding (never breaking on its own); drift that
+    # already existed is counted in the report, not repeated on every pull request
+    for d in drift_report["new"]:
+        findings.append({
+            "component": head_ex.service_of(d["file"]), "repository": req.target, "node": d["endpoint"], "node_type": "endpoint",
+            "impact_type": "contract", "severity": "low", "severity_rule": d["rule"], "material": False,
+            "evidence_status": SOURCE_CONFIRMED, "reason": f"Specification drift: {d['detail']}.", "change_nature": "nonbreaking",
+            "depth": 0, "path": [{"node": d["endpoint"], "type": "endpoint", "repo": req.target, "file": d["file"], "line": d["line"]}],
+            "path_edges": [], "evidence": {"repo": req.target, "file": d["file"], "line": d["line"], "commit": head_sha,
+                                           **({"spec_file": d["spec_file"], "spec_line": d["spec_line"]} if d.get("spec_file") else {})},
+            "tests": [], "limitations": [],
+            "required_verification": ["Update the specification or the code so they agree; consumers generated from the specification "
+                                      "follow the specification"]})
     # the tenant's policy, applied once to the finished findings: severity overrides (each records the default it replaced) and the
     # materiality thresholds. Under the default policy this changes nothing.
     for f in findings:
@@ -1045,6 +1124,12 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
         unknowns.append({"area": "unresolved_outbound_calls", "count": len(g.unresolved), "affects_confidence": True,
                          "reason": f"{len(g.unresolved)} outbound call site(s)/contract interaction(s) could not be resolved to a provider.",
                          "items": g.unresolved})
+    naming_ambiguous = getattr(g, "naming_ambiguous", [])
+    if naming_ambiguous:
+        unknowns.append({"area": "tests_not_linked_by_name", "count": len(naming_ambiguous), "affects_confidence": False,
+                         "reason": f"{len(naming_ambiguous)} test file(s) are named like several equally near modules (such as test_api.py) "
+                                   "and import none of them; they were not linked to any of them by name alone.",
+                         "items": naming_ambiguous[:50]})
     contract_or_endpoint_involved = bool(contract_changes) or any(
         g.nodes[n]["type"] == "endpoint" and g.nodes[n]["repo"] == req.target for n in reached) or any(
         g.nodes[s["node"]]["type"] == "function" and any(
@@ -1305,6 +1390,9 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
                if not cfg.is_default else {}),
             "criticality_configured": bool(smap["criticality"])},
         "findings": findings, "test_scope": scope, "unknowns": unknowns, "policy_results": [],
+        # plan B8: drift between OpenAPI documents and the code - what this change adds, fixes, and what already existed
+        "spec_drift": {"new": drift_report["new"], "new_unverified": drift_report["new_unverified"][:50],
+                       "resolved": drift_report["resolved"][:50], "existing": drift_report["existing"]},
         "generated_at": _now(), "configuration_version": cfg.ident(CONFIG_VERSION),
         "extractor_versions": dict(EXTRACTOR_VERSIONS)}
     # Pulse ports: structural overlay, communities, architecture diagram, finding catalog packaging (derived context, not evidence)

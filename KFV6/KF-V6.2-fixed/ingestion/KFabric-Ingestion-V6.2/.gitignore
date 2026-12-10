@@ -1,0 +1,39 @@
+# Python runtime
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local environment and secrets
+.env
+.env.*
+env
+env.*
+
+# Generated runtime logs
+logs/*.log
+logs/*.jsonl
+logs/review_and_delete/enhanced_images/
+
+# Generated ingestion artifacts and reports
+artifacts/ingest-golden-e2e-*/
+artifacts/ingest-lc-product-line-*/
+artifacts/ingestion_*/
+reports/golden-e2e-*
+reports/ingest-*.json
+reports/ingest-*.html
+reports/ingestion_*.html
+reports/lc-product-line-*.html
+reports/trade-finance-ingestion-test*.html
+
+# Local temporary outputs
+.e2e_loc_input/
+EnrichedBlock.
+merged
+fabric_foundry_openapi_extract.json
+
+# Generated empty spaCy pipeline from KF-V6.2 (never ship it; KF-V6.2-fixed builds it in the temp folder)
+.spacy_blank_en/
+# Shared-storage id written by the API at runtime (KF-V6.2-fixed); never commit or bake it into an image
+.kf_root_id

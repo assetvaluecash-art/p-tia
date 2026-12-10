@@ -15,7 +15,8 @@ from typing import Optional
 
 from . import EXTRACTOR_VERSION, gitutil, telemetry, tracing
 from .exclude import should_exclude
-from .extract_python import is_shared_config, assemble, is_extractable, is_service_config, read_service_map, service_for
+from .extract_python import (is_shared_config, assemble, is_extractable, is_python_project_file, is_service_config, read_service_map,
+                             service_for)
 from .jobctx import ScanStopped, current_job
 from .models import RepoExtract
 from .readerproc import ReaderPool
@@ -126,6 +127,7 @@ def _extract_commit(repo: str, path: str, commit: str, store: Optional[Store], s
                     exclude: tuple = (), prefetch=None, on_file=None, on_saved=None):
     tree = gitutil.list_tree(path, commit)
     wanted = [p for p in tree if p in ("tia-services.yaml", "tia-services.yml", "catalog-info.yaml", "catalog-info.yml") or is_service_config(p) or is_shared_config(p)
+              or is_python_project_file(p)                                         # a Python project folder is a service (plan C6)
               or p.endswith(("/tia-services.yaml", "/tia-services.yml"))              # a service folder's own declaration (a monorepo)
               or (p.startswith("contracts/") and p.endswith(".json"))]
     if prefetch:
@@ -146,7 +148,13 @@ def _extract_commit(repo: str, path: str, commit: str, store: Optional[Store], s
     per_file = {p: have.get(keys[p]) or fresh[keys[p]] for p in py}
     # assemble still walks the tree; omit excluded extractable paths so they are not analysed
     skip = set(excluded)
-    ex = assemble(repo, commit, [p for p in tree if p not in skip], smap, service, per_file, small, strip)
+    def read_texts(paths):
+        """Files an OpenAPI document refers to, read from the commit at assembly (plan B3); never stored."""
+        have = [p for p in paths if p in tree]
+        raw = gitutil.read_blobs(path, [tree[p] for p in have]) if have else {}
+        return {p: raw[tree[p]].decode("utf-8", "replace") for p in have if tree[p] in raw}
+
+    ex = assemble(repo, commit, [p for p in tree if p not in skip], smap, service, per_file, small, strip, read_texts=read_texts)
     ex.exclude_patterns = list(exclude)
     stats = {"files": len(py), "reused": len(py) - len(missing), "parsed": len(missing)}
     if info["batches"] > 1 or info["reader_processes"]:

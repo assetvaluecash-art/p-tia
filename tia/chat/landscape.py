@@ -9,6 +9,9 @@
                                                                            -> the items of that kind inside it (it EXPOSES them; nobody "uses" them)
   freshness  "when was payments-service last scanned?", "is customer-portal up to date?"
                                                                            -> branch, commit, scan time, behind its branch or not
+  file       "what is in ingestion-studio-job-hitl.openapi.yaml?", "which endpoints does payments.openapi.yaml document?"
+                                                                           -> what the file defines; for a specification, the code endpoints
+                                                                              it documents and the operations no code implements
 
 Every count comes from the caller's own name index (only repositories they may read) and the API's repository and freshness views. No
 model is involved.
@@ -21,7 +24,8 @@ from typing import Optional
 
 from .retrieve import Found
 
-SCOPES = ("landscape", "profile", "contains", "freshness")
+SCOPES = ("landscape", "profile", "contains", "freshness", "file")
+SPEC_SUFFIXES = (".yaml", ".yml", ".json")
 
 LANGUAGES = {".py": "Python", ".java": "Java", ".kt": "Kotlin", ".kts": "Kotlin", ".go": "Go", ".cs": "C#", ".ts": "TypeScript", ".tsx": "TypeScript",
              ".js": "JavaScript", ".jsx": "JavaScript", ".mjs": "JavaScript", ".rb": "Ruby", ".php": "PHP", ".scala": "Scala", ".rs": "Rust",
@@ -42,6 +46,26 @@ _FRESH = re.compile(r"\b(?:last|latest|recently) (?:scanned|scan|synced|sync|upd
 _PROFILE = re.compile(r"\btell me (?:more )?about\b|\bwhat (?:does|do) \S+(?: service| repo(?:sitory)?)? do\b|\bdescribe\b"
                       r"|\b(?:overview|summary|profile) of\b|\bwhat(?:'s| is) (?:in|inside)\b|\bwhat is \S+(?: service| repo(?:sitory)?)?\s*\??$", re.I)
 _CONTAINS = re.compile(r"\b(?:have|has|expose[sd]?|contains?|owns?|provides?|offers?|serves?|defines?|define[sd]|implements?|in it)\b", re.I)
+_FILE_NAME = re.compile(r"[\w.@/-]+\.[A-Za-z][A-Za-z0-9]{0,7}\b")
+_FILE_ASK = re.compile(r"\bdocument(?:s|ed)?\b|\bdescribed?\b|\b(?:list|show)\b|\bconnect(?:s|ed)?\b|\blinked\b", re.I)
+
+
+def files_in(q: str, index) -> list:
+    """The files of the code the caller can read that the question names: by path, by file name, or by the end of a file name
+    ("openapi.yaml" names payments.openapi.yaml and orders-openapi.yaml)."""
+    files = {f for e in index.entries for f in (e.file, e.spec_file) if f}
+    for tok in _FILE_NAME.findall(q):
+        t = tok.strip("./").lower()
+        hits = sorted(f for f in files if f.lower() == t or f.lower().endswith("/" + t))
+        if not hits and "/" not in t:
+            hits = sorted(f for f in files if any(f.rsplit("/", 1)[-1].lower().endswith(sep + t) for sep in (".", "-", "_")))
+        if hits:
+            return hits
+    return []
+
+
+def asks_about_file(q: str) -> bool:
+    return bool(_PROFILE.search(q) or _CONTAINS.search(q) or _FILE_ASK.search(q))
 
 
 def subject_in(q: str, index) -> Optional[str]:
@@ -169,6 +193,51 @@ def contains(index, subject: str, wanted: str) -> Found:
         out.answers.append({"name": e.label, "type": KIND_WORDS.get(e.type, e.type), "node": e.id, "repo": e.repo, "service": e.service,
                             "file": e.file, "line": e.line, "why": f"in {subject}"})
     out.totals.append({"component": subject, "scope": "contains", "asked": KIND_WORDS.get(wanted, wanted), "count": len(out.answers)})
+    return out
+
+
+def doc_lines(e) -> list:
+    """What the specification says about an endpoint, as the lines shown under its answer."""
+    return ([f"Summary: {e.summary}"] if e.summary else []) + ([f"Description: {e.description}"] if e.description else []) \
+        + ([f"Tags: {', '.join(e.tags)}"] if e.tags else []) + ([f"operationId: {e.operation_id}"] if e.operation_id else [])
+
+
+def in_file(index, path: str) -> Found:
+    """What one file defines; for a specification also the code endpoints it documents and the operations no code implements."""
+    out = Found(ranked=True)
+    spec = path.lower().endswith(SPEC_SUFFIXES)
+    documented = sorted((e for e in index.entries if e.spec_file == path and e.file != path), key=lambda e: (e.label, e.repo or ""))
+    for e in documented:
+        out.answers.append({"name": e.label, "type": "endpoint", "node": e.id, "repo": e.repo, "service": e.service, "file": e.file,
+                            "line": e.line, "why": f"documented in {path}; implemented in {e.file}:{e.line}",
+                            **({"text": doc_lines(e)} if doc_lines(e) else {})})
+    defined = sorted((e for e in index.entries if e.file == path), key=lambda e: (e.type != "endpoint", e.type, e.label))
+    spec_only = 0
+    for e in defined:
+        only = spec and e.type == "endpoint"
+        spec_only += only
+        out.answers.append({"name": e.label, "type": KIND_WORDS.get(e.type, e.type), "node": e.id, "repo": e.repo, "service": e.service,
+                            "file": e.file, "line": e.line,
+                            "why": "documented here, but TIA finds no code that implements it" if only else f"defined in {path}",
+                            **({"text": doc_lines(e)} if doc_lines(e) else {})})
+    kinds = Counter(e.type for e in defined if not (spec and e.type == "endpoint"))
+    out.totals.append({"component": path, "scope": "file", "documented": len(documented), "spec_only": spec_only,
+                       "defined": {KIND_WORDS.get(t, t): n for t, n in kinds.most_common()}})
+    return out
+
+
+def files_named(index, paths: list, asked: str) -> Found:
+    """Several files match the name asked: one row per file, with what it holds; asking about one of them gives its contents."""
+    out = Found(ranked=True)
+    for p in paths:
+        t = in_file(index, p).totals[0]
+        bits = ([f"documents {t['documented']} endpoint(s) the code implements"] if t["documented"] else []) \
+            + ([f"lists {t['spec_only']} endpoint(s) no code implements"] if t["spec_only"] else []) \
+            + [f"{n} {k}(s)" for k, n in t["defined"].items()]
+        repo = next((e.repo for e in index.entries if p in (e.file, e.spec_file)), None)
+        out.answers.append({"name": p, "type": "file", "node": None, "repo": repo, "file": p, "line": None,
+                            "why": "; ".join(bits) or "nothing TIA recognised"})
+    out.totals.append({"component": asked, "scope": "files", "count": len(paths)})
     return out
 
 

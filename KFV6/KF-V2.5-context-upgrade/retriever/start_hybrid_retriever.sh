@@ -87,7 +87,7 @@ fi
 if [ -n "${V3_NEO4J_PASSWORD:-}" ]; then
     export NEO4J_PASSWORD="$V3_NEO4J_PASSWORD"
 else
-    export NEO4J_PASSWORD="${NEO4J_PASSWORD:-YourNewStrongPassword123}"
+    export NEO4J_PASSWORD="${NEO4J_PASSWORD:-}"
 fi
 export NEO4J_USER="${NEO4J_USER:-neo4j}"
 

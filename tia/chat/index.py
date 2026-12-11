@@ -37,6 +37,11 @@ class Entry:
     path_words: tuple        # stems of the file path
     method: Optional[str] = None
     route: Optional[str] = None
+    spec_file: Optional[str] = None  # an endpoint: the specification that documents it
+    summary: Optional[str] = None    # an endpoint: what its documentation says, shown with the answer
+    description: Optional[str] = None
+    tags: tuple = ()
+    operation_id: Optional[str] = None
 
     def public(self) -> dict:
         return {"node": self.id, "type": self.type, "name": self.label, "repo": self.repo, "file": self.file, "line": self.line}
@@ -76,7 +81,9 @@ def entry_of(node: dict) -> Optional[Entry]:
     path = file.rsplit(".", 1)[0] if file and "." in file.rsplit("/", 1)[-1] else (file or "")
     return Entry(id=nid, type=t, label=label, name=name, qualname=qualname, repo=node.get("repo"), service=node.get("service"),
                  file=file, line=node.get("line"), name_words=name_words, qual_words=tuple(w for w in qual_words if w not in name_words),
-                 path_words=tuple(w for w in _stems(split_identifier(path)) if w not in name_words), method=method, route=route)
+                 path_words=tuple(w for w in _stems(split_identifier(path)) if w not in name_words), method=method, route=route,
+                 spec_file=node.get("spec_file"), summary=node.get("summary"), description=node.get("description"),
+                 tags=tuple(node.get("tags") or ()), operation_id=node.get("operation_id"))
 
 
 @dataclass

@@ -175,7 +175,7 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
             g.add_node(s.id, type="schema", repo=repo, service=s.service, file=s.file, line=s.line, name=s.name)
         for e in ex.endpoints:
             g.add_node(e.id, type="endpoint", repo=repo, service=e.service, file=e.file, line=e.line,
-                       method=e.method, path=e.norm_path, route=e.path)
+                       method=e.method, path=e.norm_path, route=e.path, **({"spec_file": e.spec_file} if e.spec_file else {}))
         for c in ex.callsites:
             g.add_node(c.id, type="callsite", repo=repo, service=c.service, file=c.file, line=c.line,
                        **({"client_pkg": c.client_pkg, "client_attr": c.client_attr} if c.client_pkg else {}),

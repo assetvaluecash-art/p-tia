@@ -50,6 +50,7 @@ class Repo:
     kind: str                 # remote | local | upload (cards of uploaded files) | scanner (cards sent by the customer's Code Scanner)
     path: str                 # directory TIA reads from
     default_branch: str = "HEAD"
+    pinned_branch: Optional[str] = None   # chosen at registration: syncs keep following it even when the remote's default differs
     last_synced: Optional[float] = None
     last_commit: Optional[str] = None
     last_error: Optional[str] = None
@@ -322,8 +323,10 @@ class RepoService:
             raise IngestError(f"a repository named '{rname}' is already registered (use sync, or pick another name)")
         airgap.guard(url, "git ls-remote")
         repo = Repo(name=rname, url=url, provider=provider, kind="remote", path="")
+        token = token or self._token(repo)
         if token:
             self._tokens[rname] = token
+        repo.pinned_branch = branch or None
         self._remote_meta(repo, token, branch)
         if scan:
             self.scan_commits(rname, [repo.last_commit], "baseline", token=token, repo=repo)
@@ -338,7 +341,7 @@ class RepoService:
         _require_tls_for_token(repo.url, token)
         refs = Remote("", repo.url, repo.provider, token).ls_remote("HEAD", "refs/heads/*")
         heads = {r[len("refs/heads/"):]: s for r, s in refs.items() if r.startswith("refs/heads/")}
-        db = branch or refs.get("HEAD->") or (repo.default_branch if repo.default_branch not in (None, "", "HEAD") else None)
+        db = branch or repo.pinned_branch or refs.get("HEAD->") or (repo.default_branch if repo.default_branch not in (None, "", "HEAD") else None)
         if db is None and "HEAD" in refs:
             db = next((b for b, s in sorted(heads.items()) if s == refs["HEAD"]), None)
         if not db or db not in heads:

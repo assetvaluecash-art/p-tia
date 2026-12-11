@@ -427,6 +427,15 @@ class ChatRetriever:
 
     # ---- the landscape, one repository or service, freshness (A.12) ------------------------------------------------------------------------
     def _scope(self, out: dict, q: str, index, s: Settings, repository, intent) -> Optional[dict]:
+        paths = scopes.files_in(q, index)
+        if paths and (intent in ("file", "profile", "contains")
+                      or (intent is None and (scopes.asks_about_file(q) or classify(q, None)["how"] == "default"))):
+            one = paths[0] if len(paths) == 1 else None
+            out["intent"] = {"value": "file", "how": "given" if intent else "rule", "matched": one or f"{len(paths)} files"}
+            out["context"] = {"components": [], "intent": "file", "subject": one}
+            out.pop("_filters", None)
+            found = scopes.in_file(index, one) if one else scopes.files_named(index, paths, q.strip())
+            return self._finish(out, found, s, self._scope_summary)
         subject = repository or scopes.subject_in(q, index)
         m = _HOW_MANY.search(q)
         wanted = _WANTED.get(m.group(1).lower().rstrip("s").replace("classe", "class")) if m else None
@@ -497,6 +506,15 @@ class ChatRetriever:
             return text + self._shown(out)
         if sc == "contains":
             return f"{t['component']} has {_plural(t['count'], t['asked'], _many(t['asked']))}." + self._shown(out)
+        if sc == "file":
+            bits = [f"documents {_plural(t['documented'], 'endpoint')} the code implements" if t.get("documented") else None,
+                    f"lists {_plural(t['spec_only'], 'endpoint')} no code implements" if t.get("spec_only") else None,
+                    ("defines " + ", ".join(_plural(n, k, _many(k)) for k, n in t["defined"].items())) if t.get("defined") else None]
+            text = "; ".join(b for b in bits if b)
+            return (f"{t['component']} {text}." if text else f"TIA found nothing in {t['component']}.") + self._shown(out)
+        if sc == "files":
+            return (f"{_plural(t['count'], 'file')} match \"{t['component']}\"; name one of them to see what it holds and how it is "
+                    "connected." + self._shown(out))
         if t.get("component") and t["component"] != "the whole landscape" and out["answers"]:
             return f"{t['component']}: {out['answers'][0]['why']}."
         return (t.get("line") or "TIA has no scan record to show.") + self._shown(out)

@@ -11,8 +11,10 @@ generated from it (python tools/gen_graph_schema.py), so the code, the check and
 """
 from __future__ import annotations
 
-GRAPH_SCHEMA_VERSION = "gs-4"        # part of every graph version's identity (tia.graphstore): a schema change builds new versions
+GRAPH_SCHEMA_VERSION = "gs-6"        # part of every graph version's identity (tia.graphstore): a schema change builds new versions
                                      # gs-4 (10 Dec 2026, plan Part B): doc and error nodes, DOCUMENTED_BY and RETURNS_ERROR
+                                     # gs-5: an endpoint names the specification that documents it (spec_file)
+                                     # gs-6: an endpoint carries its documentation's description, tags and operation_id
 LIMITS = ("max_length", "min_length", "minimum", "maximum", "exclusive_minimum", "exclusive_maximum", "pattern", "format")
 
 # group: what the node belongs to, for the document. detail: many per screen/endpoint; overview views leave them out unless asked.

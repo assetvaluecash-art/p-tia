@@ -1,6 +1,6 @@
-# Knowledge Fabric V6.2-fixed
+# Knowledge Fabric V2.5 context upgrade
 
-KF-V6.2 with the defects from the 10 Dec 2026 review fixed, and the tests, documents and data
+The final Knowledge Fabric release, formerly KF-V6.2-fixed: KF-V6.2 with the defects from the 10 Dec 2026 review fixed, and the tests, documents and data
 files that the V6.2 zip left out put back. Ingestion is in `ingestion/KFabric-Ingestion-V6.2`, the
 retriever in `retriever/`.
 

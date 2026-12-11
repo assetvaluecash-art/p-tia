@@ -32,14 +32,14 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from . import airgap, authapi, kfadapter, kfinbox, kflinks, kfontology, kfreview, neo4jgraph, rbac
+from . import airgap, authapi, kfadapter, kfinbox, kflinks, kfontology, kfreview, neo4jgraph, rbac, speccheck
 from . import chat as chatmod
 from .chat.text import norm_route
 from .chat import llm as chatllm
 from .airgap import AirGapError
 from .identity import current_principal
 from .graphview import LEVELS, build_view, impact_overlay, landscape_stats, restrict
-from .analysis_service import (KF_JOB_KINDS, KfBridgeBusy, KfBridgeError, ReviewConflict, safe_reason, VersionConflict, kf_bridge_run, kf_decide, kf_decision_list,
+from .analysis_service import (KF_JOB_KINDS, KfBridgeBusy, KfBridgeError, ReviewConflict, safe_reason, VersionConflict, kf_bridge_run, kf_decide, kf_decision_list, neo4j_auto_sync,
                                kf_enqueue, kf_inbox_receive, kf_last_run, kf_next_poll, kf_node, kf_overlay, kf_review_decide, kf_review_get,
                                kf_item_for, kf_review_history, kf_review_measures, kf_reviews, kf_run_links, kf_settings, kf_settings_patch, kf_status, kf_unlink,
                                coordination_status, execute, notify_owners, group_key, job_key, landscape_extracts, pr_event_group_key, pr_event_job_key,
@@ -432,7 +432,9 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             ws = str(Path(workspace) / tid) if auth.required else workspace      # tenants never share a clone directory
             self.tenant_id = tid
             self.store = Store(db, tid, audit_key)
-            self.svc = RepoService(self.store, ws, allow_local=allow_local, allowed_hosts=allowed_hosts)
+            self.svc = RepoService(self.store, ws, allow_local=allow_local, allowed_hosts=allowed_hosts,
+                                   token_provider=lambda r, _c=self: (ado_cfg.token or (_c.secrets.get_text("ado/token") if _c.secrets else None))
+                                   if r.provider == "ado" else None)
             self.gate = TenantGate(db, tid, ws, default_quota, gate_ttl)
             self.access = AccessStore(db, tid)
             self.plan = TenantPlan(db, tid)
@@ -640,7 +642,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         if len(ex) == len(svc.list()):
             if store.set_head(LANDSCAPE, gid):
                 store.audit("graph_version_advanced", graph=gid, repos={r: e.commit for r, e in sorted(ex.items())})
-                if os.environ.get("TIA_NEO4J_AUTO_SYNC", "").strip().lower() in ("1", "true", "yes"):
+                if neo4j_auto_sync():
                     mirror_to_neo4j(g, gid, ex)                  # the Neo4j mirror follows the landscape; a failure is audited, never raised
                 kf_trigger("TIA graph changed")
         return g, gid
@@ -680,6 +682,10 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
     @app.get("/", include_in_schema=False)
     def index():
         return FileResponse(WEB / "index.html")
+
+    @app.get("/spec-check", include_in_schema=False)
+    def spec_check_page():
+        return FileResponse(WEB / "spec-check.html")
 
     @app.get("/healthz", include_in_schema=False)
     def healthz():
@@ -1383,6 +1389,22 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         except KeyError as e:
             raise HTTPException(404, str(e).strip("'\""))
         return restrict(view, audience(x_tia_readable_repos))
+
+    @app.get("/api/v1/spec-check")
+    def spec_check(repo: str, spec: Optional[str] = None, include_code_only: bool = True):
+        """YAML checker: an OpenAPI document of a repository against the code at its scanned head, endpoint by endpoint (tia.speccheck).
+        Without spec: the repository's documents and the one declaring the most operations is checked."""
+        require_repo(repo)
+        ex = landscape()
+        if repo not in ex:
+            raise HTTPException(409, f"repository '{repo}' has not been scanned yet")
+        g, gid = current_graph(ex)
+        try:
+            out = speccheck.check(ex[repo], g, spec, include_code_only)
+        except KeyError as e:
+            raise HTTPException(404, str(e).strip("'\""))
+        r = next((x for x in svc.list() if x.name == repo), None)
+        return {**out, "graph": gid, "branch": getattr(r, "default_branch", None), "last_synced": getattr(r, "last_synced", None)}
 
     def only_readable_inputs(v: dict) -> dict:
         """A graph version records which repository was at which commit: only those the caller may read."""

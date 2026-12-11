@@ -22,7 +22,7 @@ weaviate:
 neo4j:
   uri: "bolt://192.168.68.17:7689"
   user: "neo4j"
-  password: "YourNewStrongPassword123"
+  password: ""                     # from NEO4J_PASSWORD (or V3_NEO4J_PASSWORD)
   connection_pool:
     max_size: 50
     acquisition_timeout: 120

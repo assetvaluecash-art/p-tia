@@ -1,4 +1,6 @@
-# KF-V6.2-fixed: what changed
+# KF-V2.5 context upgrade: what changed
+
+This tree was called KF-V6.2-fixed until 10 Dec 2026; the steps below keep the names they had then.
 
 Three steps, newest first:
 

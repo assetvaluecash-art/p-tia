@@ -4,7 +4,7 @@ Written 10 Dec 2026.
 
 **Status (10 Dec 2026): all three parts are built.**
 
-**Part A** is in `KFV6/KF-V6.2-fixed`; see its `CHANGES.md`.
+**Part A** is in `KFV6/KF-V2.5-context-upgrade` (named KF-V6.2-fixed below); see its `CHANGES.md`.
 - Built after the first pass: the vision-model check before parsing (A3), and how long a failed run's input copy is kept on the
   Ray machine (A4, `KBFABRIC_MIRROR_RETENTION_HOURS`).
 - **Decided by you:** the retriever keeps its Neo4j password and .17 addresses, because the next deployment uses them. A7 was

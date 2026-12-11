@@ -16,13 +16,21 @@ from collections import OrderedDict
 from datetime import datetime, timezone
 from typing import Optional
 
-from psycopg.types.json import Jsonb
+from psycopg.types.json import Jsonb, set_json_dumps
 
 from . import tenantconfig
 from .db import Database
 from .identity import current_principal
 from .models import RepoExtract
 from .scrub import scrub_json
+
+
+def _jsonb_text(obj) -> str:
+    """JSON for a jsonb column: Postgres rejects NUL (\\u0000) in text, and source files do contain it in string literals."""
+    return json.dumps(obj).replace("\\u0000", "")
+
+
+set_json_dumps(_jsonb_text)
 
 GENESIS = "GENESIS"
 

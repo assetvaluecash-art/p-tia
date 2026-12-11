@@ -1,0 +1,68 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>OpenAPI endpoints in TIA's code graph</title>
+<style>
+body{font:13px system-ui,sans-serif;margin:0;display:grid;grid-template-columns:330px 1fr 380px;height:100vh;color:#222}
+aside,#side{overflow:auto;padding:10px;background:#fafafa;border-right:1px solid #ddd}#side{border-left:1px solid #ddd;border-right:0}
+h2{font-size:15px;margin:4px 0 6px}h3{font-size:13px;margin:12px 0 4px}#cy{width:100%;height:100%}.mut{color:#666}
+.ep{padding:4px 6px;border-radius:4px;cursor:pointer;margin:1px 0;border-left:4px solid #ccc}.ep:hover{background:#eee}.ep.sel{background:#e8f0fe}
+.cy{border-left-color:#188038}.yo{border-left-color:#e8710a}.co{border-left-color:#999}.miss{border-left-color:#c5221f;color:#999}
+.pill{display:inline-block;padding:0 6px;border-radius:8px;font-size:11px;background:#eee;margin-left:4px}
+table{border-collapse:collapse;width:100%;font-size:12px}td,th{border-bottom:1px solid #eee;padding:3px;text-align:left;vertical-align:top}
+code{font-size:11px}
+</style><script>/*CYTOSCAPE*/</script></head><body>
+<aside><h2>OpenAPI operations in the code graph</h2><div id="sum" class="mut"></div>
+<p class="mut"><span class="pill" style="background:#d6f0dd">code + yaml</span> handler in code, YAML attached
+<span class="pill" style="background:#fde3cc">yaml only</span> no handler found</p><div id="list"></div></aside>
+<div id="cy"></div>
+<div id="side"><h2>Details</h2><div id="det">Pick an endpoint on the left, or click a node.</div></div>
+<script>
+const D = /*DATA*/;
+const esc = s => String(s ?? "").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+document.getElementById("sum").innerHTML = `${esc(D.repository)} · ${esc(D.spec.split("/").pop())}<br>${D.in_code_graph} of ${D.operations} operations are nodes ·
+  code + yaml ${D.by_source["code + yaml"]} · yaml only ${D.by_source["yaml only"]} · errors match the YAML for ${D.errors_match_yaml}`;
+const cls = e => !e.in_code_graph ? "miss" : e.source === "code + yaml" ? "cy" : e.source === "yaml only" ? "yo" : "co";
+document.getElementById("list").innerHTML = D.endpoints.map((e, i) => `<div class="ep ${cls(e)}" data-i="${i}"><b>${esc(e.endpoint)}</b>
+  <div class="mut">${esc(e.summary || "")}</div><div class="mut">${e.in_code_graph ? `${e.node_count} nodes · ${esc(e.source)}` : "not in the code graph"}</div></div>`).join("");
+
+const NODE = Object.fromEntries(D.nodes.map(n => [n.id, n]));
+const short = n => n.type === "endpoint" ? n.label : n.type === "field" ? (n.id.split("#")[1] || "").split(":").slice(-1)[0] + ` (${n.in || ""})` : n.label || n.id;
+const COLOR = {endpoint: "#1a73e8", doc: "#e8710a", error: "#c5221f", request: "#188038", response: "#188038", field: "#9aa0a6", schema: "#9334e6", function: "#5f6368", example: "#f9ab00"};
+const cy = cytoscape({container: document.getElementById("cy"), wheelSensitivity: 0.2, style: [
+  {selector: "node", style: {label: "data(short)", "font-size": 10, "text-valign": "bottom", "text-wrap": "wrap", "text-max-width": 140, width: 16, height: 16, "background-color": e => COLOR[e.data("type")] || "#999"}},
+  {selector: "node[type='endpoint']", style: {shape: "diamond", width: 34, height: 34, "font-size": 12, "font-weight": "bold"}},
+  {selector: "node[type='field']", style: {width: 9, height: 9, "font-size": 8}},
+  {selector: "edge", style: {width: 1.2, "line-color": "#bbb", "target-arrow-shape": "triangle", "target-arrow-color": "#bbb", "curve-style": "bezier", label: "data(rel)", "font-size": 7, color: "#888", "text-rotation": "autorotate"}},
+  {selector: "edge[rel='HAS_FIELD']", style: {label: "", width: 0.6}},
+  {selector: ".hl", style: {"border-width": 3, "border-color": "#000"}}]});
+
+function showEndpoint(i) {
+  document.querySelectorAll(".ep").forEach(x => x.classList.toggle("sel", +x.dataset.i === i));
+  const e = D.endpoints[i];
+  cy.elements().remove();
+  if (!e.in_code_graph) { document.getElementById("det").innerHTML = `<b>${esc(e.endpoint)}</b><p>Not in the code graph.</p>`; return; }
+  const ids = new Set([e.node_id]); D.edges.forEach(x => { if (x.source === e.node_id) ids.add(x.target); if (x.target === e.node_id) ids.add(x.source); });
+  D.edges.forEach(x => { if (ids.has(x.source) && x.rel === "HAS_FIELD") ids.add(x.target); });
+  cy.add([...ids].filter(id => NODE[id]).map(id => ({group: "nodes", data: {...NODE[id], short: short(NODE[id])}})));
+  cy.add(D.edges.filter(x => ids.has(x.source) && ids.has(x.target)).map(x => ({group: "edges", data: x})));
+  const root = cy.getElementById(e.node_id);
+  cy.layout({name: "breadthfirst", roots: root, directed: false, circle: true, spacingFactor: 1.15, animate: false}).run();
+  cy.fit(cy.elements(), 25);
+  const y = e.yaml || {};
+  document.getElementById("det").innerHTML = `<b>${esc(e.endpoint)}</b><span class="pill">${esc(e.source)}</span>
+    <p class="mut">operationId <code>${esc(e.operationId)}</code> · node <code>${esc(e.node_id)}</code></p>
+    ${e.doc ? `<h3>From the YAML (doc node)</h3><p><b>${esc(e.doc.summary)}</b></p><p>${esc(e.doc.description || "")}</p>
+      <p class="mut">tags: ${esc((e.doc.tags || []).join(", "))} · ${esc(e.doc.file)}:${esc(e.doc.line)}</p>` : "<p class='mut'>No documentation node.</p>"}
+    <h3>Code</h3><p>${e.code_file ? `<code>${esc(e.code_file)}:${esc(e.code_line)}</code>` : "—"}<br>handler: ${esc(e.handlers.join(", ") || "—")}</p>
+    <h3>Errors: graph vs YAML ${e.errors_match_yaml ? "✔ match" : "✘ differ"}</h3>
+    <table><tr><th>status</th><th>description</th><th>schema</th></tr>${e.errors.map(x => `<tr><td>${esc(x.status)}</td><td>${esc(x.description)}</td><td>${esc(x.schema)}</td></tr>`).join("")}</table>
+    <p class="mut">YAML lists: ${esc((y.errors || []).join(", ") || "none")} · success ${esc((y.success || []).join(", "))}</p>
+    <h3>Request fields (${e.request_fields.length})</h3><p>${e.request_fields.map(f => `<code>${esc(f.replace(/^request:/, ""))}</code>`).join(" ") || "—"}</p>
+    <h3>Response fields (${e.response_fields.length})</h3><p>${e.response_fields.map(f => `<code>${esc(f.replace(/^response:/, ""))}</code>`).join(" ") || "—"}</p>
+    <h3>Schemas</h3><p>${esc(e.schemas.join(", ") || "—")}</p>`;
+}
+document.querySelectorAll(".ep").forEach(x => x.onclick = () => showEndpoint(+x.dataset.i));
+cy.on("tap", "node", ev => { cy.elements().removeClass("hl"); ev.target.addClass("hl");
+  const {short: _, ...d} = ev.target.data();
+  document.getElementById("det").insertAdjacentHTML("afterbegin", `<div style="background:#fff8e1;padding:6px;margin-bottom:8px"><b>${esc(short(d))}</b> <span class="pill">${esc(d.type)}</span><pre style="white-space:pre-wrap;font-size:11px">${esc(JSON.stringify(d, null, 2))}</pre></div>`); });
+showEndpoint(D.endpoints.findIndex(e => e.in_code_graph));
+</script></body></html>

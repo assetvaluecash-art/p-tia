@@ -84,7 +84,9 @@ def within_limit(asked, configured) -> int:
 
 
 def job_key(c: dict) -> str:
-    ident = {k: c[k] for k in ("target", "base", "head", "scope", "revisions", "max_depth", "max_results")}
+    # extractor versions: after an extractor upgrade the same change must be re-analysed, not answered from the old job
+    ident = {**{k: c[k] for k in ("target", "base", "head", "scope", "revisions", "max_depth", "max_results")},
+             "extractors": EXTRACTOR_VERSIONS}
     return hashlib.sha256(json.dumps([ident, TenantConfig.from_stored(c["config"], c["config_version"], c["config_digest"]).ident(CONFIG_VERSION)
                                       if c.get("config") else CONFIG_VERSION], sort_keys=True).encode()).hexdigest()
 
@@ -402,6 +404,42 @@ def landscape_extracts(svc: RepoService, store: Store, names: Optional[list] = N
     return out
 
 
+def neo4j_auto_sync() -> bool:
+    """On by default whenever Neo4j is configured (NEO4J_URI); TIA_NEO4J_AUTO_SYNC=false turns it off, =true demands it."""
+    v = os.environ.get("TIA_NEO4J_AUTO_SYNC", "").strip().lower()
+    if v in ("0", "false", "no", "off"):
+        return False
+    return v in ("1", "true", "yes", "on") or bool(os.environ.get("NEO4J_URI", "").strip())
+
+
+def mirror_landscape(store: Store, g, gid: str, ex: dict) -> Optional[dict]:
+    """Keep the Neo4j mirror on the landscape head (docs/NEO4J.md) when automatic sync is on (neo4j_auto_sync): written when Neo4j holds another
+    version or none (a new commit, a first start, Knowledge Fabric's reset script). Never raises: a failure is audited and the next
+    refresh tries again."""
+    if not (gid and neo4j_auto_sync()):
+        return None
+    from . import neo4jgraph
+    try:
+        cfg4j = neo4jgraph.config_from_env()
+        if cfg4j is None:
+            raise neo4jgraph.Neo4jUnavailable("TIA_NEO4J_AUTO_SYNC is on but NEO4J_URI is not set")
+        with store.db.session_lock(f"kf_bridge:{store.tenant_id}") as got:     # never alongside a bridge run of this tenant
+            if not got:
+                return {"skipped": "a bridge run is writing the mirror"}
+            drv = neo4jgraph.connect(cfg4j)
+            try:
+                if neo4jgraph.mirror_version(drv, store.tenant_id, cfg4j["database"]) == gid:
+                    return {"current": gid}
+                out = neo4jgraph.sync(drv, neo4jgraph.project(g, store.tenant_id, gid, ex), store.tenant_id, gid, cfg4j["database"])
+            finally:
+                drv.close()
+        store.audit("neo4j_synced", graph=gid, reason="landscape")
+        return out
+    except Exception as e:
+        store.audit("neo4j_sync_failed", graph=gid, reason=safe_reason(e))
+        return {"error": safe_reason(e)}
+
+
 def refresh_landscape(svc: RepoService, store: Store) -> dict:
     """Bring the persisted landscape graph and the relationship history up to date with the repositories' current
     default branches and scan outcomes."""
@@ -416,7 +454,8 @@ def refresh_landscape(svc: RepoService, store: Store) -> dict:
     else:
         g, gid, built, moved = Graph(), None, False, False
     rel = reconcile(store, g, ex, repos, gid)
-    return {"graph_id": gid, "built": built, "moved": moved, "relationships": rel}
+    neo4j = mirror_landscape(store, g, gid, ex)
+    return {"graph_id": gid, "built": built, "moved": moved, "relationships": rel, **({"neo4j": neo4j} if neo4j else {})}
 
 
 def _norm(d) -> str:
@@ -459,7 +498,8 @@ def rescan_landscape(svc: RepoService, store: Store) -> dict:
     moved = store.set_head(LANDSCAPE, gid)
     store.audit("graph_rescanned", graph=gid, drifted=[x["repo"] for x in repos if x.get("drift")], graph_drift=graph_drift,
                 head_moved=moved)
-    return {"repositories": repos, "graph_id": gid, "graph_drift": graph_drift, "head_moved": moved}
+    neo4j = mirror_landscape(store, g, gid, rescanned)
+    return {"repositories": repos, "graph_id": gid, "graph_drift": graph_drift, "head_moved": moved, **({"neo4j": neo4j} if neo4j else {})}
 
 
 def pr_event_job_key(p: dict, cfg: Optional[TenantConfig] = None) -> str:

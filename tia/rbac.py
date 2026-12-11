@@ -26,7 +26,7 @@ AUTHENTICATED = "authenticated"     # any signed-in principal, whatever its role
 
 # (METHOD, route template as FastAPI registers it) -> permission | PUBLIC | AUTHENTICATED
 ROUTES = {
-    ("GET", "/"): PUBLIC, ("GET", "/healthz"): PUBLIC, ("GET", "/readyz"): PUBLIC, ("GET", "/api/v1/health"): PUBLIC,
+    ("GET", "/"): PUBLIC, ("GET", "/spec-check"): PUBLIC, ("GET", "/api/v1/spec-check"): "read", ("GET", "/healthz"): PUBLIC, ("GET", "/readyz"): PUBLIC, ("GET", "/api/v1/health"): PUBLIC,
     ("GET", "/metrics"): PUBLIC,                                           # has its own token / loopback rule
     ("POST", "/api/v1/webhooks/github"): PUBLIC,                           # authenticated by HMAC signature
     ("POST", "/api/v1/webhooks/ado"): PUBLIC,                              # authenticated by the service hook's basic-auth credentials

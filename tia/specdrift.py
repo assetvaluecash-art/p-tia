@@ -33,11 +33,13 @@ def drift(ex: RepoExtract) -> list[dict]:
         def add(rule, kind, item, detail):
             out.append({**where, "rule": rule, "kind": kind, "item": str(item), "detail": f"{e.method} {e.path}: {detail}"})
 
-        code_params = {(p.get("in"), p.get("name")) for p in e.params if p.get("in") != "path"}
-        spec_params = {(p.get("in"), p.get("name")) for p in sc.get("params") or [] if p.get("in") != "path" and p.get("name")}
-        for where_, name in sorted(code_params - spec_params, key=str):
+        def key(p):                                                 # HTTP header names are case-insensitive
+            return (p.get("in"), p["name"].lower() if p.get("in") == "header" else p["name"])
+        code_params = {key(p): (p.get("in"), p.get("name")) for p in e.params if p.get("in") != "path" and p.get("name")}
+        spec_params = {key(p): (p.get("in"), p.get("name")) for p in sc.get("params") or [] if p.get("in") != "path" and p.get("name")}
+        for where_, name in sorted((code_params[k] for k in code_params.keys() - spec_params.keys()), key=str):
             add("DRIFT-UNDOCUMENTED", "parameter", f"{where_}:{name}", f"{where_} parameter '{name}' is not in the specification")
-        for where_, name in sorted(spec_params - code_params, key=str):
+        for where_, name in sorted((spec_params[k] for k in spec_params.keys() - code_params.keys()), key=str):
             add("DRIFT-NOT-IN-CODE", "parameter", f"{where_}:{name}", f"the specification documents {where_} parameter '{name}', "
                                                                       "which the code does not declare")
         if e.success_status and sc.get("success_status") and e.success_status != sc["success_status"]:

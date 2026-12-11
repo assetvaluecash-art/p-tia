@@ -1,0 +1,541 @@
+spec: KF-V2/ingestion/KFabric-Ingestion-V2/docs/openapi/ingestion-studio-job-hitl.openapi.yaml
+branch: varshaa_test1
+operations: 25
+endpoints:
+- endpoint: GET /ingestion/customers
+  operationId: listIngestionCustomers
+  summary: List active customer workspaces
+  yaml:
+    parameters: 0
+    request_body: false
+    success:
+    - '200'
+    errors:
+    - 401
+    - 503
+  tia_extracted:
+    found: true
+    parameters: 0
+    request_schema: null
+    response_schema: null
+    errors:
+    - 401
+    - 503
+    summary: true
+- endpoint: GET /ingestion/context
+  operationId: getIngestionContext
+  summary: Get configured domains and product lines for a customer
+  yaml:
+    parameters: 1
+    request_body: false
+    success:
+    - '200'
+    errors:
+    - 401
+    - 409
+    - 422
+  tia_extracted:
+    found: true
+    parameters: 1
+    request_schema: null
+    response_schema: IngestionContext
+    errors:
+    - 401
+    - 409
+    - 422
+    summary: true
+- endpoint: GET /ingestion/review-policies
+  operationId: listIngestionReviewPolicies
+  summary: Get review policy choices
+  yaml:
+    parameters: 0
+    request_body: false
+    success:
+    - '200'
+    errors: []
+  tia_extracted:
+    found: true
+    parameters: 0
+    request_schema: null
+    response_schema: null
+    errors: []
+    summary: true
+- endpoint: GET /jobs
+  operationId: listIngestionJobs
+  summary: List jobs visible to the caller
+  yaml:
+    parameters: 5
+    request_body: false
+    success:
+    - '200'
+    errors:
+    - 401
+    - 503
+  tia_extracted:
+    found: true
+    parameters: 5
+    request_schema: null
+    response_schema: JobList
+    errors:
+    - 401
+    - 503
+    summary: true
+- endpoint: POST /jobs
+  operationId: submitIngestionJob
+  summary: Submit a server-side directory for ingestion
+  yaml:
+    parameters: 0
+    request_body: true
+    success:
+    - '200'
+    - '202'
+    errors:
+    - 400
+    - 401
+    - 403
+    - 409
+    - 422
+    - 429
+    - 503
+  tia_extracted:
+    found: true
+    parameters: 0
+    request_schema:
+    - SubmitJobRequest
+    response_schema: CurrentSubmitJobResponse
+    errors:
+    - 400
+    - 401
+    - 403
+    - 409
+    - 422
+    - 429
+    - 503
+    summary: true
+- endpoint: POST /jobs/upload
+  operationId: submitUploadedIngestionJob
+  summary: Upload files and submit an ingestion job
+  yaml:
+    parameters: 0
+    request_body: true
+    success:
+    - '200'
+    - '202'
+    errors:
+    - 400
+    - 401
+    - 403
+    - 409
+    - 413
+    - 422
+    - 429
+    - 503
+  tia_extracted:
+    found: true
+    parameters: 0
+    request_schema: null
+    response_schema: CurrentSubmitJobResponse
+    errors:
+    - 400
+    - 401
+    - 403
+    - 409
+    - 413
+    - 422
+    - 429
+    - 503
+    summary: true
+- endpoint: GET /jobs/queue
+  operationId: getIngestionQueue
+  summary: Get visible queue and capacity
+  yaml:
+    parameters: 0
+    request_body: false
+    success:
+    - '200'
+    errors:
+    - 401
+  tia_extracted:
+    found: true
+    parameters: 0
+    request_schema: null
+    response_schema: QueueSnapshot
+    errors:
+    - 401
+    summary: true
+- endpoint: GET /jobs/{job_id}
+  operationId: getIngestionJob
+  summary: Get the durable base job details and stage rows
+  yaml:
+    parameters: 1
+    request_body: false
+    success:
+    - '200'
+    errors:
+    - 401
+    - 404
+    - 503
+  tia_extracted:
+    found: true
+    parameters: 1
+    request_schema: null
+    response_schema: JobDetails
+    errors:
+    - 401
+    - 404
+    - 503
+    summary: true
+- endpoint: DELETE /jobs/{job_id}
+  operationId: legacyStopIngestionJob
+  summary: Legacy direct Ray stop (avoid for normal cancellation)
+  yaml:
+    parameters: 1
+    request_body: false
+    success:
+    - '200'
+    errors:
+    - 401
+    - 404
+  tia_extracted:
+    found: true
+    parameters: 1
+    request_schema: null
+    response_schema: null
+    errors:
+    - 401
+    - 404
+    summary: true
+- endpoint: GET /jobs/{job_id}/events
+  operationId: streamIngestionJobEvents
+  summary: Replay persisted job events over SSE
+  yaml:
+    parameters: 2
+    request_body: false
+    success:
+    - '200'
+    errors:
+    - 401
+    - 404
+  tia_extracted:
+    found: true
+    parameters: 2
+    request_schema: null
+    response_schema: null
+    errors:
+    - 401
+    - 404
+    summary: true
+- endpoint: POST /jobs/{job_id}/cancel
+  operationId: cancelIngestionJob
+  summary: Request safe cancellation before publishing
+  yaml:
+    parameters: 1
+    request_body: true
+    success:
+    - '202'
+    errors:
+    - 401
+    - 404
+    - 409
+  tia_extracted:
+    found: true
+    parameters: 1
+    request_schema:
+    - cancelIngestionJobRequest
+    response_schema: JobActionResponse
+    errors:
+    - 401
+    - 404
+    - 409
+    summary: true
+- endpoint: POST /jobs/{job_id}/resume
+  operationId: resumeIngestionJob
+  summary: Resume a failed or cancelled job from its latest durable che
+  yaml:
+    parameters: 2
+    request_body: true
+    success:
+    - '202'
+    errors:
+    - 401
+    - 404
+    - 409
+    - 429
+    - 503
+  tia_extracted:
+    found: true
+    parameters: 2
+    request_schema:
+    - resumeIngestionJobRequest
+    response_schema: null
+    errors:
+    - 401
+    - 404
+    - 409
+    - 429
+    - 503
+    summary: true
+- endpoint: GET /jobs/{job_id}/logs
+  operationId: getIngestionJobLogs
+  summary: Get operational logs for a job
+  yaml:
+    parameters: 1
+    request_body: false
+    success:
+    - '200'
+    errors:
+    - 401
+    - 404
+  tia_extracted:
+    found: true
+    parameters: 1
+    request_schema: null
+    response_schema: null
+    errors:
+    - 401
+    - 404
+    summary: true
+- endpoint: GET /progress/{job_id}
+  operationId: getIngestionJobProgress
+  summary: Get latest job progress snapshot
+  yaml:
+    parameters: 1
+    request_body: false
+    success:
+    - '200'
+    errors:
+    - 404
+  tia_extracted:
+    found: true
+    parameters: 1
+    request_schema: null
+    response_schema: ProgressSnapshot
+    errors:
+    - 404
+    summary: true
+- endpoint: GET /hitl/reviews
+  operationId: listHITLReviews
+  summary: List review items for a batch and product-line scope
+  yaml:
+    parameters: 7
+    request_body: false
+    success:
+    - '200'
+    errors:
+    - 401
+    - 503
+  tia_extracted:
+    found: true
+    parameters: 7
+    request_schema: null
+    response_schema: HITLReviewList
+    errors:
+    - 401
+    - 503
+    summary: true
+- endpoint: GET /hitl/reviews/{review_id}
+  operationId: getHITLReview
+  summary: Get review evidence and ranked choices
+  yaml:
+    parameters: 4
+    request_body: false
+    success:
+    - '200'
+    errors:
+    - 401
+    - 404
+  tia_extracted:
+    found: true
+    parameters: 4
+    request_schema: null
+    response_schema: HITLReviewItem
+    errors:
+    - 401
+    - 404
+    summary: true
+- endpoint: GET /hitl/reviews/{review_id}/history
+  operationId: getHITLReviewHistory
+  summary: Get append-only reviewer action history
+  yaml:
+    parameters: 4
+    request_body: false
+    success:
+    - '200'
+    errors:
+    - 401
+    - 404
+  tia_extracted:
+    found: true
+    parameters: 4
+    request_schema: null
+    response_schema: null
+    errors:
+    - 401
+    - 404
+    summary: true
+- endpoint: POST /hitl/reviews/{review_id}/decision
+  operationId: recordHITLDecision
+  summary: Record a decision and execute an approved plan
+  yaml:
+    parameters: 4
+    request_body: true
+    success:
+    - '200'
+    errors:
+    - 400
+    - 401
+    - 404
+    - 503
+  tia_extracted:
+    found: true
+    parameters: 4
+    request_schema:
+    - HITLDecisionRequest
+    response_schema: HITLDecisionResponse
+    errors:
+    - 400
+    - 401
+    - 404
+    - 503
+    summary: true
+- endpoint: POST /hitl/reviews/{review_id}/execute
+  operationId: retryApprovedHITLWrite
+  summary: Retry an eligible approved knowledge-graph write
+  yaml:
+    parameters: 4
+    request_body: false
+    success:
+    - '200'
+    errors:
+    - 400
+    - 401
+    - 404
+  tia_extracted:
+    found: true
+    parameters: 4
+    request_schema: null
+    response_schema: HITLExecutionResponse
+    errors:
+    - 400
+    - 401
+    - 404
+    summary: true
+- endpoint: GET /reports
+  operationId: listReports
+  summary: List available HTML reports
+  yaml:
+    parameters: 0
+    request_body: false
+    success:
+    - '200'
+    errors: []
+  tia_extracted:
+    found: true
+    parameters: 0
+    request_schema: null
+    response_schema: null
+    errors: []
+    summary: true
+- endpoint: GET /reports/get-report/{job_id}
+  operationId: getUnifiedReport
+  summary: Download the unified HTML report for a job
+  yaml:
+    parameters: 1
+    request_body: false
+    success:
+    - '200'
+    errors:
+    - 400
+    - 404
+  tia_extracted:
+    found: true
+    parameters: 1
+    request_schema: null
+    response_schema: null
+    errors:
+    - 400
+    - 404
+    summary: true
+- endpoint: GET /domains
+  operationId: listCustomerDomains
+  summary: List configured domains and product lines for a customer
+  yaml:
+    parameters: 1
+    request_body: false
+    success:
+    - '200'
+    errors:
+    - 401
+    - 409
+  tia_extracted:
+    found: true
+    parameters: 1
+    request_schema: null
+    response_schema: null
+    errors:
+    - 401
+    - 409
+    summary: true
+- endpoint: GET /fabric-foundry/industries
+  operationId: listIndustries
+  summary: List active industries
+  yaml:
+    parameters: 0
+    request_body: false
+    success:
+    - '200'
+    errors:
+    - 401
+  tia_extracted:
+    found: true
+    parameters: 0
+    request_schema: null
+    response_schema: IndustryOption
+    errors:
+    - 401
+    summary: true
+- endpoint: GET /fabric-foundry/industries/{industry_id}/ontologies
+  operationId: listIndustryOntologies
+  summary: List active ontology metadata for an industry
+  yaml:
+    parameters: 1
+    request_body: false
+    success:
+    - '200'
+    errors:
+    - 401
+    - 404
+  tia_extracted:
+    found: true
+    parameters: 1
+    request_schema: null
+    response_schema: IndustryOntologies
+    errors:
+    - 401
+    - 404
+    summary: true
+- endpoint: POST /fabric-foundry/customers
+  operationId: onboardCustomer
+  summary: Create customer workspace and initialize its ontology
+  yaml:
+    parameters: 0
+    request_body: true
+    success:
+    - '201'
+    errors:
+    - 401
+    - 409
+    - 422
+    - 500
+  tia_extracted:
+    found: true
+    parameters: 0
+    request_schema:
+    - CustomerOnboardingRequest
+    response_schema: CustomerOnboardingResponse
+    errors:
+    - 401
+    - 409
+    - 422
+    - 500
+    summary: true

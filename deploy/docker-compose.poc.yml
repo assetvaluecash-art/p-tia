@@ -17,18 +17,24 @@ services:
       TIA_ALLOW_LOCAL_PATHS: "true"
       TIA_PUBLIC_URL: ${TIA_PUBLIC_URL:-http://192.168.68.17:9080}
       # Azure DevOps: service-hook receiver + clone / PR comment token
-      TIA_ADO_HOOK_USERNAME: ${TIA_ADO_HOOK_USERNAME:-tia-ado-hook}
+      TIA_ADO_HOOK_USERNAME: ${TIA_ADO_HOOK_USERNAME:?set TIA_ADO_HOOK_USERNAME in deploy/.env.poc}
       TIA_ADO_HOOK_PASSWORD_FILE: /run/secrets/ado_hook_password
       TIA_ADO_TOKEN_FILE: /run/secrets/ado_token
+      NEO4J_URI: ${NEO4J_URI:-bolt://192.168.68.17:7689}
+      NEO4J_USER: ${NEO4J_USER:-neo4j}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?set NEO4J_PASSWORD in deploy/.env.poc}
     secrets: [app_dsn, audit_key, master_key, metrics_token, ado_hook_password, ado_token]
     mem_limit: 2g
 
   worker:
     environment:
-      TIA_ADO_HOOK_USERNAME: ${TIA_ADO_HOOK_USERNAME:-tia-ado-hook}
+      TIA_ADO_HOOK_USERNAME: ${TIA_ADO_HOOK_USERNAME:?set TIA_ADO_HOOK_USERNAME in deploy/.env.poc}
       TIA_ADO_HOOK_PASSWORD_FILE: /run/secrets/ado_hook_password
       TIA_ADO_TOKEN_FILE: /run/secrets/ado_token
       TIA_PUBLIC_URL: ${TIA_PUBLIC_URL:-http://192.168.68.17:9080}
+      NEO4J_URI: ${NEO4J_URI:-bolt://192.168.68.17:7689}
+      NEO4J_USER: ${NEO4J_USER:-neo4j}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?set NEO4J_PASSWORD in deploy/.env.poc}
     secrets: [worker_dsn, audit_key, master_key, metrics_token, ado_hook_password, ado_token]
     mem_limit: 2g
 

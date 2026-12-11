@@ -137,6 +137,11 @@ def _documentation_and_errors(g, repo, ex, ev, e, schemas: dict, field) -> None:
     if e.id in g.nodes:
         if e.doc and e.doc.get("summary"):
             g.nodes[e.id]["summary"] = e.doc["summary"]          # shown beside METHOD /path, never part of the label (plan B10)
+        for k in ("description", "operation_id"):
+            if e.doc and e.doc.get(k):
+                g.nodes[e.id][k] = e.doc[k]
+        if e.doc and e.doc.get("tags"):
+            g.nodes[e.id]["tags"] = list(e.doc["tags"])
         if e.deprecated:
             g.nodes[e.id]["deprecated"] = True
     if e.doc:

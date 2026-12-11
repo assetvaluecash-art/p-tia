@@ -41,7 +41,7 @@ if __name__ == "__main__":
     if (os.environ.get("V3_NEO4J_PASSWORD") or "").strip():
         os.environ["NEO4J_PASSWORD"] = os.environ["V3_NEO4J_PASSWORD"].strip()
     else:
-        os.environ.setdefault("NEO4J_PASSWORD", "YourNewStrongPassword123")
+        os.environ.setdefault("NEO4J_PASSWORD", "")
     os.environ.setdefault("NEO4J_USER", "neo4j")
 
     uvicorn.run(

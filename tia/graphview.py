@@ -13,11 +13,15 @@ from collections import defaultdict, deque
 from typing import Optional
 
 from .graph import build_graph
-from .graphschema import STRUCTURE_TYPES
+from .graphschema import LIMITS, STRUCTURE_TYPES
 from .models import RepoExtract
 from .resolve import merged_service_map
 
 LEVELS = ("service", "endpoint", "function")
+# what a specification or the code says about a node, shown when it is selected (and read by the chat)
+DETAIL_KEYS = ("spec_file", "summary", "description", "tags", "operation_id", "deprecated", "status", "schema", "documented",
+               "source", "field_type", "required", "multi", "nullable", "in", "allowed_values", "body_schema", "success_status",
+               "shape", "error_statuses", "body_json", "partial") + LIMITS
 STRENGTH = ["corroborated", "contract_confirmed", "source_confirmed", "runtime_observed", "inferred", "stale"]
 SEV_RANK = {"unknown": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
 
@@ -45,6 +49,17 @@ def _label(nid: str, n: dict) -> str:
         return f"call {n.get('file')}:{n.get('line')}"
     if t == "contract_ref":
         return f"contract {n.get('file')}"
+    if "#" in nid:                                     # a part of an endpoint's contract: the id repeats the endpoint, the label must not
+        part = nid.split("#", 1)[1]
+        if t == "doc":
+            return f"doc: {(n.get('summary') or 'documentation')[:40]}"
+        if t == "error":
+            return f"error {n.get('status') or part.split(':')[-1]}: {(n.get('description') or '')[:30]}".rstrip(": ")
+        if t == "field":
+            return f"{part.split(':')[-1]} ({n.get('in') or 'field'})"
+        if t == "example":
+            return f"example {part.split(':', 1)[-1]}"
+        return part.replace(":", " ")
     return nid
 
 
@@ -119,7 +134,8 @@ def build_view(extracts: dict, level: str = "service", repos: Optional[list] = N
             if (t == "column" or t in STRUCTURE_TYPES) and not (q or focus):
                 continue                    # dozens per repository (columns, screens, fields, locators, rules): shown when searched or focused
             add_node(nid, type=t, label=_label(nid, n), repo=n["repo"], service=n["service"], file=n.get("file"),
-                     line=n.get("line"), unresolved=nid in unresolved, **({"kind": n["kind"]} if n.get("kind") else {}))
+                     line=n.get("line"), unresolved=nid in unresolved, **({"kind": n["kind"]} if n.get("kind") else {}),
+                     **{k: n[k] for k in DETAIL_KEYS if n.get(k) not in (None, "", [], False)})
         for e in g.edges:
             if e.rel == "CONSUMES_API":
                 continue
@@ -187,7 +203,8 @@ def build_view(extracts: dict, level: str = "service", repos: Optional[list] = N
         nodes = {n: nodes[n] for n in neighbours({focus}, max(1, depth))}
     elif q:
         ql = q.lower()
-        hit = {n for n, d in nodes.items() if ql in d["label"].lower() or ql in n.lower()}
+        hit = {n for n, d in nodes.items() if ql in d["label"].lower() or ql in n.lower()
+               or any(ql in (d.get(k) or "").lower() for k in ("file", "spec_file", "summary", "description", "operation_id"))}
         nodes = {n: nodes[n] for n in neighbours(hit, 1)} if hit else {}
     edges = [e for e in edges if e["source"] in nodes and e["target"] in nodes]
 

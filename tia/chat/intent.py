@@ -18,7 +18,7 @@ import re
 from typing import Optional
 
 INTENTS = ("consumers", "dependencies", "tests", "covers", "flow", "coverage", "hotspots", "change",
-           "landscape", "profile", "contains", "freshness")        # the last four: tia.chat.landscape (A.12)
+           "landscape", "profile", "contains", "freshness", "file")        # the last five: tia.chat.landscape (A.12)
 EXPANDABLE = ("consumers", "dependencies", "tests", "covers", "flow")      # question types one message may ask together about the same code
 COMPONENT_INTENTS = ("consumers", "dependencies", "tests", "covers")          # the four questions of GET /api/v1/graph/query
 DEFAULT = "consumers"

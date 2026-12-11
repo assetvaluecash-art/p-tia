@@ -97,6 +97,20 @@ def _call_name(n) -> str:
     return _unparse(n.func).split(".")[-1] if isinstance(n, ast.Call) else ""
 
 
+def _param_call(ann, dflt) -> Optional[ast.Call]:
+    """The FastAPI marker of a handler parameter: its default (x: str = Header()) or its Annotated metadata (x: Annotated[str, Header()])."""
+    if isinstance(dflt, ast.Call):
+        return dflt
+    if isinstance(ann, ast.Subscript) and _unparse(ann.value).split(".")[-1] == "Annotated" and isinstance(ann.slice, ast.Tuple):
+        return next((x for x in ann.slice.elts[1:] if isinstance(x, ast.Call)), None)
+    return None
+
+
+def _type_names(t: str) -> set:
+    """The type names an annotation mentions: 'Optional[api.Job] | None' -> {'Optional', 'Job', 'None'}."""
+    return {n.split(".")[-1] for n in re.findall(r"[A-Za-z_][\w.]*", t or "")}
+
+
 def _kw_constraints(call: ast.Call) -> dict:
     out = {}
     for kw in call.keywords:
@@ -678,8 +692,9 @@ class _FileVisitor:
             if resp:
                 shape = "list" if re.match(r"(typing\.)?(List|list|Sequence|Set|set|Tuple|tuple)\[", resp) else "object"
             reqs = []
-            for a in node.args.args:
-                if a.annotation is not None:
+            pos_defaults = [None] * (len(node.args.args) - len(node.args.defaults)) + list(node.args.defaults)
+            for a, dflt in zip(node.args.args, pos_defaults):
+                if a.annotation is not None and _call_name(_param_call(a.annotation, dflt)) not in PARAM_CALLS - {"Body"} | {"Depends", "Security"}:
                     reqs.append(_unparse(a.annotation))
             params = self._params(node, path)
             for m in methods:
@@ -701,14 +716,21 @@ class _FileVisitor:
         for arg, dflt in list(zip(pos, defaults)) + list(zip(a.kwonlyargs, a.kw_defaults)):
             if arg.arg in ("self", "cls") or arg.annotation is None:
                 continue
-            if _unparse(arg.annotation).split(".")[-1] in SKIP_PARAM_TYPES or _call_name(dflt) in ("Depends", "Security", "Body", "Form"):
+            call = _param_call(arg.annotation, dflt)
+            kind = _call_name(call)
+            if (_unparse(arg.annotation).split(".")[-1] in SKIP_PARAM_TYPES or kind in ("Depends", "Security", "Body", "Form", "File")
+                    or "UploadFile" in _type_names(_unparse(arg.annotation))):
                 continue
-            where = ("header" if _call_name(dflt) == "Header" else "cookie" if _call_name(dflt) == "Cookie"
+            where = ("header" if kind == "Header" else "cookie" if kind == "Cookie"
                      else "path" if re.search(r"\{" + re.escape(arg.arg) + r"(:[^}]*)?\}", path) else "query")
+            alias = next((_const_str(k.value) for k in call.keywords if k.arg == "alias"), None) if call is not None else None
+            name = alias or arg.arg
+            if where == "header" and not alias and not any(k.arg == "convert_underscores" and _literal(k.value) is False for k in call.keywords):
+                name = arg.arg.replace("_", "-")               # FastAPI's Header() turns x_request_id into x-request-id
             f = py_field(arg.annotation, dflt)
             if where == "path":
                 f["required"] = True
-            out.append({"name": arg.arg, "in": where, **f})
+            out.append({"name": name, "in": where, **f, **({"explicit": True} if kind in PARAM_CALLS else {})})
         return out
 
     # ---- event producers and consumers (FR-019) -----------------------------------------
@@ -1159,6 +1181,7 @@ def service_roots(files: dict) -> dict:
     (service:) or Spring spring.application.name, or holding a Python project (pyproject.toml / setup.py / setup.cfg; plan C6). Empty
     unless at least two different services live in two different folders: a repository with one service keeps one name, as before."""
     roots: dict = {}
+    declared: set = set()                                          # folders an owner named in tia-services.yaml: never renamed
     for folder, name in _python_project_roots(files).items():      # lowest precedence: an owner's or Spring's name wins below
         roots[folder] = name
     python_only = set(roots)
@@ -1175,12 +1198,37 @@ def service_roots(files: dict) -> dict:
                 name = None
         else:
             name = spring_application_name({path: files[path]})
+        owner = path.endswith(("tia-services.yaml", "tia-services.yml"))
         if isinstance(name, str) and name.strip() and (folder not in roots or folder in python_only):
             roots[folder] = name.strip()
             python_only.discard(folder)
-        elif isinstance(name, str) and name.strip() and path.endswith(("tia-services.yaml", "tia-services.yml")):
+            if owner:
+                declared.add(folder)
+        elif isinstance(name, str) and name.strip() and owner:
             roots[folder] = name.strip()                      # an owner's own declaration wins over the framework's name
+            declared.add(folder)
+    roots = _distinct_copies(roots, declared)
     return roots if len(set(roots.values())) >= 2 and len(roots) >= 2 else {}
+
+
+def _distinct_copies(roots: dict, declared: set) -> dict:
+    """Copies of one project in several folders (KF-V2/.../ingest and KF-V3/.../ingest, both kbfabric-ingest) are different services: each
+    gets the shortest trailing part of its folder that tells it apart (kbfabric-ingest@KFabric-Ingestion-V2). A name an owner declared in
+    tia-services.yaml is kept as given."""
+    by_name: dict = {}
+    for folder, name in roots.items():
+        by_name.setdefault(name, []).append(folder)
+    out = dict(roots)
+    for name, folders in by_name.items():
+        copies = [f for f in folders if f not in declared]
+        if len(folders) < 2 or not copies:
+            continue
+        parts = {f: f.split("/") for f in folders}
+        depth = next((k for k in range(1, max(len(p) for p in parts.values()) + 1)
+                      if len({"/".join(p[-k:]) for p in parts.values()}) == len(folders)), None)
+        for f in copies:
+            out[f] = f"{name}@{'/'.join(parts[f][-depth:]) if depth else f}"
+    return out
 
 
 def service_for(path: str, roots: dict, default: str) -> str:
@@ -1674,8 +1722,9 @@ def assemble(repo: str, commit: str, tree_paths: list, smap: dict, service: str,
     # keep only declared schemas as endpoint request schemas
     names = {s.name for s in out.schemas}
     for e in out.endpoints:
-        e.request_schemas = sorted({r for r in e.request_schemas if r in names})
-        e.params = [p for p in e.params if p["type"].split("[")[-1].rstrip("]") not in names]      # a model parameter is the body
+        e.request_schemas = sorted({n for r in e.request_schemas for n in _type_names(r) if n in names})
+        e.params = [{k: v for k, v in p.items() if k != "explicit"} for p in e.params                # a model parameter is the body,
+                    if p.get("explicit") or not (_type_names(p["type"]) & names)]                    # Optional or not; Query()/Header() never
         if e.response_schema:
             # response_model=List[X] / list[X] -> X
             for nm in names:

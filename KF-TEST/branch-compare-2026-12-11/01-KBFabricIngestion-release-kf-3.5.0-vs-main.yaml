@@ -1,0 +1,580 @@
+analysis_id: tia-e40c719449cf
+open_in_ui: http://192.168.68.17:9080/?analysis=tia-e40c719449cf
+repository: KBFabricIngestion
+head_branch: release/kf-3.5.0-production
+base_branch: main
+head_commit: 599e5161cbcdce3c94d56f4c1c7cdb163d45fcfd
+base_commit: 15654e5d9d194dd5d5174722175a3efe98f903df
+status: partial
+change_type: api_change
+generated_at: '2026-12-11T11:14:26+00:00'
+summary:
+  findings: 62
+  by_severity:
+    low: 26
+    high: 36
+    medium: 0
+    unknown: 0
+    critical: 0
+  material_findings: 36
+  by_evidence_status:
+    source_confirmed: 62
+changed_components:
+  total: 41647
+  by_type:
+    config_key: 31824
+    file: 4853
+    function: 4672
+    config: 145
+    api_schema: 64
+    api_endpoint: 36
+    api_call: 36
+    module_value: 16
+    db_table: 1
+  by_change:
+    added: 31127
+    removed: 5865
+    file_level: 4301
+    no_longer_read: 112
+    newly_read: 105
+    schema_removed: 64
+    endpoint_removed: 36
+    call_unresolved: 36
+    table_added: 1
+tests_in_changed_repository: 0
+policy:
+  mode: advisory
+  outcome: null
+  blocking: false
+coverage:
+  traversal:
+    limits: none
+    reached: 0
+    max_depth: null
+    truncated: false
+    max_results: null
+  resolution_rate: 0.0
+  service_versions: []
+  not_outbound_calls:
+    test_code: 141
+    own_package: 89
+    own_service: 21
+  outbound_call_sites: 105
+  repositories_analysed:
+  - '{"repo": "KBFabricIngestion", "commit": "15654e5d9d194dd5d5174722175a3efe98f903df", "service": "KBFabricIngestion", "freshness": {"scan_error":
+    null, "scan_status": "partial", "analysed_revision": "15654e5d9d194dd5d5174722175a3efe98f903df", "last_successful_scan": "2026-12-11T11:04:30+00:00",
+    "last_…'
+  - '{"repo": "QiBa-Frontend-React-ADO", "commit": "5b19354f7bfc31581dd124085e3176ce8ac99605", "service": "QiBa-Frontend-React-ADO", "freshness":
+    {"scan_error": null, "scan_status": "ok", "analysed_revision": "5b19354f7bfc31581dd124085e3176ce8ac99605", "last_successful_scan": "2026-12-10T12:18:21+00:00",…'
+  unmapped_client_calls: 228
+  criticality_configured: false
+  resolution_by_strategy: {}
+  unmapped_client_packages:
+    docx: 100
+    pyvis: 24
+    jinja2: 2
+    openpyxl: 4
+    opentelemetry: 2
+    langchain_openai: 8
+    presidio_analyzer: 3
+    prometheus_client: 80
+    kbfabric_retrieval: 4
+    sentence_transformers: 1
+  repositories_inaccessible: []
+  outbound_call_sites_resolved: 0
+unknowns_total: 19
+unknowns:
+- '{"area": "unresolved_outbound_calls", "count": 105, "items": [{"id": "KBFabricIngestion:KFabric - Ingestion V2/analyze_stores.py:62", "file":
+  "KFabric - Ingestion V2/analyze_stores.py", "line": 62, "repo": "KBFabricIngestion", "reason": "URL expression not statically resolvable: class_name"},
+  {"id":…'
+- '{"area": "event_consumers", "reason": "Event consumers are analysed for Kafka (code and tia-services.yaml declarations) only; consumers over
+  other messaging (AMQP, JMS, cloud queues) are not seen.", "affects_confidence": true}'
+- '{"area": "external_consumers", "reason": "Consumers outside the 2 analysed repositories cannot be seen; no external consumer inventory is connected.",
+  "affects_confidence": true}'
+- '{"area": "compatibility_not_evaluated", "reason": "Compatibility was not evaluated for: headers, error response bodies of endpoints no specification
+  documents.", "affects_confidence": false}'
+- '{"area": "service_criticality", "reason": "Service criticality is not configured; all services are treated as non-critical.", "affects_confidence":
+  false}'
+- '{"area": "ambiguous_intra_repo_calls", "count": 3025, "reason": "3025 intra-repository call candidate(s) matched more than one function; they
+  are linked as inferred CALLS (INF-CALL-AMBIGUOUS), not as confirmed edges.", "affects_confidence": true}'
+- '{"area": "calls_too_ambiguous", "count": 13, "reason": "13 call(s) have no declared receiver type and name a function shared by more than 8
+  functions of the repository: they are not linked (they would link to all of them), so impact through them is not followed.", "affects_confidence":
+  true}'
+- '{"area": "unparsed_migration_statements", "count": 1, "items": [{"file": "Knowledge Fabric/ported/context-os/kos/ledger/migrations/versions/0001_ledger.py",
+  "line": 21, "repo": "KBFabricIngestion", "text": "CLAIMS_CURRENT_SQL", "reason": "dynamic SQL in op.execute is not analysed"}], "reason": "1
+  st…'
+- '{"area": "procedures_not_found", "count": 25, "items": [{"file": "KFabric - Ingestion V2/kbfabric_ingest/_common/chat_client.py", "line": 151,
+  "repo": "KBFabricIngestion", "caller": "ChatLLMClient.call_with_system_user", "procedure": "llm"}, {"file": "KFabric - Ingestion V2/kbfabric_ingest/evaluatio…'
+- '{"area": "configuration_outside_repository", "count": 73, "items": [{"key": "ALM_HTTP_RETRIES"}, {"key": "ALM_HTTP_TIMEOUT_SEC"}, {"key": "APIGEE_ORG"},
+  {"key": "ATLASSIAN_API_TOKEN"}, {"key": "ATLASSIAN_EMAIL"}, {"key": "CONFLUENCE_BASE_URL"}, {"key": "DEPLOYMENT_ENV"}, {"key": "GITHUB_REPOS"},
+  {"k…'
+- '{"area": "file_level_analysis", "reason": "Symbol-level comparison unavailable for: .github/workflows/kf31.yml, .gitignore, KFabric - Ingestion
+  V2/.dockerignore, KFabric - Ingestion V2/.gitattributes, KFabric - Ingestion V2/.rayignore, KFabric - Ingestion V2/=0.6.13, KFabric - Ingestion
+  V2/=3.1.0,, …'
+- '{"area": "unsupported_language_files", "reason": "Files in unsupported languages were not analysed.", "files_by_repo": {"KBFabricIngestion":
+  561, "QiBa-Frontend-React-ADO": 33}, "affects_confidence": true}'
+- '{"area": "structure_only_languages", "count": 25, "items": [{"repo": "KBFabricIngestion", "files": 24, "language": "Bash"}, {"repo": "KBFabricIngestion",
+  "files": 1, "language": "PowerShell"}], "reason": "25 file(s) in Bash (24), PowerShell (1) were read for functions, classes, calls and tests
+  only:…'
+- '{"area": "routes_not_resolved", "count": 2, "items": [{"file": "KFabric - Ingestion V2/kbfabric_ingest/retrieval/retriever_api.py", "line":
+  172, "repo": "KBFabricIngestion", "reason": "GET /health is declared by 2 handlers (KFabric - Ingestion V2/kbfabric_ingest/retrieval/retriever_api.py:172,
+  KFabr…'
+- '{"area": "parse_failures", "items": [{"file": "KFabric - Ingestion V2/kbfabric_ingest/scheduler/progress.py", "repo": "KBFabricIngestion",
+  "error": "SyntaxError line 157"}, {"file": "KFabric - Ingestion V2/submit.py", "repo": "KBFabricIngestion", "error": "SyntaxError line 2"},
+  {"file": "KFabric - I…'
+- '{"area": "coverage_unavailable", "reason": "No coverage has been ingested: whether a test executes a component is unknown, not ''no''.", "affects_confidence":
+  false}'
+- '{"area": "runtime_evidence_absent", "reason": "No runtime evidence has been ingested: relationships come from source and contracts only, and
+  a dependency not seen in them is not excluded.", "affects_confidence": false}'
+- '{"area": "deployment_evidence_absent", "reason": "No deployment records have been ingested: the revision running in each environment is unknown.",
+  "affects_confidence": false}'
+- '{"area": "build_evidence_absent", "reason": "No build records have been ingested: build status and the artifacts each revision produced are
+  unknown.", "affects_confidence": false}'
+test_recommendations:
+  note: 'Tests not listed are not shown to be safe to skip: the list is based on the evidence available, and a test with no graph path to the
+    change may still be affected.'
+  tests: []
+  priority_meaning:
+    '1': executed the changed code (coverage)
+    '2': statically associated with an affected component
+    '3': associated by naming convention only (inferred)
+test_gaps:
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "DELETE /jobs/{job_id}"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "GET /"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "GET /config"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "GET /domains"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "GET /health/live"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "GET /health/ready"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "GET /jobs"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "GET /jobs/{job_id}"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "GET /jobs/{job_id}/logs"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "GET /progress/{job_id}"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "GET /reports"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "GET /reports/get-report/{job_id}"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "GET /security/coverage"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "GET /security/report"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "GET /security/report/html"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "GET /security/report/summary"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "POST /jobs"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "POST /jobs/upload"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion",
+  "entry_point": "DELETE /jobs/{job_id}"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion",
+  "entry_point": "GET /"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion",
+  "entry_point": "GET /config"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion",
+  "entry_point": "GET /domains"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion",
+  "entry_point": "GET /health/live"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion",
+  "entry_point": "GET /health/ready"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion",
+  "entry_point": "GET /jobs"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion",
+  "entry_point": "GET /jobs/{job_id}"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion",
+  "entry_point": "GET /jobs/{job_id}/logs"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion",
+  "entry_point": "GET /progress/{job_id}"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion",
+  "entry_point": "GET /reports"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion",
+  "entry_point": "GET /reports/get-report/{job_id}"}'
+findings:
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion endpoint DELETE /jobs/{} changes in a breaking way (DELETE /jobs/{job_id} removed) and no analysed
+    repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as
+    breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion endpoint GET / changes in a breaking way (GET / removed) and no analysed repository calls it. Callers
+    outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion endpoint GET /config changes in a breaking way (GET /config removed) and no analysed repository
+    calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as breaking for
+    them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion endpoint GET /domains changes in a breaking way (GET /domains removed) and no analysed repository
+    calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as breaking for
+    them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion endpoint GET /health/live changes in a breaking way (GET /health/live removed) and no analysed repository
+    calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as breaking for
+    them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion endpoint GET /health/ready changes in a breaking way (GET /health/ready removed) and no analysed
+    repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as
+    breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion endpoint GET /jobs changes in a breaking way (GET /jobs removed) and no analysed repository calls
+    it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion endpoint GET /jobs/{} changes in a breaking way (GET /jobs/{job_id} removed) and no analysed repository
+    calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as breaking for
+    them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion endpoint GET /jobs/{}/logs changes in a breaking way (GET /jobs/{job_id}/logs removed) and no analysed
+    repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as
+    breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion endpoint GET /progress/{} changes in a breaking way (GET /progress/{job_id} removed) and no analysed
+    repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as
+    breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion endpoint GET /reports changes in a breaking way (GET /reports removed) and no analysed repository
+    calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as breaking for
+    them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion endpoint GET /reports/get-report/{} changes in a breaking way (GET /reports/get-report/{job_id}
+    removed) and no analysed repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen,
+    so treat the change as breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion endpoint GET /security/coverage changes in a breaking way (GET /security/coverage removed) and no
+    analysed repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change
+    as breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion endpoint GET /security/report changes in a breaking way (GET /security/report removed) and no analysed
+    repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as
+    breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion endpoint GET /security/report/html changes in a breaking way (GET /security/report/html removed)
+    and no analysed repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat
+    the change as breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion endpoint GET /security/report/summary changes in a breaking way (GET /security/report/summary removed)
+    and no analysed repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat
+    the change as breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion endpoint POST /jobs changes in a breaking way (POST /jobs removed) and no analysed repository calls
+    it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion endpoint POST /jobs/upload changes in a breaking way (POST /jobs/upload removed) and no analysed
+    repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as
+    breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion V2 endpoint DELETE /jobs/{} changes in a breaking way (DELETE /jobs/{job_id} removed) and no analysed
+    repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as
+    breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion V2 endpoint GET / changes in a breaking way (GET / removed) and no analysed repository calls it.
+    Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion V2 endpoint GET /config changes in a breaking way (GET /config removed) and no analysed repository
+    calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as breaking for
+    them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion V2 endpoint GET /domains changes in a breaking way (GET /domains removed) and no analysed repository
+    calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as breaking for
+    them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion V2 endpoint GET /health/live changes in a breaking way (GET /health/live removed) and no analysed
+    repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as
+    breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion V2 endpoint GET /health/ready changes in a breaking way (GET /health/ready removed) and no analysed
+    repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as
+    breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion V2 endpoint GET /jobs changes in a breaking way (GET /jobs removed) and no analysed repository calls
+    it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion V2 endpoint GET /jobs/{} changes in a breaking way (GET /jobs/{job_id} removed) and no analysed
+    repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as
+    breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion V2 endpoint GET /jobs/{}/logs changes in a breaking way (GET /jobs/{job_id}/logs removed) and no
+    analysed repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change
+    as breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion V2 endpoint GET /progress/{} changes in a breaking way (GET /progress/{job_id} removed) and no analysed
+    repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as
+    breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion V2 endpoint GET /reports changes in a breaking way (GET /reports removed) and no analysed repository
+    calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as breaking for
+    them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion V2 endpoint GET /reports/get-report/{} changes in a breaking way (GET /reports/get-report/{job_id}
+    removed) and no analysed repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen,
+    so treat the change as breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion V2 endpoint GET /security/coverage changes in a breaking way (GET /security/coverage removed) and
+    no analysed repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the
+    change as breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion V2 endpoint GET /security/report changes in a breaking way (GET /security/report removed) and no
+    analysed repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change
+    as breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion V2 endpoint GET /security/report/html changes in a breaking way (GET /security/report/html removed)
+    and no analysed repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat
+    the change as breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion V2 endpoint GET /security/report/summary changes in a breaking way (GET /security/report/summary
+    removed) and no analysed repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen,
+    so treat the change as breaking for them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion V2 endpoint POST /jobs changes in a breaking way (POST /jobs removed) and no analysed repository
+    calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as breaking for
+    them.
+- severity: high
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: kbfabric-ingest@KFabric - Ingestion V2 endpoint POST /jobs/upload changes in a breaking way (POST /jobs/upload removed) and no analysed
+    repository calls it. Callers outside the analysed repositories (front ends, partners, other teams) cannot be seen, so treat the change as
+    breaking for them.
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: GET /kos/v1/change/subscribe: query parameter ''after_seq'' is not in the specification.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: GET /kos/v1/change/subscribe: query parameter ''kind'' is not in the specification.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: GET /kos/v1/change/subscribe: query parameter ''poll_ms'' is not in the specification.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: GET /kos/v1/decide/explain/{result_id}: the code returns 404, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: GET /kos/v1/pack/edge-types/{pack_id}: the code returns 404, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: GET /kos/v1/policy/explain/{decision_id}: the code returns 404, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/admit/auto: the code returns 400, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/admit/decide: the code returns 400, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/admit/propose: the code returns 400, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/admit/propose: query parameter ''principal_id'' is not in the specification.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/admit/revoke: the code returns 400, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/admit/supersede: the code returns 400, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/change/emit: the code returns 400, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/ctx/assemble: the code returns 400, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/ctx/cite: the code returns 400, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/decide/walk: the code returns 400, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/identity/merge: the code returns 400, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/identity/split: the code returns 400, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/identity/split: query parameter ''identity_id'' is not in the specification.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/identity/split: query parameter ''principal_id'' is not in the specification.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/lease/expire: the code returns 400, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/lease/grant: the code returns 404, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/lease/invalidate: the code returns 400, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/lease/renew: the code returns 400, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/pack/load: the code returns 404, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: KBFabricIngestion
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /kos/v1/writeback/outcome: the code returns 400, which the specification does not document.'
+pr_comment: '{"error": "Expecting value: line 1 column 1 (char 0)"}'

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the ingestion test suite and compare its failures with the known list (KF-V6.2-fixed).
+"""Run the ingestion test suite and compare its failures with the known list (KF-V2.5 context upgrade).
 
 Usage, from the package folder (KFabric-Ingestion-V6.2/):
 

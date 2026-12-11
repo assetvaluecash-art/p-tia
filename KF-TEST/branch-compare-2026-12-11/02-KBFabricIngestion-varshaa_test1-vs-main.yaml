@@ -1,0 +1,1679 @@
+analysis_id: tia-f03dbbe50435
+open_in_ui: http://192.168.68.17:9080/?analysis=tia-f03dbbe50435
+repository: KBFabricIngestion
+head_branch: varshaa_test1
+base_branch: main
+head_commit: 2edad92c13103a46aa4a51571b4e7a7222a0ffda
+base_commit: d4a2498f3f10ddb32c20bbacd709da89d9028661
+status: partial
+change_type: config_or_file_change
+generated_at: '2026-12-11T11:10:45+00:00'
+summary:
+  findings: 149
+  by_severity:
+    low: 149
+    high: 0
+    medium: 0
+    unknown: 0
+    critical: 0
+  material_findings: 73
+  by_evidence_status:
+    inferred: 63
+    source_confirmed: 86
+changed_components:
+  total: 29081
+  by_type:
+    config_key: 16201
+    file: 8475
+    function: 4157
+    config: 225
+    module_value: 15
+    api_call: 8
+  by_change:
+    added: 15204
+    file_level: 8015
+    removed: 5481
+    newly_read: 280
+    no_longer_read: 83
+    modified: 10
+    call_unresolved: 8
+tests_in_changed_repository: 222
+policy:
+  mode: advisory
+  outcome: null
+  blocking: false
+coverage:
+  traversal:
+    limits: none
+    reached: 371
+    max_depth: null
+    truncated: false
+    max_results: null
+  resolution_rate: 0.0
+  service_versions: []
+  not_outbound_calls:
+    test_code: 141
+    own_package: 89
+    own_service: 21
+  outbound_call_sites: 105
+  repositories_analysed:
+  - '{"repo": "KBFabricIngestion", "commit": "d4a2498f3f10ddb32c20bbacd709da89d9028661", "service": "KBFabricIngestion", "freshness": {"scan_error":
+    null, "scan_status": "partial", "analysed_revision": "d4a2498f3f10ddb32c20bbacd709da89d9028661", "last_successful_scan": "2026-12-11T11:04:30+00:00",
+    "last_…'
+  - '{"repo": "QiBa-Frontend-React-ADO", "commit": "5b19354f7bfc31581dd124085e3176ce8ac99605", "service": "QiBa-Frontend-React-ADO", "freshness":
+    {"scan_error": null, "scan_status": "ok", "analysed_revision": "5b19354f7bfc31581dd124085e3176ce8ac99605", "last_successful_scan": "2026-12-10T12:18:21+00:00",…'
+  unmapped_client_calls: 228
+  criticality_configured: false
+  resolution_by_strategy: {}
+  unmapped_client_packages:
+    docx: 100
+    pyvis: 24
+    jinja2: 2
+    openpyxl: 4
+    opentelemetry: 2
+    langchain_openai: 8
+    presidio_analyzer: 3
+    prometheus_client: 80
+    kbfabric_retrieval: 4
+    sentence_transformers: 1
+  repositories_inaccessible: []
+  outbound_call_sites_resolved: 0
+unknowns_total: 19
+unknowns:
+- '{"area": "unresolved_outbound_calls", "count": 105, "items": [{"id": "KBFabricIngestion:KFabric - Ingestion V2/analyze_stores.py:62", "file":
+  "KFabric - Ingestion V2/analyze_stores.py", "line": 62, "repo": "KBFabricIngestion", "reason": "URL expression not statically resolvable: class_name"},
+  {"id":…'
+- '{"area": "event_consumers", "reason": "Event consumers are analysed for Kafka (code and tia-services.yaml declarations) only; consumers over
+  other messaging (AMQP, JMS, cloud queues) are not seen.", "affects_confidence": true}'
+- '{"area": "external_consumers", "reason": "Consumers outside the 2 analysed repositories cannot be seen; no external consumer inventory is connected.",
+  "affects_confidence": true}'
+- '{"area": "compatibility_not_evaluated", "reason": "Compatibility was not evaluated for: headers, error response bodies of endpoints no specification
+  documents.", "affects_confidence": false}'
+- '{"area": "service_criticality", "reason": "Service criticality is not configured; all services are treated as non-critical.", "affects_confidence":
+  false}'
+- '{"area": "ambiguous_intra_repo_calls", "count": 3025, "reason": "3025 intra-repository call candidate(s) matched more than one function; they
+  are linked as inferred CALLS (INF-CALL-AMBIGUOUS), not as confirmed edges.", "affects_confidence": true}'
+- '{"area": "calls_too_ambiguous", "count": 13, "reason": "13 call(s) have no declared receiver type and name a function shared by more than 8
+  functions of the repository: they are not linked (they would link to all of them), so impact through them is not followed.", "affects_confidence":
+  true}'
+- '{"area": "configuration_outside_repository", "count": 69, "items": [{"key": "FILE_EMBEDDING_MODEL_NAME"}, {"key": "HF_CACHE_PATH"}, {"key":
+  "HF_DATASETS_OFFLINE"}, {"key": "HF_HUB_OFFLINE"}, {"key": "INGESTION_AUTO_RETRY_ENABLED"}, {"key": "INGESTION_AUTO_RETRY_MAX_ATTEMPTS"}, {"key":
+  "INGESTION_AUT…'
+- '{"area": "file_level_analysis", "reason": "Symbol-level comparison unavailable for: .dockerignore, .gitignore, Dockerfile, KF-V2/ingestion/.gitignore,
+  KF-V2/ingestion/.gitleaksignore, KF-V2/ingestion/KFabric-Ingestion-V2/.dockerignore, KF-V2/ingestion/KFabric-Ingestion-V2/.gitattributes, KF-V2/inges…'
+- '{"area": "unsupported_language_files", "reason": "Files in unsupported languages were not analysed.", "files_by_repo": {"KBFabricIngestion":
+  561, "QiBa-Frontend-React-ADO": 33}, "affects_confidence": true}'
+- '{"area": "structure_only_languages", "count": 25, "items": [{"repo": "KBFabricIngestion", "files": 24, "language": "Bash"}, {"repo": "KBFabricIngestion",
+  "files": 1, "language": "PowerShell"}], "reason": "25 file(s) in Bash (24), PowerShell (1) were read for functions, classes, calls and tests
+  only:…'
+- '{"area": "routes_not_resolved", "count": 2, "items": [{"file": "KFabric - Ingestion V2/kbfabric_ingest/retrieval/retriever_api.py", "line":
+  172, "repo": "KBFabricIngestion", "reason": "GET /health is declared by 2 handlers (KFabric - Ingestion V2/kbfabric_ingest/retrieval/retriever_api.py:172,
+  KFabr…'
+- '{"area": "parse_failures", "items": [{"file": "KFabric - Ingestion V2/kbfabric_ingest/scheduler/progress.py", "repo": "KBFabricIngestion",
+  "error": "SyntaxError line 157"}, {"file": "KFabric - Ingestion V2/submit.py", "repo": "KBFabricIngestion", "error": "SyntaxError line 2"},
+  {"file": "KFabric - I…'
+- '{"area": "ci_results_unavailable", "count": 1, "items": [{"repo": "KBFabricIngestion"}], "reason": "No CI test results have been ingested for
+  1 repository(ies) with relevant tests: their tests are listed as associated, not as passed or failed.", "affects_confidence": false}'
+- '{"area": "coverage_unavailable", "reason": "No coverage has been ingested: whether a test executes a component is unknown, not ''no''.", "affects_confidence":
+  false}'
+- '{"area": "runtime_evidence_absent", "reason": "No runtime evidence has been ingested: relationships come from source and contracts only, and
+  a dependency not seen in them is not excluded.", "affects_confidence": false}'
+- '{"area": "deployment_evidence_absent", "reason": "No deployment records have been ingested: the revision running in each environment is unknown.",
+  "affects_confidence": false}'
+- '{"area": "build_evidence_absent", "reason": "No build records have been ingested: build status and the artifacts each revision produced are
+  unknown.", "affects_confidence": false}'
+- '{"area": "secrets_withheld", "count": 8, "items": [{"repo": "KBFabricIngestion", "count": 8}], "reason": "8 secret-like value(s) found in the
+  analysed source or evidence were withheld from TIA''s records and this report. Treat them as exposed and rotate them.", "affects_confidence":
+  false}'
+test_recommendations:
+  note: 'Tests not listed are not shown to be safe to skip: the list is based on the evidence available, and a test with no graph path to the
+    change may still be affected.'
+  tests:
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/ingest/test_description_persistence.py",
+    "repo": "KBFabricIngestion", "test": "test_write_blocks_bare_mention_first_then_described_still_fills…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/ingest/test_description_persistence.py",
+    "repo": "KBFabricIngestion", "test": "test_write_blocks_entity_id_ignores_description", "states": ["e…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/ingest/test_description_persistence.py",
+    "repo": "KBFabricIngestion", "test": "test_write_blocks_match_clause_is_fill_blank_only", "states": […'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/ingest/test_description_persistence.py",
+    "repo": "KBFabricIngestion", "test": "test_write_blocks_missing_description_stays_unset", "states": […'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/ingest/test_description_persistence.py",
+    "repo": "KBFabricIngestion", "test": "test_write_blocks_multiple_entities_keep_their_own_descriptions…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/ingest/test_description_persistence.py",
+    "repo": "KBFabricIngestion", "test": "test_write_blocks_persists_description_for_every_entity_type", …'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/ingest/test_description_persistence.py",
+    "repo": "KBFabricIngestion", "test": "test_write_blocks_reingestion_updates_same_node_without_duplica…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/ingest/test_description_persistence.py",
+    "repo": "KBFabricIngestion", "test": "test_write_blocks_same_entity_in_two_blocks_dedups_and_keeps_de…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/ingest/test_industry_aware_store_routing.py",
+    "repo": "KBFabricIngestion", "test": "test_customer_root_is_parent_of_domain_root", "states": ["…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path", "tests GET /jobs/{job_id} (test-import-call)"],
+    "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/ingest/test_ingestion_job_read_api.py", "repo": "KBFabricIngestion", "test": "test_job_details_…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path", "tests GET /jobs (test-import-call)"],
+    "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/ingest/test_ingestion_job_read_api.py", "repo": "KBFabricIngestion", "test": "test_job_list_uses_postgre…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/ingest/test_synthetic_banking_relationship_e2e.py",
+    "repo": "KBFabricIngestion", "test": "test_synthetic_banking_relationships_reach_the_graph…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/ingest/test_unified_report.py",
+    "repo": "KBFabricIngestion", "test": "test_report_refresh_escapes_reviewer_supplied_values", "states": ["exist…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/ingest/test_unified_report.py",
+    "repo": "KBFabricIngestion", "test": "test_unified_report_escapes_untrusted_scope_and_source_labels", "states"…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/ingest/test_unified_report.py",
+    "repo": "KBFabricIngestion", "test": "test_unified_report_keeps_existing_job_filename_and_leads_with_run_impac…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/ingest/test_unified_report.py",
+    "repo": "KBFabricIngestion", "test": "test_unified_report_labels_unavailable_neo4j_readback_as_writer_reported…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/ingest/test_unified_report.py",
+    "repo": "KBFabricIngestion", "test": "test_unified_report_renders_submitter_and_append_only_reviewer_actions",…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path", "tests POST /jobs (test-import-call)"],
+    "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/scheduler/test_worker_path_api.py", "repo": "KBFabricIngestion", "test": "test_directory_job_maps_relat…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path", "tests POST /jobs (test-import-call)"],
+    "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/scheduler/test_worker_path_api.py", "repo": "KBFabricIngestion", "test": "test_directory_job_with_missi…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/test_kg_entity_embeddings.py",
+    "repo": "KBFabricIngestion", "test": "test_pre_seed_spine_sets_embeddings", "states": ["exists", "associated"],…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/test_kv_cache_integration.py",
+    "repo": "KBFabricIngestion", "test": "test_both_apis_fail", "states": ["exists", "associated"], "priority": 2, …'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/test_kv_cache_integration.py",
+    "repo": "KBFabricIngestion", "test": "test_chat_api_404_fallback", "states": ["exists", "associated"], "priorit…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/test_kv_cache_integration.py",
+    "repo": "KBFabricIngestion", "test": "test_ie_text_kv_cache_enabled", "states": ["exists", "associated"], "prio…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/test_kv_cache_integration.py",
+    "repo": "KBFabricIngestion", "test": "test_ie_text_legacy_fallback", "states": ["exists", "associated"], "prior…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/test_kv_cache_integration.py",
+    "repo": "KBFabricIngestion", "test": "test_ie_vision_kv_cache_enabled", "states": ["exists", "associated"], "pr…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/test_kv_cache_integration.py",
+    "repo": "KBFabricIngestion", "test": "test_kv_cache_fallback_on_chat_failure", "states": ["exists", "associated…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/test_kv_cache_integration.py",
+    "repo": "KBFabricIngestion", "test": "test_performance_metadata_collection", "states": ["exists", "associated"]…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/test_llm_io_run_logs.py",
+    "repo": "KBFabricIngestion", "test": "test_llm_run_logs_write_text_and_vision", "states": ["exists", "associated"], …'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/test_parser_sanity.py",
+    "repo": "KBFabricIngestion", "test": "test_parser_chunking", "states": ["exists", "associated"], "priority": 2, "last_…'
+  - '{"why": ["associated with kbfabric-ingest@KFabric - Ingestion V2 (test-import-call) on the impact path"], "file": "KF-V2/ingestion/KFabric-Ingestion-V2/tests/test_parser_sanity.py",
+    "repo": "KBFabricIngestion", "test": "test_parser_txt_paragraphs", "states": ["exists", "associated"], "priority": 2, …'
+  priority_meaning:
+    '1': executed the changed code (coverage)
+    '2': statically associated with an affected component
+    '3': associated by naming convention only (inferred)
+test_gaps:
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "GET /health/ready"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "POST /jobs/upload"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "GET /config"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "service": "kbfabric-ingest@KFabric - Ingestion
+  V2", "entry_point": "GET /health"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F11", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F12", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F14", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F15", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F16", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F19", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F21", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F24", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F25", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F26", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F27", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F28", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F32", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F40", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F51", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F54", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F55", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F58", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F59", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F61", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F67", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F68", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F69", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F70", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F72", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+- '{"repo": "KBFabricIngestion", "text": "No relevant test evidence found in the analysed sources", "finding": "F73", "component": "kbfabric-ingest@KFabric
+  - Ingestion V2"}'
+findings:
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@ingestion/KFabric-Ingestion-V2
+  repository: KBFabricIngestion
+  reason: 'Specification drift: DELETE /jobs/{job_id}: the code returns 500, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@ingestion/KFabric-Ingestion-V2
+  repository: KBFabricIngestion
+  reason: 'Specification drift: GET /hitl/reviews/{review_id}: response field ''source_temporary_id'' is not in the specification.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@ingestion/KFabric-Ingestion-V2
+  repository: KBFabricIngestion
+  reason: 'Specification drift: GET /jobs: the code returns 500, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@ingestion/KFabric-Ingestion-V2
+  repository: KBFabricIngestion
+  reason: 'Specification drift: GET /jobs: query parameter ''offset'' is not in the specification.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@ingestion/KFabric-Ingestion-V2
+  repository: KBFabricIngestion
+  reason: 'Specification drift: GET /jobs/{job_id}: the code returns 500, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@ingestion/KFabric-Ingestion-V2
+  repository: KBFabricIngestion
+  reason: 'Specification drift: GET /jobs/{job_id}/events: the code returns 400, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@ingestion/KFabric-Ingestion-V2
+  repository: KBFabricIngestion
+  reason: 'Specification drift: GET /jobs/{job_id}/logs: the code returns 500, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@ingestion/KFabric-Ingestion-V2
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /jobs: the code returns 500, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@ingestion/KFabric-Ingestion-V2
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /jobs/upload: the code returns 500, which the specification does not document.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@ingestion/KFabric-Ingestion-V2
+  repository: KBFabricIngestion
+  reason: 'Specification drift: POST /jobs/{job_id}/resume: the code returns 403, which the specification does not document.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'get_ie_examples in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/_common/config.py:95 calls or depends on the changed component.
+    Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password
+    is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'LLMClient.__init__ in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/_common/llm_client.py:29 calls or depends on the changed
+    component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 35 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'LLMClient.embed_text in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/_common/llm_client.py:1229 calls or depends on the
+    changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load'' any more; removed:
+    EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready - removed;
+    nothing in the repository calls ''wait_until_ready'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'LLMClient.ie_image_analysis in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/_common/llm_client.py:674 calls or depends
+    on the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is
+    removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml;
+    _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads
+    it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added
+    to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; and 24 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'LLMClient.ie_text_analysis in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/_common/llm_client.py:173 calls or depends on
+    the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it;
+    configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed
+    from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides
+    reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 22 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'OfflineEmbeddingsProvider.__init__ in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/evaluation/ragas_providers.py:154 calls
+    or depends on the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides
+    reads it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password
+    is removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml;
+    _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads
+    it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added
+    to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; and 31 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'OfflineEmbeddingsProvider.embed_documents in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/evaluation/ragas_providers.py:166
+    calls or depends on the changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load''
+    any more; removed: EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready
+    - removed; nothing in the repository calls ''wait_until_ready'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'OfflineEmbeddingsProvider.embed_query in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/evaluation/ragas_providers.py:185
+    calls or depends on the changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load''
+    any more; removed: EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready
+    - removed; nothing in the repository calls ''wait_until_ready'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'OllamaLLMProvider.__init__ in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/evaluation/ragas_providers.py:31 calls or depends
+    on the changed component. Change: module-level BASE_DIR removed in KFabric - Ingestion/kbfabric_ingest/_common/config.py; configure_logging
+    reads it; removed: configure_logging - removed; nothing in the repository calls ''configure_logging'' any more; removed: get_logger - removed;
+    nothing in the repository calls ''get_logger'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'OllamaLLMProvider._call_api_with_retry in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/evaluation/ragas_providers.py:71
+    calls or depends on the changed component. Change: removed: _DummyResponse.json - removed; nothing in the repository calls ''json'' any more;
+    removed: _DummyResponse.raise_for_status - removed; nothing in the repository calls ''raise_for_status'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'OpenAILLMProvider.__init__ in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/evaluation/ragas_providers.py:212 calls or depends
+    on the changed component. Change: module-level BASE_DIR removed in KFabric - Ingestion/kbfabric_ingest/_common/config.py; configure_logging
+    reads it; removed: configure_logging - removed; nothing in the repository calls ''configure_logging'' any more; removed: get_logger - removed;
+    nothing in the repository calls ''get_logger'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'api_get in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/frontend/scheduler_ui.py:74 calls or depends on the changed component.
+    Change: removed: _DummyResponse.json - removed; nothing in the repository calls ''json'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'api_post in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/frontend/scheduler_ui.py:84 calls or depends on the changed component.
+    Change: removed: _DummyResponse.json - removed; nothing in the repository calls ''json'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'clear_neo4j in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/infra/reset_datastores.py:115 calls or depends on the changed
+    component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'clear_weaviate in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/infra/reset_datastores.py:15 calls or depends on the changed
+    component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'main in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/infra/reset_datastores.py:248 calls or depends on the changed component.
+    Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password
+    is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'reset_all in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/infra/reset_datastores.py:198 calls or depends on the changed
+    component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'BaseParser.__init__ in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/base_parser.py:33 calls or depends on the changed
+    component. Change: module-level BASE_DIR removed in KFabric - Ingestion/kbfabric_ingest/_common/config.py; configure_logging reads it; removed:
+    configure_logging - removed; nothing in the repository calls ''configure_logging'' any more; removed: get_logger - removed; nothing in the
+    repository calls ''get_logger'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'BaseParser._process_embedded_docs in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/base_parser.py:187 calls or depends
+    on the changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load'' any more; removed:
+    EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready - removed;
+    nothing in the repository calls ''wait_until_ready'' any more; removed: JobProgressTracker._write - removed; nothing in the repository calls
+    ''_write'' any more; removed: JobProgressTracker.update - removed; nothing in the repository calls ''update'' any more; removed: _TeeStream.write
+    - removed; nothing in the repository calls ''write'' any more; removed: generate_block_id - removed; nothing in the repository calls ''generate_block_id''
+    any more; removed: is_simple_icon - removed; nothing in the repository calls ''is_simple_icon'' any more; and 2 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'get_app_config in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/config.py:38 calls or depends on the changed component.
+    Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password
+    is removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    _apply_env_overrides reads it; configuration neo4j.uri is removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.uri is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads it; configuration ollama.base_url
+    is removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration ollama.base_url is removed from
+    KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads it; and 4 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'get_domain_to_class in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/config.py:78 calls or depends on the changed
+    component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'get_ie_examples in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/config.py:145 calls or depends on the changed component.
+    Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password
+    is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'KGWriter._compute_pagerank_python in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/kg_writer.py:1271 calls or depends
+    on the changed component. Change: removed: JobProgressTracker._write - removed; nothing in the repository calls ''_write'' any more; removed:
+    JobProgressTracker.update - removed; nothing in the repository calls ''update'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'KGWriter._create_driver_with_retry in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/kg_writer.py:91 calls or depends
+    on the changed component. Change: removed: retry_with_backoff - removed; nothing in the repository calls ''retry_with_backoff'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'KGWriter._get_spine_entity_ids in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/kg_writer.py:356 calls or depends
+    on the changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load'' any more; removed:
+    EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready - removed;
+    nothing in the repository calls ''wait_until_ready'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'KGWriter.ensure_indexes in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/kg_writer.py:147 calls or depends on the
+    changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'KGWriter.link_content_to_spine in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/kg_writer.py:1346 calls or depends
+    on the changed component. Change: removed: _tokenize - removed; nothing in the repository calls ''_tokenize'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'KGWriter.pre_seed_spine in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/kg_writer.py:253 calls or depends on the
+    changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load'' any more; removed:
+    EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready - removed;
+    nothing in the repository calls ''wait_until_ready'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'KGWriter.write_blocks in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/kg_writer.py:384 calls or depends on the changed
+    component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 29 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'DocumentParser.__init__ in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/parser.py:157 calls or depends on the changed
+    component. Change: module-level BASE_DIR removed in KFabric - Ingestion/kbfabric_ingest/_common/config.py; configure_logging reads it; removed:
+    configure_logging - removed; nothing in the repository calls ''configure_logging'' any more; removed: get_logger - removed; nothing in the
+    repository calls ''get_logger'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'DocumentParser._extract_docx_shapes_via_pdf in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/parser.py:1844 calls
+    or depends on the changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load''
+    any more; removed: EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready
+    - removed; nothing in the repository calls ''wait_until_ready'' any more; removed: generate_block_id - removed; nothing in the repository
+    calls ''generate_block_id'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'DocumentParser._parse_csv in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/parser.py:2701 calls or depends on the
+    changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load'' any more; removed:
+    EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready - removed;
+    nothing in the repository calls ''wait_until_ready'' any more; removed: generate_block_id - removed; nothing in the repository calls ''generate_block_id''
+    any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'DocumentParser._parse_docx in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/parser.py:1160 calls or depends on the
+    changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load'' any more; removed:
+    EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready - removed;
+    nothing in the repository calls ''wait_until_ready'' any more; removed: JobProgressTracker._write - removed; nothing in the repository calls
+    ''_write'' any more; removed: JobProgressTracker.update - removed; nothing in the repository calls ''update'' any more; removed: _TeeStream.write
+    - removed; nothing in the repository calls ''write'' any more; removed: generate_block_id - removed; nothing in the repository calls ''generate_block_id''
+    any more; removed: is_simple_icon - removed; nothing in the repository calls ''is_simple_icon'' any more; and 2 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'DocumentParser._parse_json in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/parser.py:2769 calls or depends on the
+    changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load'' any more; removed:
+    EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready - removed;
+    nothing in the repository calls ''wait_until_ready'' any more; removed: generate_block_id - removed; nothing in the repository calls ''generate_block_id''
+    any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'DocumentParser._parse_pdf in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/parser.py:1995 calls or depends on the
+    changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load'' any more; removed:
+    EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready - removed;
+    nothing in the repository calls ''wait_until_ready'' any more; removed: JobProgressTracker._write - removed; nothing in the repository calls
+    ''_write'' any more; removed: JobProgressTracker.update - removed; nothing in the repository calls ''update'' any more; removed: generate_block_id
+    - removed; nothing in the repository calls ''generate_block_id'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'DocumentParser._parse_png in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/parser.py:411 calls or depends on the
+    changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load'' any more; removed:
+    EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready - removed;
+    nothing in the repository calls ''wait_until_ready'' any more; removed: generate_block_id - removed; nothing in the repository calls ''generate_block_id''
+    any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'DocumentParser._parse_pptx in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/parser.py:2829 calls or depends on the
+    changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load'' any more; removed:
+    EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready - removed;
+    nothing in the repository calls ''wait_until_ready'' any more; removed: generate_block_id - removed; nothing in the repository calls ''generate_block_id''
+    any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'DocumentParser._parse_txt in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/parser.py:2665 calls or depends on the
+    changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load'' any more; removed:
+    EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready - removed;
+    nothing in the repository calls ''wait_until_ready'' any more; removed: generate_block_id - removed; nothing in the repository calls ''generate_block_id''
+    any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'DocumentParser._parse_xlsx in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/parser.py:2602 calls or depends on the
+    changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load'' any more; removed:
+    EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready - removed;
+    nothing in the repository calls ''wait_until_ready'' any more; removed: generate_block_id - removed; nothing in the repository calls ''generate_block_id''
+    any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'generate_block_id in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/parser.py:46 calls or depends on the changed component.
+    Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load'' any more; removed: EmbeddingsClient.encode
+    - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready - removed; nothing in the repository
+    calls ''wait_until_ready'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'IngestionService.__init__ in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/service.py:86 calls or depends on the
+    changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 27 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'IngestionService.run_ingestion in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/service.py:235 calls or depends on
+    the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it;
+    configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed
+    from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides
+    reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 181 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'WeaviateWriter._create_client_with_retry in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/weaviate_writer.py:62 calls
+    or depends on the changed component. Change: removed: retry_with_backoff - removed; nothing in the repository calls ''retry_with_backoff''
+    any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'WeaviateWriter.write_blocks in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/weaviate_writer.py:282 calls or depends
+    on the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is
+    removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml;
+    _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads
+    it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added
+    to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; and 27 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'LLMClient.__init__ in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/llm/client.py:90 calls or depends on the changed component.
+    Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password
+    is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 37 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'LLMClient._call_chat_api_generic in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/llm/client.py:771 calls or depends on
+    the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it;
+    configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed
+    from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides
+    reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 37 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'LLMClient._call_chat_only in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/llm/client.py:759 calls or depends on the changed
+    component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 38 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'LLMClient._call_chat_with_fallback in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/llm/client.py:763 calls or depends on
+    the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it;
+    configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed
+    from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides
+    reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 38 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'LLMClient._call_generate_api_generic in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/llm/client.py:966 calls or depends
+    on the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is
+    removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml;
+    _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads
+    it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added
+    to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; and 27 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'LLMClient._call_generate_api_multimodal in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/llm/client.py:2302 calls or depends
+    on the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is
+    removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml;
+    _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads
+    it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added
+    to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; and 20 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'LLMClient._call_generate_only in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/llm/client.py:767 calls or depends on the
+    changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 28 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'LLMClient._ie_image_analysis_optimized in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/llm/client.py:1930 calls or depends
+    on the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is
+    removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml;
+    _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads
+    it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added
+    to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; and 25 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'LLMClient._log_llm_io in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/llm/client.py:189 calls or depends on the changed
+    component. Change: removed: _TeeStream.write - removed; nothing in the repository calls ''write'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'LLMClient.check_vision_model_health in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/llm/client.py:269 calls or depends
+    on the changed component. Change: removed: _DummyResponse.json - removed; nothing in the repository calls ''json'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'LLMClient.embed_text in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/llm/client.py:2433 calls or depends on the changed
+    component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load'' any more; removed: EmbeddingsClient.encode
+    - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready - removed; nothing in the repository
+    calls ''wait_until_ready'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'LLMClient.set_run_id in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/llm/client.py:584 calls or depends on the changed
+    component. Change: module-level BASE_DIR removed in KFabric - Ingestion/kbfabric_ingest/_common/config.py; configure_logging reads it; removed:
+    _get_logs_dir - removed; nothing in the repository calls ''_get_logs_dir'' any more; removed: configure_logging - removed; nothing in the
+    repository calls ''configure_logging'' any more; removed: get_llm_text_run_logger - removed; nothing in the repository calls ''get_llm_text_run_logger''
+    any more; removed: get_llm_vision_run_logger - removed; nothing in the repository calls ''get_llm_vision_run_logger'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: '_format_config_trace_section in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/reports/ie_audit.py:368 calls or depends on
+    the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it;
+    configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed
+    from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides
+    reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'generate_ie_audit_report in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/reports/ie_audit.py:1421 calls or depends on the
+    changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 26 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'get_config_summary in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/reports/risk_report.py:231 calls or depends on the changed
+    component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'UnifiedIngestionReportGenerator.__init__ in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/reports/unified_report.py:19 calls
+    or depends on the changed component. Change: module-level BASE_DIR removed in KFabric - Ingestion/kbfabric_ingest/_common/config.py; configure_logging
+    reads it; removed: configure_logging - removed; nothing in the repository calls ''configure_logging'' any more; removed: get_logger - removed;
+    nothing in the repository calls ''get_logger'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'UnifiedIngestionReportGenerator._build_audit_recommendations in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/reports/unified_report.py:459
+    calls or depends on the changed component. Change: removed: ComprehensiveValidator._generate_recommendations - removed; nothing in the repository
+    calls ''_generate_recommendations'' any more; removed: SecurityScanner._generate_recommendations - removed; nothing in the repository calls
+    ''_generate_recommendations'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'UnifiedIngestionReportGenerator._build_summary_tab in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/reports/unified_report.py:153
+    calls or depends on the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides
+    reads it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password
+    is removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml;
+    _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads
+    it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added
+    to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'UnifiedIngestionReportGenerator._build_technical_pipeline_section in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/reports/unified_report.py:325
+    calls or depends on the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides
+    reads it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password
+    is removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml;
+    _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads
+    it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added
+    to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'UnifiedIngestionReportGenerator._extract_assets in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/reports/unified_report.py:516
+    calls or depends on the changed component. Change: removed: enterprise_report_css - removed; nothing in the repository calls ''enterprise_report_css''
+    any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'UnifiedIngestionReportGenerator.generate in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/reports/unified_report.py:22 calls
+    or depends on the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides
+    reads it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password
+    is removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml;
+    _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads
+    it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added
+    to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; and 23 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'HybridRetriever.__init__ in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/retrieval/hybrid_retriever.py:66 calls or depends
+    on the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is
+    removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml;
+    _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads
+    it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added
+    to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; and 24 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'HybridRetriever._expand_paths in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/retrieval/hybrid_retriever.py:274 calls or
+    depends on the changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load'' any
+    more; removed: EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.encode_single
+    - removed; nothing in the repository calls ''encode_single'' any more; removed: EmbeddingsClient.wait_until_ready - removed; nothing in the
+    repository calls ''wait_until_ready'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'HybridRetriever._rerank_chunks in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/retrieval/hybrid_retriever.py:414 calls
+    or depends on the changed component. Change: removed: RerankerClient.auto_load - removed; nothing in the repository calls ''auto_load'' any
+    more; removed: RerankerClient.predict - removed; nothing in the repository calls ''predict'' any more; removed: RerankerClient.predict_normalized
+    - removed; nothing in the repository calls ''predict_normalized'' any more; removed: RerankerClient.rerank - removed; nothing in the repository
+    calls ''rerank'' any more; removed: RerankerClient.wait_until_ready - removed; nothing in the repository calls ''wait_until_ready'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'HybridRetriever._rerank_paths in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/retrieval/hybrid_retriever.py:428 calls or
+    depends on the changed component. Change: removed: RerankerClient.auto_load - removed; nothing in the repository calls ''auto_load'' any more;
+    removed: RerankerClient.predict - removed; nothing in the repository calls ''predict'' any more; removed: RerankerClient.predict_normalized
+    - removed; nothing in the repository calls ''predict_normalized'' any more; removed: RerankerClient.rerank - removed; nothing in the repository
+    calls ''rerank'' any more; removed: RerankerClient.wait_until_ready - removed; nothing in the repository calls ''wait_until_ready'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'HybridRetriever.retrieve in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/retrieval/hybrid_retriever.py:101 calls or depends
+    on the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is
+    removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml;
+    _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads
+    it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added
+    to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; and 28 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'check_domain_lock in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/api.py:408 calls or depends on the changed
+    component. Change: removed: IngestionActor.list_jobs - removed; nothing in the repository calls ''list_jobs'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'get_config in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/api.py:1336 calls or depends on the changed component.
+    Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password
+    is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'get_job_status in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/api.py:1197 calls or depends on the changed component.
+    Change: removed: IngestionActor.get_job_status - removed; nothing in the repository calls ''get_job_status'' any more; removed: JobProgressTracker._write
+    - removed; nothing in the repository calls ''_write'' any more; removed: JobProgressTracker.update - removed; nothing in the repository calls
+    ''update'' any more; removed: JobResult.to_dict - removed; nothing in the repository calls ''to_dict'' any more; removed: _DummyResponse.json
+    - removed; nothing in the repository calls ''json'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'get_job_status_from_ray in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/api.py:513 calls or depends on the changed
+    component. Change: removed: IngestionActor.get_job_status - removed; nothing in the repository calls ''get_job_status'' any more; removed:
+    JobProgressTracker._write - removed; nothing in the repository calls ''_write'' any more; removed: JobProgressTracker.update - removed; nothing
+    in the repository calls ''update'' any more; removed: JobResult.to_dict - removed; nothing in the repository calls ''to_dict'' any more; removed:
+    _DummyResponse.json - removed; nothing in the repository calls ''json'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'health in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/api.py:597 calls or depends on the changed component.
+    Change: removed: IngestionActor.list_jobs - removed; nothing in the repository calls ''list_jobs'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'lifespan in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/api.py:528 calls or depends on the changed component.
+    Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password
+    is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 25 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'list_jobs in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/api.py:1161 calls or depends on the changed component.
+    Change: removed: IngestionActor.list_jobs - removed; nothing in the repository calls ''list_jobs'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'parse_progress_from_logs in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/api.py:445 calls or depends on the changed
+    component. Change: removed: JobProgressTracker._write - removed; nothing in the repository calls ''_write'' any more; removed: JobProgressTracker.update
+    - removed; nothing in the repository calls ''update'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'readiness_probe in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/api.py:640 calls or depends on the changed component.
+    Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password
+    is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 20 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'schedule_age_based_cleanup in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/api.py:245 calls or depends on the
+    changed component. Change: removed: IngestionActor.get_job_status - removed; nothing in the repository calls ''get_job_status'' any more;
+    removed: JobProgressTracker._write - removed; nothing in the repository calls ''_write'' any more; removed: JobProgressTracker.update - removed;
+    nothing in the repository calls ''update'' any more; removed: JobResult.to_dict - removed; nothing in the repository calls ''to_dict'' any
+    more; removed: _DummyResponse.json - removed; nothing in the repository calls ''json'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'schedule_job in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/api.py:808 calls or depends on the changed component.
+    Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password
+    is added to KF-V2/retriever/config/kbfabric.yaml; _get_ray_runtime_env reads it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml; _get_ray_runtime_env reads it; configuration
+    neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed
+    from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml;
+    _get_ray_runtime_env reads it; and 216 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'schedule_job_with_files in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/api.py:973 calls or depends on the changed
+    component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _get_ray_runtime_env reads it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml; _get_ray_runtime_env reads it; configuration
+    neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed
+    from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml;
+    _get_ray_runtime_env reads it; and 217 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'wait_for_job_completion in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/api.py:220 calls or depends on the changed
+    component. Change: removed: IngestionActor.get_job_status - removed; nothing in the repository calls ''get_job_status'' any more; removed:
+    JobProgressTracker._write - removed; nothing in the repository calls ''_write'' any more; removed: JobProgressTracker.update - removed; nothing
+    in the repository calls ''update'' any more; removed: JobResult.to_dict - removed; nothing in the repository calls ''to_dict'' any more; removed:
+    _DummyResponse.json - removed; nothing in the repository calls ''json'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: '_neo4j_driver in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/schema_fingerprint.py:94 calls or depends on the
+    changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: '_weaviate_client in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/schema_fingerprint.py:74 calls or depends on
+    the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it;
+    configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed
+    from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides
+    reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'compute_fingerprint in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/schema_fingerprint.py:37 calls or depends
+    on the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is
+    removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml;
+    _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads
+    it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added
+    to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; and 24 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'get_stored_fingerprint in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/schema_fingerprint.py:104 calls or depends
+    on the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is
+    removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml;
+    _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads
+    it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added
+    to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; and 21 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'write_fingerprint in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/schema_fingerprint.py:165 calls or depends
+    on the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is
+    removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml;
+    _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads
+    it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added
+    to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; and 21 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'KVCacheDisabler.export_metrics in KBFabricIngestion:KFabric - Ingestion V2/scripts/disable_kv_cache.py:152 calls or depends on the
+    changed component. Change: removed: KVCacheMetrics.export_metrics - removed; nothing in the repository calls ''export_metrics'' any more;
+    removed: KVCacheMetrics.get_performance_trends - removed; nothing in the repository calls ''get_performance_trends'' any more; removed: KVCacheMetrics.get_recent_calls
+    - removed; nothing in the repository calls ''get_recent_calls'' any more; removed: KVCacheMetrics.get_summary_stats - removed; nothing in
+    the repository calls ''get_summary_stats'' any more; removed: export_kv_cache_metrics - removed; nothing in the repository calls ''export_kv_cache_metrics''
+    any more; removed: get_kv_cache_metrics - removed; nothing in the repository calls ''get_kv_cache_metrics'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'main in KBFabricIngestion:KFabric - Ingestion V2/scripts/disable_kv_cache.py:199 calls or depends on the changed component. Change:
+    removed: KVCacheMetrics.export_metrics - removed; nothing in the repository calls ''export_metrics'' any more; removed: KVCacheMetrics.get_performance_trends
+    - removed; nothing in the repository calls ''get_performance_trends'' any more; removed: KVCacheMetrics.get_recent_calls - removed; nothing
+    in the repository calls ''get_recent_calls'' any more; removed: KVCacheMetrics.get_summary_stats - removed; nothing in the repository calls
+    ''get_summary_stats'' any more; removed: export_kv_cache_metrics - removed; nothing in the repository calls ''export_kv_cache_metrics'' any
+    more; removed: get_kv_cache_metrics - removed; nothing in the repository calls ''get_kv_cache_metrics'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'load_config in KBFabricIngestion:KFabric - Ingestion V2/scripts/investigate_stores.py:21 calls or depends on the changed component.
+    Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password
+    is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: '_TeeWriter.flush in KBFabricIngestion:KFabric - Ingestion V2/scripts/run_ingestion.py:36 calls or depends on the changed component.
+    Change: removed: _TeeStream.flush - removed; nothing in the repository calls ''flush'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: '_TeeWriter.write in KBFabricIngestion:KFabric - Ingestion V2/scripts/run_ingestion.py:29 calls or depends on the changed component.
+    Change: removed: _TeeStream.write - removed; nothing in the repository calls ''write'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'clear_domain_data in KBFabricIngestion:KFabric - Ingestion V2/scripts/run_ingestion.py:61 calls or depends on the changed component.
+    Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password
+    is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'main in KBFabricIngestion:KFabric - Ingestion V2/scripts/run_ingestion.py:258 calls or depends on the changed component. Change: configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password
+    is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides
+    reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; and 199 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'run_ingestion in KBFabricIngestion:KFabric - Ingestion V2/scripts/run_ingestion.py:113 calls or depends on the changed component. Change:
+    configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password
+    is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 199 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'get_config in KBFabricIngestion:KFabric - Ingestion V2/scripts/run_post_ingestion_harness.py:41 calls or depends on the changed component.
+    Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password
+    is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'print_direct_query_results in KBFabricIngestion:KFabric - Ingestion V2/scripts/run_post_ingestion_harness.py:515 calls or depends on
+    the changed component. Change: removed: FullLLMFormatter.format - removed; nothing in the repository calls ''format'' any more; removed: HumanReadableLLMFormatter.format
+    - removed; nothing in the repository calls ''format'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'run_direct_query in KBFabricIngestion:KFabric - Ingestion V2/scripts/run_post_ingestion_harness.py:414 calls or depends on the changed
+    component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 27 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'run_weaviate_checks in KBFabricIngestion:KFabric - Ingestion V2/scripts/run_post_ingestion_harness.py:265 calls or depends on the changed
+    component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 27 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'write_report in KBFabricIngestion:KFabric - Ingestion V2/scripts/run_post_ingestion_harness.py:576 calls or depends on the changed
+    component. Change: removed: _TeeStream.write - removed; nothing in the repository calls ''write'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'OllamaLLMProvider.generate in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/evaluation/ragas_providers.py:117 calls or depends
+    on the changed component. Change: removed: _DummyResponse.json - removed; nothing in the repository calls ''json'' any more; removed: _DummyResponse.raise_for_status
+    - removed; nothing in the repository calls ''raise_for_status'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'get_config_from_api in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/frontend/scheduler_ui.py:124 calls or depends on the
+    changed component. Change: removed: _DummyResponse.json - removed; nothing in the repository calls ''json'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'get_domains in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/frontend/scheduler_ui.py:96 calls or depends on the changed
+    component. Change: removed: _DummyResponse.json - removed; nothing in the repository calls ''json'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'get_health in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/frontend/scheduler_ui.py:92 calls or depends on the changed
+    component. Change: removed: _DummyResponse.json - removed; nothing in the repository calls ''json'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'get_job_status in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/frontend/scheduler_ui.py:115 calls or depends on the changed
+    component. Change: removed: _DummyResponse.json - removed; nothing in the repository calls ''json'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'get_jobs in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/frontend/scheduler_ui.py:110 calls or depends on the changed component.
+    Change: removed: _DummyResponse.json - removed; nothing in the repository calls ''json'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'get_reports in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/frontend/scheduler_ui.py:119 calls or depends on the changed
+    component. Change: removed: _DummyResponse.json - removed; nothing in the repository calls ''json'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'submit_job in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/frontend/scheduler_ui.py:101 calls or depends on the changed
+    component. Change: removed: _DummyResponse.json - removed; nothing in the repository calls ''json'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'BaseParser.parse_file in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/base_parser.py:53 calls or depends on the
+    changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load'' any more; removed:
+    EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready - removed;
+    nothing in the repository calls ''wait_until_ready'' any more; removed: JobProgressTracker._write - removed; nothing in the repository calls
+    ''_write'' any more; removed: JobProgressTracker.update - removed; nothing in the repository calls ''update'' any more; removed: _TeeStream.write
+    - removed; nothing in the repository calls ''write'' any more; removed: generate_block_id - removed; nothing in the repository calls ''generate_block_id''
+    any more; removed: is_simple_icon - removed; nothing in the repository calls ''is_simple_icon'' any more; and 2 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'get_store_name_for_domain in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/config.py:118 calls or depends on the
+    changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'KGWriter.__init__ in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/kg_writer.py:32 calls or depends on the changed
+    component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 27 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'KGWriter.compute_graph_metrics in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/kg_writer.py:1159 calls or depends
+    on the changed component. Change: removed: JobProgressTracker._write - removed; nothing in the repository calls ''_write'' any more; removed:
+    JobProgressTracker.update - removed; nothing in the repository calls ''update'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'DocumentParser._parse_content in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/parser.py:836 calls or depends on
+    the changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load'' any more; removed:
+    EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready - removed;
+    nothing in the repository calls ''wait_until_ready'' any more; removed: JobProgressTracker._write - removed; nothing in the repository calls
+    ''_write'' any more; removed: JobProgressTracker.update - removed; nothing in the repository calls ''update'' any more; removed: _TeeStream.write
+    - removed; nothing in the repository calls ''write'' any more; removed: generate_block_id - removed; nothing in the repository calls ''generate_block_id''
+    any more; removed: is_simple_icon - removed; nothing in the repository calls ''is_simple_icon'' any more; and 2 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'DocumentParser.parse_file in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/parser.py:893 calls or depends on the
+    changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load'' any more; removed:
+    EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready - removed;
+    nothing in the repository calls ''wait_until_ready'' any more; removed: JobProgressTracker._write - removed; nothing in the repository calls
+    ''_write'' any more; removed: JobProgressTracker.update - removed; nothing in the repository calls ''update'' any more; removed: _TeeStream.write
+    - removed; nothing in the repository calls ''write'' any more; removed: generate_block_id - removed; nothing in the repository calls ''generate_block_id''
+    any more; removed: is_simple_icon - removed; nothing in the repository calls ''is_simple_icon'' any more; and 2 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'WeaviateWriter.__init__ in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/weaviate_writer.py:37 calls or depends on
+    the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it;
+    configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed
+    from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides
+    reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 27 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'LLMClient._ie_text_analysis_optimized in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/llm/client.py:720 calls or depends
+    on the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is
+    removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml;
+    _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads
+    it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added
+    to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; and 39 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'LLMClient.ie_image_analysis in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/llm/client.py:1323 calls or depends on the
+    changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 25 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'generate_risk_report_html in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/reports/risk_report.py:282 calls or depends on
+    the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it;
+    configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed
+    from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides
+    reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'schedule_cleanup in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/scheduler/api.py:187 calls or depends on the changed component.
+    Change: removed: IngestionActor.get_job_status - removed; nothing in the repository calls ''get_job_status'' any more; removed: JobProgressTracker._write
+    - removed; nothing in the repository calls ''_write'' any more; removed: JobProgressTracker.update - removed; nothing in the repository calls
+    ''update'' any more; removed: JobResult.to_dict - removed; nothing in the repository calls ''to_dict'' any more; removed: _DummyResponse.json
+    - removed; nothing in the repository calls ''json'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'main in KBFabricIngestion:KFabric - Ingestion V2/scripts/clear_both_stores_completely.py:21 calls or depends on the changed component.
+    Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password
+    is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'main in KBFabricIngestion:KFabric - Ingestion V2/scripts/investigate_stores.py:294 calls or depends on the changed component. Change:
+    configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password
+    is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'main in KBFabricIngestion:KFabric - Ingestion V2/scripts/run_post_ingestion_harness.py:625 calls or depends on the changed component.
+    Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password
+    is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 32 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'run_neo4j_checks in KBFabricIngestion:KFabric - Ingestion V2/scripts/run_post_ingestion_harness.py:57 calls or depends on the changed
+    component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'OllamaLLMProvider.__call__ in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/evaluation/ragas_providers.py:126 calls or depends
+    on the changed component. Change: removed: _DummyResponse.json - removed; nothing in the repository calls ''json'' any more; removed: _DummyResponse.raise_for_status
+    - removed; nothing in the repository calls ''raise_for_status'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'OllamaLLMProvider.ainvoke in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/evaluation/ragas_providers.py:138 calls or depends
+    on the changed component. Change: removed: _DummyResponse.json - removed; nothing in the repository calls ''json'' any more; removed: _DummyResponse.raise_for_status
+    - removed; nothing in the repository calls ''raise_for_status'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'OllamaLLMProvider.invoke in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/evaluation/ragas_providers.py:134 calls or depends
+    on the changed component. Change: removed: _DummyResponse.json - removed; nothing in the repository calls ''json'' any more; removed: _DummyResponse.raise_for_status
+    - removed; nothing in the repository calls ''raise_for_status'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'main in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/frontend/scheduler_ui.py:163 calls or depends on the changed component.
+    Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password
+    is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 204 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'DocumentParser.parse_folder in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/parser.py:803 calls or depends on the
+    changed component. Change: removed: EmbeddingsClient.auto_load - removed; nothing in the repository calls ''auto_load'' any more; removed:
+    EmbeddingsClient.encode - removed; nothing in the repository calls ''encode'' any more; removed: EmbeddingsClient.wait_until_ready - removed;
+    nothing in the repository calls ''wait_until_ready'' any more; removed: JobProgressTracker._write - removed; nothing in the repository calls
+    ''_write'' any more; removed: JobProgressTracker.update - removed; nothing in the repository calls ''update'' any more; removed: _TeeStream.write
+    - removed; nothing in the repository calls ''write'' any more; removed: generate_block_id - removed; nothing in the repository calls ''generate_block_id''
+    any more; removed: is_simple_icon - removed; nothing in the repository calls ''is_simple_icon'' any more; and 2 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'WeaviateWriter.clear_domain in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/weaviate_writer.py:105 calls or depends
+    on the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is
+    removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml;
+    _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads
+    it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added
+    to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'LLMClient.ie_text_analysis in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/llm/client.py:694 calls or depends on the changed
+    component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 39 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'collect_database_audit_metrics in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/reports/ie_audit.py:109 calls or depends
+    on the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is
+    removed from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml;
+    _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads
+    it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added
+    to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'save_risk_report in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/reports/risk_report.py:672 calls or depends on the changed
+    component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'investigate_weaviate in KBFabricIngestion:KFabric - Ingestion V2/scripts/investigate_stores.py:26 calls or depends on the changed component.
+    Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password
+    is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'get_weaviate_class in KBFabricIngestion:KFabric - Ingestion V2/scripts/run_post_ingestion_harness.py:47 calls or depends on the changed
+    component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration
+    neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric
+    - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion V2/config/kbfabric.yaml;
+    get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides reads
+    it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'OpenAILLMProvider.__call__ in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/evaluation/ragas_providers.py:255 calls or depends
+    on the changed component. Change: removed: _DummyResponse.json - removed; nothing in the repository calls ''json'' any more; removed: _DummyResponse.raise_for_status
+    - removed; nothing in the repository calls ''raise_for_status'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'OpenAILLMProvider.ainvoke in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/evaluation/ragas_providers.py:263 calls or depends
+    on the changed component. Change: removed: _DummyResponse.json - removed; nothing in the repository calls ''json'' any more; removed: _DummyResponse.raise_for_status
+    - removed; nothing in the repository calls ''raise_for_status'' any more.'
+- severity: low
+  evidence_status: source_confirmed
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'OpenAILLMProvider.invoke in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/evaluation/ragas_providers.py:259 calls or depends
+    on the changed component. Change: removed: _DummyResponse.json - removed; nothing in the repository calls ''json'' any more; removed: _DummyResponse.raise_for_status
+    - removed; nothing in the repository calls ''raise_for_status'' any more.'
+- severity: low
+  evidence_status: inferred
+  component: kbfabric-ingest@KFabric - Ingestion V2
+  repository: KBFabricIngestion
+  reason: 'IngestionService.clear_domain in KBFabricIngestion:KFabric - Ingestion V2/kbfabric_ingest/ingest/service.py:193 calls or depends on
+    the changed component. Change: configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it;
+    configuration neo4j.password is added to KF-V2/retriever/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed
+    from KFabric - Ingestion V2/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.password is removed from KFabric - Ingestion
+    V2/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; _apply_env_overrides
+    reads it; configuration neo4j.password is removed from KFabric - Ingestion/config/kbfabric.yaml; get_app_config reads it; configuration neo4j.uri
+    is added to KF-V2/retriever/config/kbfabric.yaml; _apply_env_overrides reads it; configuration neo4j.uri is added to KF-V2/retriever/config/kbfabric.yaml;
+    get_app_config reads it; and 19 more changed component(s).'
+pr_comment: '{"error": "Expecting value: line 1 column 1 (char 0)"}'

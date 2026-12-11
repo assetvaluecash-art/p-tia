@@ -177,7 +177,7 @@
     <div><label>Search</label><input id="gq" placeholder="name, path, file"></div>
     <div><label>Layout</label><select id="glayout"><option>cose</option><option>breadthfirst</option><option>concentric</option><option>circle</option><option>grid</option></select></div>
     <div><label for="glimit">Nodes to show</label><select id="glimit"><option value="0" selected>all</option><option value="400">400 (faster)</option><option value="2000">2 000</option><option value="10000">10 000</option></select></div>
-    <div><button id="gload">Load graph</button> <button class="sec" id="gimpact" disabled title="Run an analysis in section 3 first">Show impact of last analysis</button> <button class="sec" id="gfit">Fit</button></div>
+    <div><button id="gload">Load graph</button> <button class="sec" id="gimpact" disabled title="Run an analysis in section 3 first">Show impact of last analysis</button> <button class="sec" id="gfit">Fit</button> <button class="sec" id="gspec" type="button" title="Check an OpenAPI YAML of a repository against the code, live">YAML checker</button></div>
     <div id="gkfwrap" class="hidden"><label class="roles" style="margin:0"><input type="checkbox" id="gkf" style="width:auto"> Show Knowledge Fabric links</label></div>
   </div>
   <div id="ginfo" class="mut" style="margin-top:6px"></div>
@@ -1800,16 +1800,19 @@ function restoreRunForm() {
   refreshUploadCompare();
 }
 async function restoreLastAnalysis() {
-  let aid = null;
-  try { aid = (JSON.parse(localStorage.getItem("tia.lastRun") || "{}")).analysis_id || null; } catch (_) {}
+  let aid = new URLSearchParams(location.search).get("analysis");
+  const linked = !!aid;
+  if (!aid) try { aid = (JSON.parse(localStorage.getItem("tia.lastRun") || "{}")).analysis_id || null; } catch (_) {}
   if (!aid) return;
   try {
     const [rep, comment] = await Promise.all([api(`/api/v1/impact-analyses/${encodeURIComponent(aid)}`),
                                               api(`/api/v1/impact-analyses/${encodeURIComponent(aid)}/comment`)]);
     lastAnalysis = aid; $("gimpact").disabled = false; $("toimpact").disabled = false;
-    show(rep, comment, {scroll: false});
-    msg("runmsg", `Restored the last analysis, ${aid}`, "ok");
+    show(rep, comment, {scroll: linked});
+    msg("runmsg", linked ? `Showing analysis ${aid} (from the link)` : `Restored the last analysis, ${aid}`, "ok");
+    if (linked) saveLastRun({analysis_id: aid});
   } catch (_) {
+    if (linked) { msg("runmsg", `Analysis ${aid} was not found or is not readable`, "err"); return; }
     // the analysis is gone (for example a fresh database) or no longer readable: keep the form, forget the id
     try { const s = JSON.parse(localStorage.getItem("tia.lastRun") || "{}"); delete s.analysis_id; localStorage.setItem("tia.lastRun", JSON.stringify(s)); } catch (_) {}
   }
@@ -2635,6 +2638,7 @@ $("aqgo").onclick = () => askGraph();
 $("aqc").onkeydown = e => { if (e.key === "Enter") askGraph(); };
 $("gload").onclick = () => gload(); $("gimpact").onclick = gimpact; $("toimpact").onclick = gimpact;
 $("gfit").onclick = () => cy && cy.fit(undefined, 30);
+$("gspec").onclick = () => { const r = [...$("grepos").selectedOptions].map(o => o.value)[0]; window.open("/spec-check" + (r ? "?repo=" + encodeURIComponent(r) : ""), "_blank"); };
 $("glevel").onchange = () => gload(); $("glayout").onchange = () => cy && (gmode === "impact" ? gimpact() : gload());
 $("gq").onkeydown = e => { if (e.key === "Enter") gload(); };
 

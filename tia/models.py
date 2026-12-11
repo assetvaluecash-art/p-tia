@@ -55,6 +55,8 @@ class Endpoint:
     spec_line: Optional[int] = None
     spec_contract: Optional[dict] = None         # what that specification declares, kept to compare with the code (drift):
                                                  # {params, success_status, request_schemas, response_schema, request_fields, response_fields}
+    routed_by: Optional[str] = None              # "openapi": the framework routes the specification's operation to this handler (Connexion,
+                                                 # openapi-generator interfaces); the route, inputs and errors come from the specification
 
 
 @dataclass

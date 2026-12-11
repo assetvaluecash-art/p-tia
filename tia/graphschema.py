@@ -11,10 +11,11 @@ generated from it (python tools/gen_graph_schema.py), so the code, the check and
 """
 from __future__ import annotations
 
-GRAPH_SCHEMA_VERSION = "gs-6"        # part of every graph version's identity (tia.graphstore): a schema change builds new versions
+GRAPH_SCHEMA_VERSION = "gs-7"        # part of every graph version's identity (tia.graphstore): a schema change builds new versions
                                      # gs-4 (10 Dec 2026, plan Part B): doc and error nodes, DOCUMENTED_BY and RETURNS_ERROR
-                                     # gs-5: an endpoint names the specification that documents it (spec_file)
+                                     # gs-5 (11 Dec 2026): specification nodes and DESCRIBES; an endpoint's spec_file / spec_line / routed_by
                                      # gs-6: an endpoint carries its documentation's description, tags and operation_id
+                                     # gs-7: gs-5 and gs-6 merged
 LIMITS = ("max_length", "min_length", "minimum", "maximum", "exclusive_minimum", "exclusive_maximum", "pattern", "format")
 
 # group: what the node belongs to, for the document. detail: many per screen/endpoint; overview views leave them out unless asked.
@@ -24,7 +25,7 @@ NODE_TYPES = {
                 "properties": ["service", "repo"]},
     "endpoint": {"group": "code", "description": "An HTTP API entry point a service exposes.",
                  "properties": ["method", "route", "path", "repo", "service", "file", "line"],
-                 "optional": ["summary", "deprecated"]},
+                 "optional": ["summary", "deprecated", "spec_file", "spec_line", "routed_by"]},
     "function": {"group": "code", "description": "A function or method (qualified name).", "properties": ["name", "repo", "service", "file", "line"]},
     "type": {"group": "code", "description": "A class, interface or record (for inheritance).", "properties": ["name", "kind", "repo", "file", "line"]},
     "schema": {"group": "code", "description": "A request or response body type declared in code or OpenAPI.", "properties": ["name", "repo", "file", "line"]},
@@ -68,10 +69,15 @@ NODE_TYPES = {
                             "allowed values and limits.",
               "properties": ["name", "in", "field_type", "required", "multi", "nullable", "repo", "service"],
               "optional": ["allowed_values", *LIMITS]},
+    "specification": {"group": "api",
+                      "description": "An OpenAPI / Swagger document of a repository (one YAML or JSON file): its title and version, and the "
+                                     "endpoints it describes.",
+                      "properties": ["name", "repo", "service", "file"], "optional": ["title", "version"]},
     "doc": {"group": "api", "detail": True,
             "description": "What the OpenAPI document says about an operation: summary, description, tags and operation id. Shown to "
                            "readers; never used to match or link anything.",
-            "properties": ["name", "summary", "description", "tags", "operation_id", "repo", "service", "file", "line"]},
+            "properties": ["name", "summary", "description", "tags", "operation_id", "repo", "service", "file", "line"],
+            "optional": ["controller"]},
     "error": {"group": "api", "description": "An error response of an endpoint: its status (409, 4XX, default), what the documentation "
                                             "says it means, and its body schema. Documented in a specification, returned by the code, or both.",
               "properties": ["name", "status", "description", "schema", "source", "documented", "repo", "service", "file", "line"]},
@@ -124,6 +130,9 @@ EDGE_TYPES = {
     "DOCUMENTED_BY": {"from": {"endpoint"}, "to": {"doc"}, "impact": None,
                       "description": "The OpenAPI description of the endpoint's operation (plan B4)."},
     "HAS_EXAMPLE": {"from": {"response"}, "to": {"example"}, "impact": None, "description": "An example or expected response."},
+    "DESCRIBES": {"from": {"specification"}, "to": {"endpoint"}, "impact": None,
+                  "description": "The OpenAPI document describes the endpoint (the evidence is the operation's line in it). An endpoint the "
+                                 "code also declares is the same node: the document and the code are joined on it."},
     # rules
     "APPLIES_RULE": {"from": {"function"}, "to": {"rule"}, "impact": None, "description": "The function applies the business rule."},
 }

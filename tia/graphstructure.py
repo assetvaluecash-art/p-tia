@@ -144,12 +144,21 @@ def _documentation_and_errors(g, repo, ex, ev, e, schemas: dict, field) -> None:
             g.nodes[e.id]["tags"] = list(e.doc["tags"])
         if e.deprecated:
             g.nodes[e.id]["deprecated"] = True
+        spec_file = e.spec_file or (e.file if e.source == "openapi" else None)
+        if spec_file:
+            spec_line = e.spec_line or e.line
+            g.nodes[e.id].update(spec_file=spec_file, spec_line=spec_line, **({"routed_by": e.routed_by} if e.routed_by else {}))
+            spid = f"{repo}:spec:{spec_file}"
+            if spid not in g.nodes:
+                g.add_node(spid, type="specification", repo=repo, service=ex.service, name=spec_file, file=spec_file,
+                           **{k: e.doc[f"api_{k}"] for k in ("title", "version") if e.doc and e.doc.get(f"api_{k}")})
+            g.add_edge(Edge(spid, "DESCRIBES", e.id, CONTRACT_CONFIRMED, "openapi", None, ev(spec_file, spec_line)))
     if e.doc:
         did = f"{e.id}#doc"
         g.add_node(did, type="doc", repo=repo, service=ex.service, name=f"{e.method} {e.path} documentation",
                    summary=e.doc.get("summary"), description=e.doc.get("description"), tags=list(e.doc.get("tags") or []),
                    operation_id=e.doc.get("operation_id"), file=e.doc.get("file") or e.spec_file or e.file,
-                   line=e.doc.get("line") or e.spec_line or e.line)
+                   line=e.doc.get("line") or e.spec_line or e.line, **({"controller": e.doc["controller"]} if e.doc.get("controller") else {}))
         g.add_edge(Edge(e.id, "DOCUMENTED_BY", did, CONTRACT_CONFIRMED, "openapi", None,
                         ev(e.doc.get("file") or e.spec_file or e.file, e.doc.get("line") or e.spec_line or e.line)))
     documented = {err["status"]: err for err in e.errors or []}

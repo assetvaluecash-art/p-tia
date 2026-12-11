@@ -129,6 +129,9 @@ def _java_statuses(body: Node) -> list:
         if n.type == "object_creation_expression" and _t(n.child_by_field_name("type")).endswith("ResponseStatusException"):
             args = n.child_by_field_name("arguments")
             st = _status_name(_t(args.named_children[0])) if args is not None and args.named_children else None
+        elif n.type == "object_creation_expression" and _t(n.child_by_field_name("type")).split("<")[0].endswith("ResponseEntity"):
+            args = n.child_by_field_name("arguments")         # new ResponseEntity<>(body, HttpStatus.NOT_FOUND): the status is the last argument
+            st = _status_name(_t(args.named_children[-1])) if args is not None and args.named_children else None
         elif n.type == "method_invocation" and _t(n.child_by_field_name("object")) == "ResponseEntity":
             nm = _t(n.child_by_field_name("name"))
             args = n.child_by_field_name("arguments")

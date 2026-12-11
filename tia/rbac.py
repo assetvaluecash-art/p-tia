@@ -85,7 +85,7 @@ ROUTES = {
     # analyses
     ("POST", "/api/v1/impact-analyses"): "analyze", ("GET", "/api/v1/jobs/{job_id}"): "read", ("DELETE", "/api/v1/jobs/{job_id}"): "analyze",
     ("GET", "/api/v1/impact-analyses/{aid}"): "read", ("GET", "/analyses/{aid}"): "read",
-    ("GET", "/api/v1/impact-analyses/{aid}/tester-pack"): "read", ("GET", "/api/v1/graph/query"): "read",
+    ("GET", "/api/v1/impact-analyses/{aid}/tester-pack"): "read", ("GET", "/api/v1/graph/query"): "read", ("GET", "/api/v1/graph/endpoint"): "read",
     ("POST", "/api/v1/chat"): "read", ("GET", "/api/v1/chat/status"): "read",          # Ask TIA (tia.chat): reads only
     ("GET", "/api/v1/chat/conversations"): "read", ("GET", "/api/v1/chat/conversations/{cid}"): "read",
     ("DELETE", "/api/v1/chat/conversations/{cid}"): "read", ("POST", "/api/v1/chat/conversations/{cid}/turns/{seq}/page"): "read",

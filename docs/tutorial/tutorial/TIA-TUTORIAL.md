@@ -220,12 +220,9 @@ Take the first row. The statement service's call on line 9 of `client.py` uses t
 
 **How sure is TIA?** Every link carries a label saying how it was established. "Confirmed in the source code" is the strongest. When TIA can only infer a link, for example because a path matches but the code does not say which service it is calling, it labels the link *inferred* and treats anything that depends on it as a lead to check, not a fact. When it cannot link a call at all, it says so.
 
-Here are the four calls it did **not** link, and why:
+4 of the links are web pages asking **their own service** for data, written without a server address because the browser fills it in. The page and the service live in one repository, so TIA links the page to the service next to it, and labels the link *inferred*: a lead to check, not a fact.
 
-| The call | Why it was not linked |
-|---|---|
-
-All four are web pages asking their own service for data, written without a server address because the browser fills it in. TIA does not guess where they go. It lists them, and the report says the connections may be incomplete. That honesty is deliberate: a missing link is shown as missing, never hidden.
+Every call was linked. Had one not been (an address computed while the program runs, say), TIA would list it with the reason and say the connections may be incomplete: a missing link is shown as missing, never hidden.
 
 **In short**
 
@@ -572,7 +569,7 @@ TIA's code is in the folder `tia/`, split into ten layers. A layer may use the l
 | 2 | HTTP API, web UI and agent surfaces | Every way in: the REST API and web UI, sign-in, permissions on each request, the shareable report page, MCP for coding assistants, Ask TIA (questions in plain words, answered from the same views; `chat`) and the Knowledge Fabric adapter. | 28 |
 | 3 | Orchestration, ingestion and jobs | Turns a request into work: resolves revisions, registers and syncs repositories, queues jobs and runs an analysis end to end, the same way for the UI, the API and a pull-request webhook. | 15 |
 | 4 | Source-control and change-management connectors | Talks to the outside on the platform's behalf: webhooks in, pull-request comments and check runs out, repository permissions mirrored from the host, ServiceNow change records, and the Neo4j mirror of the graph for Knowledge Fabric. | 12 |
-| 5 | Impact engine and tester views | The deterministic core: diff the change, follow its whole impact through the graph (`reach`: one pass, whatever the repository's size; or within limits an organisation sets), attach evidence, score with the rule table, and turn the result into the report and the tester views (test scope, regression test selection, configuration checks, coverage, automation inventory, tester pack, graph questions). | 23 |
+| 5 | Impact engine and tester views | The deterministic core: diff the change, follow its whole impact through the graph (`reach`: one pass, whatever the repository's size; or within limits an organisation sets), attach evidence, score with the rule table, and turn the result into the report and the tester views (test scope, regression test selection, configuration checks, coverage, automation inventory, tester pack, graph questions). | 24 |
 | 6 | Graph and identity resolution | Connects facts from many repositories into one typed graph: who calls which endpoint, which code reads which table, with the resolution strategy and evidence on every edge, plus the use-case structure (screens, elements, locators, requests, fields, rules). | 9 |
 | 7 | Extraction (language adapters) | Reads code as bytes and parses it into facts (endpoints, call sites, functions, schemas, tables, tests, UI elements). | 25 |
 | 8 | Tenancy, identity and persistence | Everything stored, and who it belongs to: tenant-bound database transactions, the analysis and evidence store with its audit chain, tenants and their configuration, users, roles, secrets and customer keys, retention and backup. | 11 |

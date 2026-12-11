@@ -375,6 +375,42 @@ When your pipelines push evidence to TIA (see the [administrator guide](ADMIN-GU
   * A removed or retyped field, a new enum value or a topic no longer produced reaches every known consumer, with the evidence (`E1` code, `E2` declaration).
   * A topic that no analysed repository consumes is reported as an unknown.
 
+### An OpenAPI document and the code it describes
+
+TIA joins each operation of an OpenAPI or Swagger file (any name: `docs/api.yaml`, `src/main/resources/openapi.yml`) to the endpoint the
+code serves, so the document and the code are one endpoint in the graph:
+
+* **By route.** The same method and path. The path of the document's `servers:` URL counts (`url: http://host/clinic/api` serves
+  `/owners` at `/clinic/api/owners`), and so does a Spring `server.servlet.context-path`.
+* **By operation id, when the framework routes the document.** Connexion: `operationId: app.get_pets` (or
+  `x-openapi-router-controller: handlers.pets` with `operationId: remove`) is that Python function. openapi-generator "API first": the
+  controller that implements the generated interface (`OwnerRestController implements OwnersApi`) and has the method of the operation id.
+  The endpoint is marked *routed by the specification*, and a change to that function reaches it. An operation id that matches several
+  functions is listed as an unknown, never guessed.
+
+The document is a node of the graph (`specification`, with its title and version) that describes its endpoints. Where the document and the
+code disagree, the pull request is told what it adds (low findings): a parameter, response field or error status on one side only, **an
+endpoint the code serves that the document does not list**, **an endpoint the document lists that the code does not serve**, and an
+operation the code serves **at another path** (both paths are named). Routes that serve the documentation itself (`/swagger/*`) do not count.
+
+**Everything about one endpoint** (`GET /api/v1/graph/endpoint` with `endpoint` set to the method and path, the `describe_endpoint` MCP tool, or
+`describe_endpoint` in the Python client) gives a tester or a testing agent both sides in one answer:
+
+* where it is: the handler (file and line) and the operation in the document (file and line), and whether the document is followed:
+  *documented*, *undocumented*, *no_specification* or *specification_only*;
+* the inputs: for each one, its type, whether it is mandatory and its rules, plus the document's description, example and default, and
+  valid and invalid values (the document's example is used where TIA cannot make a value from a pattern);
+* the request body, the response and its fields (with descriptions), and every documented response with its headers;
+* the errors: each status, whether the document lists it and whether the code returns it (with the code line);
+* how to call it: security schemes, servers, content types, and a **sample request** to send as it is;
+* drift for this endpoint;
+* what it runs on: the tables and columns its handler reads and writes, other services' endpoints it calls, the functions on the way;
+* who uses it: consumers, screens and tests;
+* the generated test cases.
+
+Sample values are TIA's, not business data. A documented error the code is not seen to return is *unverified*, not wrong: it may come from
+an exception handler or the framework.
+
 ### A front end and its back end
 
 Register the front end and the back end (as separate repositories or one). TIA links each call the front end makes to the back-end route
@@ -424,10 +460,11 @@ Coding and testing assistants read TIA through its MCP server (`POST /mcp`). Eve
 | `check_test_case` | what one test case covers and misses |
 | `get_shared_components` | components many entry points depend on, and rule gaps |
 | `query_graph` | a direct question about one component (section 2, *Ask the graph*) |
+| `describe_endpoint` | everything about one endpoint: code and OpenAPI document side by side, inputs, errors, a sample request, data, consumers, tests (4e) |
 | `get_business_impact` | for one analysis: the products, Knowledge Fabric systems and business test cases it reaches (4a, *Business test cases*) |
 
 * An assistant should cite the analysis id and narrate only what the answer contains, including its unknowns and limits.
-* The same calls exist in the REST API and in the Python client (`tia_client`): `tester_pack`, `coverage`, `api_inventory`, `ui_inventory`, `check_test_case`, `shared_components`, `consumers_of`, `dependencies_of`, `tests_covering`, `covered_by_test`, `agent_answer`.
+* The same calls exist in the REST API and in the Python client (`tia_client`): `tester_pack`, `coverage`, `api_inventory`, `ui_inventory`, `check_test_case`, `shared_components`, `consumers_of`, `dependencies_of`, `tests_covering`, `covered_by_test`, `describe_endpoint`, `agent_answer`.
 
 ## 4g2. Ask TIA (chat)
 

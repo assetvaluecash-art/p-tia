@@ -236,6 +236,16 @@ Request body:
 | `depth` | query | integer | no |
 | `limit` | query | integer | no |
 
+### `GET /api/v1/graph/endpoint`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  Everything TIA knows about one endpoint, for a tester or a testing agent: the handler in the code and the operation in the OpenAPI document (joined on the endpoint), inputs with their rules, descriptions, examples and generated values, the response, errors (documented, returned by the code, or both), security, servers, a sample request, where the document and the code disagree, the data the handler reads and writes, consumers, screens, tests and generated test cases. endpoint: 'METHOD /path' or a node id. status is ok, ambiguous (candidates listed) or not_found.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `endpoint` | query | string | yes |
+| `repository` | query | string|null | no |
+| `limit` | query | integer | no |
+
 ### `GET /api/v1/graph/flows`
 
 **Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  The execution flow of entry points (handler, the code it runs with each step's design role, the services it calls, the data it reads and writes, the rules it applies) and the design of each service (controllers, models, main entities).

@@ -1,7 +1,7 @@
 # TIA graph schema
 
 *Generated from [tia/graphschema.py](../../../tia/graphschema.py) by `tools/gen_graph_schema.py`; do not edit by hand (a test fails when it is out of
-date). Schema version `gs-4`.*
+date). Schema version `gs-5`.*
 
 Written for the people who decide how TIA's knowledge is represented, and for anyone who queries it (Knowledge Fabric agents, Cypher, the
 API). This is the fixed representation every use case is answered from (regression selection, automation, API testing, execution flow: see [USER-GUIDE.md](USER-GUIDE.md)). It changes only by a
@@ -44,7 +44,7 @@ Only relationships with an impact direction carry a change. A relationship marke
 | Type | Neo4j label | Meaning | Properties |
 |---|---|---|---|
 | `service` | `TiaService` | A deployable service (one per analysed repository). | `service`, `repo` |
-| `endpoint` | `TiaEndpoint` | An HTTP API entry point a service exposes. | `method`, `route`, `path`, `repo`, `service`, `file`, `line`; when declared: `summary`, `deprecated` |
+| `endpoint` | `TiaEndpoint` | An HTTP API entry point a service exposes. | `method`, `route`, `path`, `repo`, `service`, `file`, `line`; when declared: `summary`, `deprecated`, `spec_file`, `spec_line`, `routed_by` |
 | `function` | `TiaFunction` | A function or method (qualified name). | `name`, `repo`, `service`, `file`, `line` |
 | `type` | `TiaType` | A class, interface or record (for inheritance). | `name`, `kind`, `repo`, `file`, `line` |
 | `schema` | `TiaSchema` | A request or response body type declared in code or OpenAPI. | `name`, `repo`, `file`, `line` |
@@ -87,7 +87,8 @@ Only relationships with an impact direction carry a change. A relationship marke
 | `request` | `TiaRequest` | What an endpoint accepts: its parameters and request body. | `name`, `body_schema`, `repo`, `service` |
 | `response` | `TiaResponse` | What an endpoint answers: body schema, success status, shape, error statuses. | `name`, `schema`, `success_status`, `shape`, `error_statuses`, `repo`, `service` |
 | `field` | `TiaField` | One input or output field with its definition: where it goes (path, query, header, body), type, required, allowed values and limits. *(many per parent: left out of overview pictures)* | `name`, `in`, `field_type`, `required`, `multi`, `nullable`, `repo`, `service`; when declared: `allowed_values`, `max_length`, `min_length`, `minimum`, `maximum`, `exclusive_minimum`, `exclusive_maximum`, `pattern`, `format` |
-| `doc` | `TiaDoc` | What the OpenAPI document says about an operation: summary, description, tags and operation id. Shown to readers; never used to match or link anything. *(many per parent: left out of overview pictures)* | `name`, `summary`, `description`, `tags`, `operation_id`, `repo`, `service`, `file`, `line` |
+| `specification` | `TiaSpecification` | An OpenAPI / Swagger document of a repository (one YAML or JSON file): its title and version, and the endpoints it describes. | `name`, `repo`, `service`, `file`; when declared: `title`, `version` |
+| `doc` | `TiaDoc` | What the OpenAPI document says about an operation: summary, description, tags and operation id. Shown to readers; never used to match or link anything. *(many per parent: left out of overview pictures)* | `name`, `summary`, `description`, `tags`, `operation_id`, `repo`, `service`, `file`, `line`; when declared: `controller` |
 | `error` | `TiaError` | An error response of an endpoint: its status (409, 4XX, default), what the documentation says it means, and its body schema. Documented in a specification, returned by the code, or both. | `name`, `status`, `description`, `schema`, `source`, `documented`, `repo`, `service`, `file`, `line` |
 | `example` | `TiaExample` | An example or expected response: from the OpenAPI specification, or what a test asserts about the response (partial when the test checks only some fields). The body is JSON text. *(many per parent: left out of overview pictures)* | `name`, `status`, `body_json`, `partial`, `source`, `repo`, `service`, `file`, `line`; when declared: `test` |
 
@@ -128,6 +129,7 @@ Only relationships with an impact direction carry a change. A relationship marke
 | `RETURNS_ERROR` | `endpoint` | `error` | not traversed | An error response the endpoint documents or returns (plan B5). |
 | `DOCUMENTED_BY` | `endpoint` | `doc` | not traversed | The OpenAPI description of the endpoint's operation (plan B4). |
 | `HAS_EXAMPLE` | `response` | `example` | not traversed | An example or expected response. |
+| `DESCRIBES` | `specification` | `endpoint` | not traversed | The OpenAPI document describes the endpoint (the evidence is the operation's line in it). An endpoint the code also declares is the same node: the document and the code are joined on it. |
 | `APPLIES_RULE` | `function` | `rule` | not traversed | The function applies the business rule. |
 
 Every relationship also records its evidence: `status` (`source_confirmed`, `contract_confirmed`, `runtime_observed`, `inferred`, ...), the `strategy` that found it, the inference `rule` when it is inferred, and the repository, file, line and commit it came from.

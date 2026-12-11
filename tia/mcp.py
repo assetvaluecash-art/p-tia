@@ -81,6 +81,16 @@ TOOLS += [
           "Always report the answer's 'limits'.",
           {"question": {"type": "string", "enum": ["consumers", "dependencies", "tests", "covers"]}, "component": {"type": "string"},
            "repository": {"type": "string"}, "limit": {"type": "integer"}}, ("question", "component")),
+    _tool("describe_endpoint", "Everything known about one endpoint",
+          "One endpoint with the code and its OpenAPI document side by side: handler file:line and operation file:line (routed_by "
+          "'openapi' when the framework routes the document's operation to the handler), documentation_status (documented, undocumented, "
+          "no_specification, specification_only), inputs with type, mandatory, rules, description, example, valid and invalid values; "
+          "request body, response fields, documented responses, errors (documented / returned_by_code with the code line), security "
+          "schemes, servers, content types, a sample_request to send, drift between document and code, the data the handler reads and "
+          "writes, the other services it calls, consumers, screens, tests and generated test_cases. Sample values are TIA's, not business "
+          "data; 'documented but not returned_by_code' is unverified, not wrong. Report its notes.",
+          {"endpoint": {"type": "string", "description": "e.g. 'POST /owners' or a node id"}, "repository": {"type": "string"},
+           "limit": {"type": "integer"}}, ("endpoint",)),
     _tool("get_business_impact", "Business impact of an analysis (Knowledge Fabric)",
           "The business side of a change, when the tenant's Knowledge Fabric bridge is on: the products (domain > product line) the change "
           "reaches, the Knowledge Fabric Systems the affected services "

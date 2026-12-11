@@ -4734,6 +4734,87 @@
     "x-tia-permission": "read"
    }
   },
+  "/api/v1/graph/endpoint": {
+   "get": {
+    "description": "Everything TIA knows about one endpoint, for a tester or a testing agent: the handler in the code and the operation in the\nOpenAPI document (joined on the endpoint), inputs with their rules, descriptions, examples and generated values, the response,\nerrors (documented, returned by the code, or both), security, servers, a sample request, where the document and the code\ndisagree, the data the handler reads and writes, consumers, screens, tests and generated test cases. endpoint: 'METHOD /path'\nor a node id. status is ok, ambiguous (candidates listed) or not_found.",
+    "operationId": "graph_endpoint_api_v1_graph_endpoint_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "endpoint",
+      "required": true,
+      "schema": {
+       "title": "Endpoint",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "repository",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Repository"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-tia-readable-repos",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Tia-Readable-Repos"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Graph Endpoint",
+    "x-tia-permission": "read"
+   }
+  },
   "/api/v1/graph/flows": {
    "get": {
     "description": "The execution flow of entry points (handler, the code it runs with each step's design role, the services it calls, the data it\nreads and writes, the rules it applies) and the design of each service (controllers, models, main entities).",

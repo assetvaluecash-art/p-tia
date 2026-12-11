@@ -1687,7 +1687,7 @@ def merge_specifications(out: RepoExtract) -> None:
     spec_fields = {s.name: s.fields for s in out.schemas if s.file.lower().endswith((".yaml", ".yml", ".json"))}
 
     def contract(s):
-        return {"params": [{k: p.get(k) for k in ("name", "in", "type", "required")} for p in s.params],
+        return {"params": [dict(p) for p in s.params if p.get("name")],      # with their rules: inputs when the code declares none
                 "success_status": s.success_status, "request_schemas": list(s.request_schemas), "response_schema": s.response_schema,
                 "request_fields": {k: v.get("type") for n in s.request_schemas for k, v in (spec_fields.get(n) or {}).items()},
                 "response_fields": {k: v.get("type") for k, v in (spec_fields.get(s.response_schema) or {}).items()}}

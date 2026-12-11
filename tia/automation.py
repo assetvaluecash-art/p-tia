@@ -18,11 +18,11 @@ from typing import Optional
 from .models import normalize_path
 
 BOOL = {"bool", "boolean", "Boolean"}
-INT = {"int", "Integer", "long", "Long", "short", "Short", "byte", "BigInteger", "conint", "PositiveInt", "NegativeInt"}
+INT = {"int", "integer", "Integer", "long", "Long", "short", "Short", "byte", "BigInteger", "conint", "PositiveInt", "NegativeInt"}
 NUM = {"float", "double", "Double", "Float", "Decimal", "BigDecimal", "confloat", "condecimal", "number"}
 DATE = {"date", "LocalDate"}
 DATETIME = {"datetime", "LocalDateTime", "OffsetDateTime", "ZonedDateTime", "Instant"}
-STR = {"str", "String", "constr", "EmailStr", "UUID", "uuid", "AnyUrl", "HttpUrl", "text", "email", "password", "tel", "search", "url"}
+STR = {"str", "string", "String", "constr", "EmailStr", "UUID", "uuid", "AnyUrl", "HttpUrl", "text", "email", "password", "tel", "search", "url"}
 MAX_CASES = 200
 
 

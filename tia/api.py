@@ -2072,6 +2072,23 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             return {"question": question, "asked": component, "status": "not_found", "results": [], "hint": "No repository to search."}
         return scrub_json(ask_graph(g, question, component, repository, limit))[0]
 
+    @app.get("/api/v1/graph/endpoint")
+    def graph_endpoint(endpoint: str, repository: Optional[str] = None, limit: int = 50, x_tia_readable_repos: Optional[str] = Header(None)):
+        """Everything TIA knows about one endpoint, for a tester or a testing agent: the handler in the code and the operation in the
+        OpenAPI document (joined on the endpoint), inputs with their rules, descriptions, examples and generated values, the response,
+        errors (documented, returned by the code, or both), security, servers, a sample request, where the document and the code
+        disagree, the data the handler reads and writes, consumers, screens, tests and generated test cases. endpoint: 'METHOD /path'
+        or a node id. status is ok, ambiguous (candidates listed) or not_found."""
+        from .endpointcard import describe
+        if not endpoint.strip() or len(endpoint) > 500:
+            raise HTTPException(400, "endpoint must be 1-500 characters")
+        if repository:
+            require_repo(repository)
+        ex, g = tester_scope(None, x_tia_readable_repos)
+        if not ex:
+            return {"asked": endpoint, "status": "not_found", "hint": "No repository to search."}
+        return scrub_json(describe(ex, g, endpoint, repository, max(1, min(int(limit), 500))))[0]
+
     # ---- Ask TIA: a question in plain words, answered from the views above (tia.chat; docs/plans/CHAT-PLAN.md) ---------------------
     chat_cache = chatmod.IndexCache(size=64)
 
@@ -2980,6 +2997,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
                  "check_test_case": lambda a: via(coverage_test_case, TestCaseIn(**{k: v for k, v in a.items() if k != "repositories"}), a.get("repositories")),
                  "get_shared_components": lambda a: via(graph_shared_components, 2, int(a.get("limit") or 100)),
                  "query_graph": lambda a: via(graph_query, a["question"], a["component"], a.get("repository"), int(a.get("limit") or 200)),
+                 "describe_endpoint": lambda a: via(graph_endpoint, a["endpoint"], a.get("repository"), int(a.get("limit") or 50)),
                  "get_business_impact": lambda a: (lambda rep: {"analysis_id": rep["analysis_id"], "status": rep["status"],
                                                                  "business_impact": rep.get("business_impact"),
                                                                  "unknowns": [u for u in rep.get("unknowns", []) if u["area"].startswith("kf_")]})(tool_report(a))}

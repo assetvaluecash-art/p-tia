@@ -196,9 +196,32 @@ def _examples(resp) -> list:
     return [x for x in out if len(json.dumps(x, default=str)) <= MAX_EXAMPLE]
 
 
-def _line_of(text: str, needle: str) -> int:
-    i = text.find(needle)
-    return text.count("\n", 0, i) + 1 if i >= 0 else 1
+def _key_at(text: str, key: str, start: int = 0) -> int:
+    """Offset of a mapping key written on its own line (YAML `  /pets:`, `'/pets':`, JSON `"/pets":`), from start; -1 when absent.
+    A plain substring search would find `/pets:` inside `/owners/{id}/pets:`."""
+    m = re.compile(r"""(?m)^[ \t]*[{,]?[ \t]*["']?""" + re.escape(str(key)) + r"""["']?[ \t]*:""").search(text, start)
+    if m is None:                                                    # one-line JSON: no key starts a line
+        m = re.compile(r'"' + re.escape(str(key)) + r'"\s*:').search(text, start)
+    return m.start() if m else -1
+
+
+def _line_at(text: str, offset: int) -> int:
+    return text.count("\n", 0, offset) + 1 if offset >= 0 else 1
+
+
+def server_prefix(spec: dict) -> str:
+    """OpenAPI 3: the path of the servers' URL is part of every route (`url: https://host/petclinic/api` serves /owners at
+    /petclinic/api/owners). Used only when every server agrees on one literal path; a templated path ({basePath}) is not guessed."""
+    urls = [s.get("url") for s in (spec.get("servers") or []) if isinstance(s, dict) and isinstance(s.get("url"), str)]
+    paths = set()
+    for u in urls:
+        rest = u.split("://", 1)[1] if "://" in u else u
+        path = "/" + rest.split("/", 1)[1] if "://" in u and "/" in rest else (rest if rest.startswith("/") else "")
+        paths.add(path.split("?")[0].rstrip("/"))
+    if len(paths) != 1:
+        return ""
+    p = paths.pop()
+    return "" if "{" in p else p
 
 
 def _text(v, limit: int):
@@ -225,6 +248,137 @@ def _body_schema(resp: dict):
     return sch if isinstance(sch, dict) else ((resp or {}).get("schema") if isinstance((resp or {}).get("schema"), dict) else None)
 
 
+MAX_TESTING_ITEMS = 60
+
+
+def _small(v):
+    """A default / example value kept for a tester: scalars and small structures only."""
+    if isinstance(v, (str, int, float, bool)) or v is None:
+        return v if not isinstance(v, str) else v[:300]
+    return v if len(json.dumps(v, default=str)) <= MAX_EXAMPLE else None
+
+
+def _field_docs(schema, refs, depth: int = 0) -> dict:
+    """What a body schema says about each field beyond its type and rules: description, example, default, format, read-only.
+    Local references are followed (one level of nesting is named parent.child)."""
+    sch, _ = refs.deref(schema) if isinstance(schema, dict) else ({}, None)
+    if sch.get("type") == "array" and isinstance(sch.get("items"), dict):
+        sch, _ = refs.deref(sch["items"])
+    out = {}
+    for name, raw in list((sch.get("properties") or {}).items())[:MAX_TESTING_ITEMS]:
+        f, _ = refs.deref(raw) if isinstance(raw, dict) else ({}, None)
+        d = {k: v for k, v in (("description", _text(f.get("description"), MAX_ERROR_DESCRIPTION)), ("example", _small(f.get("example"))),
+                                ("default", _small(f.get("default"))), ("format", f.get("format") if isinstance(f.get("format"), str) else None),
+                                ("read_only", True if f.get("readOnly") else None), ("write_only", True if f.get("writeOnly") else None))
+             if v is not None}
+        if d:
+            out[str(name)] = d
+        if depth == 0 and isinstance(raw, dict):
+            for k, v in _field_docs(raw, refs, 1).items():
+                out[f"{name}.{k}"] = v
+    return out
+
+
+def _security_schemes(spec: dict) -> dict:
+    """name -> how a tester authenticates: type, where the credential goes, the scheme, the token URL and scopes."""
+    raw = ((spec.get("components") or {}).get("securitySchemes") or spec.get("securityDefinitions") or {})
+    out = {}
+    for name, sc in list(raw.items())[:20] if isinstance(raw, dict) else []:
+        if not isinstance(sc, dict):
+            continue
+        d = {k: sc[k] for k in ("type", "in", "name", "scheme", "bearerFormat", "openIdConnectUrl", "flow", "authorizationUrl",
+                                "tokenUrl") if isinstance(sc.get(k), str)}
+        for fname, flow in ((sc.get("flows") or {}).items() if isinstance(sc.get("flows"), dict) else []):
+            if isinstance(flow, dict):
+                d.setdefault("flows", {})[fname] = {k: flow[k] for k in ("authorizationUrl", "tokenUrl") if isinstance(flow.get(k), str)}
+                if isinstance(flow.get("scopes"), dict):
+                    d["flows"][fname]["scopes"] = sorted(map(str, flow["scopes"]))[:MAX_TESTING_ITEMS]
+        if isinstance(sc.get("scopes"), dict):
+            d["scopes"] = sorted(map(str, sc["scopes"]))[:MAX_TESTING_ITEMS]
+        if isinstance(sc.get("description"), str):
+            d["description"] = _text(sc["description"], MAX_ERROR_DESCRIPTION)
+        out[str(name)] = d
+    return out
+
+
+def _servers(spec: dict) -> list:
+    if "openapi" in spec:
+        return [{"url": x["url"], **({"description": _text(x.get("description"), 200)} if x.get("description") else {})}
+                for x in (spec.get("servers") or []) if isinstance(x, dict) and isinstance(x.get("url"), str)][:5]
+    host = spec.get("host")
+    if not isinstance(host, str):
+        return []
+    return [{"url": f"{sch}://{host}{spec.get('basePath') or ''}"} for sch in (spec.get("schemes") or ["https"]) if isinstance(sch, str)][:5]
+
+
+def testing_details(spec: dict, item: dict, op: dict, refs, security, schemes: dict, servers: list) -> dict:
+    """What a test agent needs beyond the contract (11 Dec 2026): content types, servers, how to authenticate, what each parameter and
+    body field means with its default and example, request examples, what every response (success too) means, and external docs.
+    Shown and handed to testing agents; never compared as contract (a reworded description is not a change for consumers)."""
+    out: dict = {}
+    body, _ = refs.deref(op.get("requestBody") or {})
+    consumes = list((body.get("content") or {}).keys()) or op.get("consumes") or spec.get("consumes") or []
+    produces = set(op.get("produces") or spec.get("produces") or [])
+    responses = {}
+    for code, raw in (op.get("responses") or {}).items():
+        r, _ = refs.deref(raw)
+        produces |= set((r.get("content") or {}).keys())
+        d = {k: v for k, v in (("description", _text(r.get("description"), MAX_ERROR_DESCRIPTION)),
+                                ("headers", sorted(map(str, r.get("headers") or {}))[:20] or None)) if v}
+        if d:
+            responses[str(code)] = d
+    params = []
+    for raw in (item.get("parameters") or []) + (op.get("parameters") or []):
+        prm, external = refs.deref(raw)
+        if external or not isinstance(prm, dict) or prm.get("in") == "body":
+            continue
+        sch = prm.get("schema") if isinstance(prm.get("schema"), dict) else prm
+        d = {k: v for k, v in (("description", _text(prm.get("description"), MAX_ERROR_DESCRIPTION)),
+                                ("example", _small(prm.get("example", sch.get("example")))), ("default", _small(sch.get("default"))),
+                                ("format", sch.get("format") if isinstance(sch.get("format"), str) else None),
+                                ("deprecated", True if prm.get("deprecated") else None)) if v is not None}
+        if d:
+            params.append({"name": prm.get("name"), "in": prm.get("in"), **d})
+    req_examples, field_docs = [], {}
+    for mime, c in (body.get("content") or {}).items():
+        if isinstance(c, dict):
+            if "example" in c:
+                req_examples.append(c["example"])
+            req_examples += [x["value"] for x in (c.get("examples") or {}).values() if isinstance(x, dict) and "value" in x]
+            if "json" in str(mime) and isinstance(c.get("schema"), dict):
+                field_docs = field_docs or _field_docs(c["schema"], refs)
+                if not req_examples and "example" in c["schema"]:
+                    req_examples.append(c["schema"]["example"])
+    for raw in (op.get("parameters") or []):                         # Swagger 2 body parameter
+        prm, _ = refs.deref(raw)
+        if isinstance(prm, dict) and prm.get("in") == "body" and isinstance(prm.get("schema"), dict):
+            field_docs = field_docs or _field_docs(prm["schema"], refs)
+            if "example" in prm["schema"]:
+                req_examples.append(prm["schema"]["example"])
+    req_examples = [x for x in (_small(x) for x in req_examples) if x is not None][:5]
+    resp_docs = {}
+    for code, raw in (op.get("responses") or {}).items():
+        if str(code).startswith("2"):
+            r, _ = refs.deref(raw)
+            sch = _body_schema(r)
+            if isinstance(sch, dict):
+                resp_docs = _field_docs(sch, refs)
+            break
+    used = {k for req in (security or []) if isinstance(req, dict) for k in req}
+    ext = op.get("externalDocs") if isinstance(op.get("externalDocs"), dict) else None
+    for k, v in (("consumes", list(consumes)[:10]), ("produces", sorted(produces)[:10]), ("servers", servers),
+                 ("security_schemes", {k: schemes[k] for k in sorted(used) if k in schemes}), ("parameters", params[:MAX_TESTING_ITEMS]),
+                 ("request_body", {k2: v2 for k2, v2 in (("required", bool(body.get("required")) if body else None),
+                                                          ("description", _text(body.get("description"), MAX_ERROR_DESCRIPTION)),
+                                                          ("examples", req_examples or None), ("fields", field_docs or None))
+                                   if v2 is not None} or None),
+                 ("response_fields", resp_docs), ("responses", responses),
+                 ("external_docs", ext.get("url") if ext and isinstance(ext.get("url"), str) else None)):
+        if v:
+            out[k] = v
+    return out
+
+
 def extract_openapi(repo: str, service: str, path: str, text: str, strip: tuple = ()) -> RepoExtract:
     out = RepoExtract(repo=repo, service=service, commit="", extractor_version=EXTRACTOR_VERSION)
     if len(text) > MAX_SPEC:
@@ -245,16 +399,22 @@ def extract_openapi(repo: str, service: str, path: str, text: str, strip: tuple 
         if isinstance(s, dict):
             if isinstance(s.get("enum"), list) and s.get("type") in ("string", "integer"):
                 out.enums[name] = [x for x in s["enum"] if isinstance(x, (str, int))]
-            out.schemas.append(schema_record(name, s, repo, service, path, _line_of(text, f"{name}:"), refs.schema_name))
+            out.schemas.append(schema_record(name, s, repo, service, path, _line_at(text, _key_at(text, name)), refs.schema_name))
     if not isinstance(spec.get("paths"), dict):
         return out                                                     # a component library: its schemas only
-    base = "" if "openapi" in spec else (spec.get("basePath") or "").rstrip("/")
+    base = server_prefix(spec) if "openapi" in spec else (spec.get("basePath") or "").rstrip("/")
+    info = spec.get("info") if isinstance(spec.get("info"), dict) else {}
+    api = {k: v for k, v in (("api_title", _text(info.get("title"), MAX_SUMMARY)),
+                             ("api_version", _text(str(info["version"]) if info.get("version") is not None else None, 40))) if v}
     root_sec = spec.get("security")
+    schemes, servers = _security_schemes(spec), _servers(spec)
     for p, item in spec["paths"].items():
         item, _ = refs.deref(item)
         if not isinstance(item, dict) or not str(p).startswith("/"):
             continue
         shared = item.get("parameters") or []
+        at = _key_at(text, p)
+        controller = item.get("x-openapi-router-controller")
         for m in METHODS:
             op = item.get(m)
             if not isinstance(op, dict):
@@ -262,7 +422,7 @@ def extract_openapi(repo: str, service: str, path: str, text: str, strip: tuple 
             full = base + p
             np_ = normalize_path(full, strip)
             oid = op.get("operationId") or f"{m.upper()} {full}"
-            line = _line_of(text, f"{p}:")
+            line = _line_at(text, _key_at(text, m, at) if at >= 0 else -1)      # the operation's own line (get:, post:) under its path
             params, req_schema = [], None
             for raw in shared + (op.get("parameters") or []):
                 prm, external = refs.deref(raw)
@@ -329,17 +489,27 @@ def extract_openapi(repo: str, service: str, path: str, text: str, strip: tuple 
                 for ex_body in _examples(refs.deref(r)[0]):
                     out.api_examples.append({"method": m.upper(), "norm_path": np_, "status": int(code) if str(code).isdigit() else None,
                                              "body": ex_body, "partial": False, "source": "openapi", "file": path,
-                                             "line": _line_of(text, f"{p}:")})
+                                             "line": line})
             sec = op.get("security", root_sec)
             auth = sorted({f"security:{k}" + (f"[{','.join(v)}]" if v else "") for req in (sec or []) if isinstance(req, dict) for k, v in req.items()})
             tags = [str(t)[:80] for t in (op.get("tags") or []) if isinstance(t, (str, int))][:MAX_TAGS]
+            op_id = op.get("operationId") if isinstance(op.get("operationId"), str) else None
+            ctl = op.get("x-openapi-router-controller", controller)
             doc = {"summary": _text(op.get("summary"), MAX_SUMMARY), "description": _text(op.get("description"), MAX_DESCRIPTION),
-                   "tags": tags, "operation_id": op.get("operationId") if isinstance(op.get("operationId"), str) else None,
-                   "file": path, "line": line}
+                   "tags": tags, "operation_id": op_id, "file": path, "line": line,
+                   # Connexion: the controller module the operation id is relative to (where the handler is: see merge_specifications)
+                   **({"controller": ctl} if isinstance(ctl, str) and ctl else {}), **api}
+            try:
+                testing = testing_details(spec, item, op, refs, sec, schemes, servers)
+            except (TypeError, AttributeError, ValueError):            # an unusual document shape: the contract is still read
+                testing = {}
+            if testing:
+                doc["testing"] = testing
             out.endpoints.append(Endpoint(id=f"{service}:{m.upper()} {np_}", service=service, repo=repo, method=m.upper(), path=full, norm_path=np_,
                                           handler=f"openapi:{oid}", handler_id=f"{repo}:{path}::openapi:{m.upper()} {full}", file=path,
                                           line=line, response_schema=resp, request_schemas=[req_schema] if req_schema else [],
                                           params=params, response_shape=shape, success_status=status, auth=auth, source="openapi",
-                                          doc=doc if (doc["summary"] or doc["description"] or tags or doc["operation_id"]) else None,
-                                          deprecated=bool(op.get("deprecated")), errors=errors))
+                                          doc=doc if (doc["summary"] or doc["description"] or tags or doc["operation_id"] or api or doc.get("testing")) else None,
+                                          deprecated=bool(op.get("deprecated")), errors=errors,
+                                          operation=op_id.rsplit(".", 1)[-1] if op_id else None))
     return out

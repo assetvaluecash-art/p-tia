@@ -25,6 +25,16 @@ CLIENT_VERBS = {"Get": "GET", "Post": "POST", "Head": "HEAD", "PostForm": "POST"
 ROOT_CTORS = re.compile(r"^(gin\.(Default|New)|echo\.New|chi\.NewRouter|mux\.NewRouter|fiber\.New|http\.NewServeMux)$")
 
 
+
+def join_route(prefix: str, route: str) -> str:
+    """A group prefix and a route registered on it: gin joins them as paths (Group("/customers").GET(":id") is /customers/:id), so a
+    segment is never glued to the prefix; "" on a group is the group itself."""
+    if not prefix or not route:
+        return prefix + route
+    if prefix.endswith("/") or route.startswith("/"):
+        return prefix.rstrip("/") + "/" + route.lstrip("/")
+    return prefix + "/" + route
+
 def _tag(tag: str, key: str):
     m = re.search(key + r':"([^"]*)"', tag or "")
     return m.group(1) if m else None
@@ -155,7 +165,7 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
                 if v in groups:
                     base, pre = groups[v]
                     a, p = anchor(base, depth + 1)
-                    return a, p + pre
+                    return a, join_route(p, pre)
                 if v in param_idx:
                     return ("param", param_idx[v]), ""
                 if v in roots:
@@ -166,7 +176,7 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
                     a_ = node.child_by_field_name("arguments").named_children if node.child_by_field_name("arguments") is not None else []
                     if a_ and string_value(a_[0]) is not None:
                         a, p = anchor(fn_.child_by_field_name("operand"), depth + 1)
-                        return a, p + string_value(a_[0])
+                        return a, join_route(p, string_value(a_[0]))
                 if fn_ is not None and ROOT_CTORS.match(text_of(fn_)):
                     return ("root",), ""
             return ("unknown",), ""
@@ -206,7 +216,7 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
                     h = f"{name} (inline handler, line {args[-1].start_point[0] + 1})"
                     funcs.setdefault(h, fid)
                 a, pre = anchor(fn.child_by_field_name("operand")) if fn is not None and fn.type == "selector_expression" else (("unknown",), "")
-                route = pre + string_value(args[0])
+                route = join_route(pre, string_value(args[0]))
                 if not route and a[0] != "param":         # an empty route on a group passed in from outside gets its prefix later
                     route = "/"
                 add_endpoint(out, service, repo, path, verb, route, h, funcs.get(h, f"{repo}:{path}::{h}"), line, strip)

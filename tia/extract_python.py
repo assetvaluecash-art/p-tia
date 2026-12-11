@@ -203,6 +203,18 @@ def raised_statuses(node) -> list:
     """HTTP error statuses a handler raises (HTTPException(404) / status.HTTP_404_NOT_FOUND) or returns (JSONResponse(status_code=409))."""
     out = []
     for n in ast.walk(node):
+        if isinstance(n, ast.Return) and n.value is not None:
+            # Flask / Connexion: return body, 404 (also inside `x or ('Not found', 404)` and `a if c else (b, 409)`)
+            for t in ast.walk(n.value):
+                if isinstance(t, ast.Tuple) and len(t.elts) in (2, 3):
+                    st = _status_of(t.elts[1])
+                    if st and st >= 400:
+                        out.append({"status": st, "line": n.lineno})
+        if isinstance(n, ast.Call) and _call_name(n).rsplit(".", 1)[-1] == "abort" and n.args:     # flask.abort(404)
+            st = _status_of(n.args[0])
+            if st and st >= 400:
+                out.append({"status": st, "line": n.lineno})
+            continue
         call = n.exc if isinstance(n, ast.Raise) and isinstance(n.exc, ast.Call) else n.value if isinstance(n, ast.Return) and isinstance(n.value, ast.Call) else None
         if call is None or not _call_name(call).endswith(("HTTPException", "Response", "JSONResponse")):
             continue
@@ -1566,11 +1578,71 @@ def flag_duplicate_routes(out: RepoExtract) -> None:
                                                  "changes cannot be told apart between them (an include prefix TIA cannot read?)"})
 
 
+_API_INTERFACE = re.compile(r"Api(Delegate|Controller)?$")     # what openapi-generator names the interface a controller implements
+
+
+def operation_handlers(out: RepoExtract) -> dict:
+    """Specified operations served by a function the code never routes itself: the framework routes the specification to it.
+    * Connexion (Python): operationId `app.get_pets` (or `x-openapi-router-controller: app` with `get_pets`) is function get_pets of module
+      app; a class method (`api.Pets.search`) works too.
+    * openapi-generator "API first" (Java / Kotlin): the controller implements the generated interface (OwnersApi, PetsApiDelegate) whose
+      method of the operation id carries the mapping; the interface itself is generated at build time, so only its implementation is in
+      the repository.
+    -> {spec endpoint id: Function}. Only an unambiguous match links; several candidates are listed as an unknown, never guessed."""
+    from .testcases import is_test_path
+    funcs = [f for f in out.functions if not is_test_path(f.file)]
+    py_by_qual: dict = {}
+    jv_by_name: dict = {}
+    api_classes = {t.name for t in out.types if any(_API_INTERFACE.search(b) for b in t.bases)}
+    for f in funcs:
+        if f.file.endswith(".py"):
+            mod = f.file[:-3].replace("/", ".")
+            mod = mod[: -len(".__init__")] if mod.endswith(".__init__") else mod
+            py_by_qual.setdefault(f.qualname, []).append((mod, f))
+        elif f.file.endswith((".java", ".kt")) and "." in f.qualname:
+            cls, _, meth = f.qualname.rpartition(".")
+            if cls.rsplit(".", 1)[-1] in api_classes:
+                jv_by_name.setdefault(meth, []).append(f)
+    out_map: dict = {}
+    for e in out.endpoints:
+        if e.source != "openapi" or not e.doc or not e.doc.get("operation_id"):
+            continue
+        oid = e.doc["operation_id"].strip()
+        ctl = (e.doc.get("controller") or "").strip()
+        full = f"{ctl}.{oid}" if ctl and not oid.startswith(ctl + ".") else oid
+        cands: list = []
+        if "." in full:                                       # Connexion: module path, then the function (or Class.method)
+            parts = full.split(".")
+            for k in range(len(parts) - 1, 0, -1):
+                mod, qual = ".".join(parts[:k]), ".".join(parts[k:])
+                cands = [f for m, f in py_by_qual.get(qual, []) if m == mod or m.endswith("." + mod)]
+                if cands:
+                    break
+        else:
+            cands = jv_by_name.get(oid, [])
+        if len(cands) == 1:
+            out_map[e.id] = cands[0]
+        elif len(cands) > 1:
+            out.route_unknowns.append({"file": e.file, "line": e.line, "kind": "spec_operation",
+                                       "reason": f"{e.method} {e.path}: operation '{oid}' matches {len(cands)} functions "
+                                                 f"({', '.join(sorted(f.file + ':' + str(f.line) for f in cands)[:3])}); none is linked"})
+    return out_map
+
+
 def merge_specifications(out: RepoExtract) -> None:
     """The same endpoint declared by the code and by an OpenAPI document: one endpoint with the code's structure, and the document's
-    description, deprecation and documented errors. What the document declares is kept in spec_contract to compare (drift)."""
+    description, deprecation and documented errors. What the document declares is kept in spec_contract to compare (drift).
+    An operation the code does not route itself but serves (Connexion, openapi-generator interfaces: ``operation_handlers``) becomes
+    a code endpoint routed by the specification (routed_by "openapi"): its handler is that function, so a change to it reaches the
+    endpoint, its consumers and its tests."""
     spec_by_id = {e.id: e for e in out.endpoints if e.source == "openapi"}
     spec_fields = {s.name: s.fields for s in out.schemas if s.file.lower().endswith((".yaml", ".yml", ".json"))}
+
+    def contract(s):
+        return {"params": [{k: p.get(k) for k in ("name", "in", "type", "required")} for p in s.params],
+                "success_status": s.success_status, "request_schemas": list(s.request_schemas), "response_schema": s.response_schema,
+                "request_fields": {k: v.get("type") for n in s.request_schemas for k, v in (spec_fields.get(n) or {}).items()},
+                "response_fields": {k: v.get("type") for k, v in (spec_fields.get(s.response_schema) or {}).items()}}
     code_ids = set()
     for e in out.endpoints:
         if e.source != "code":
@@ -1581,12 +1653,18 @@ def merge_specifications(out: RepoExtract) -> None:
             continue
         e.doc, e.deprecated, e.errors = s.doc, e.deprecated or s.deprecated, [dict(x) for x in s.errors]
         e.spec_file, e.spec_line = s.file, s.line
-        e.spec_contract = {
-            "params": [{k: p.get(k) for k in ("name", "in", "type", "required")} for p in s.params],
-            "success_status": s.success_status, "request_schemas": list(s.request_schemas), "response_schema": s.response_schema,
-            "request_fields": {k: v.get("type") for n in s.request_schemas for k, v in (spec_fields.get(n) or {}).items()},
-            "response_fields": {k: v.get("type") for k, v in (spec_fields.get(s.response_schema) or {}).items()},
-        }
+        e.spec_contract = contract(s)
+    routed = operation_handlers(out)
+    taken = {e.handler_id for e in out.endpoints if e.source == "code"}
+    for sid, f in sorted(routed.items()):
+        s = spec_by_id[sid]
+        if sid in code_ids or f.id in taken:      # the code routes it itself (by path, or at another path: drift says so)
+            continue
+        code_ids.add(sid)
+        out.endpoints.append(dataclasses.replace(
+            s, source="code", routed_by="openapi", handler=f.qualname, handler_id=f.id, file=f.file, line=f.line,
+            spec_file=s.file, spec_line=s.line, spec_contract=contract(s), errors=[dict(x) for x in s.errors],
+            params=[dict(x) for x in s.params], request_schemas=list(s.request_schemas), auth=list(s.auth)))
     out.endpoints = [e for e in out.endpoints if e.source == "code" or e.id not in code_ids]
 
 
@@ -1662,6 +1740,28 @@ def assemble(repo: str, commit: str, tree_paths: list, smap: dict, service: str,
     resolve_router_prefixes(out, strip)        # FastAPI include_router / Flask register_blueprint prefixes live in other files
     resolve_dependencies(out)                  # FastAPI dependency aliases (CurrentUser) are declared in other files
     resolve_advice(out)                        # Spring @ControllerAdvice applies to the handlers of every controller
+    # a Spring service with server.servlet.context-path serves every route under it: that is the path its consumers call (applied before
+    # the specifications are merged: a specification's servers URL already holds the context path)
+    # (in a monorepo, each service folder has its own configuration and so its own context path)
+    roots = out.service_roots
+    scopes = [(r, {p: t for p, t in small_files.items() if service_for(p, roots, "") == roots[r]}) for r in sorted(roots)] if roots \
+        else [(None, small_files)]
+    for root, files_ in scopes:
+        cp = context_path(files_)
+        if root is None:
+            out.context_path = cp
+        if not cp:
+            continue
+        inside = (lambda f: True) if root is None else (lambda f, r=root: f == r or f.startswith(r + "/"))
+        for e in out.endpoints:
+            if e.file.endswith(".java") and inside(e.file):
+                e.path = cp + ("" if e.path.startswith("/") else "/") + e.path
+                e.norm_path = normalize_path(e.path, strip)
+                e.id = f"{e.service}:{e.method} {e.norm_path}"
+        for t in out.tests:                                   # MockMvc paths are relative to the servlet: put them under the same context
+            if t.file.endswith(".java") and inside(t.file):
+                t.http_calls = [[v, p if p.startswith(normalize_path(cp, strip)) else normalize_path(cp + p, strip)]
+                                for v, p in t.http_calls]
     resolve_spec_refs(out, read_texts)        # OpenAPI references to other files of the repository (plan B3)
     # a specification declares what the code may also declare: the code wins on structure (the specification can be out of date) and
     # the specification adds its description, deprecation and documented errors, and what it declares, for drift (plan B7)
@@ -1684,27 +1784,6 @@ def assemble(repo: str, commit: str, tree_paths: list, smap: dict, service: str,
                     break
             else:
                 e.response_schema = e.response_schema if e.response_schema in names else None
-    # a Spring service with server.servlet.context-path serves every route under it: that is the path its consumers call
-    # (in a monorepo, each service folder has its own configuration and so its own context path)
-    roots = out.service_roots
-    scopes = [(r, {p: t for p, t in small_files.items() if service_for(p, roots, "") == roots[r]}) for r in sorted(roots)] if roots \
-        else [(None, small_files)]
-    for root, files_ in scopes:
-        cp = context_path(files_)
-        if root is None:
-            out.context_path = cp
-        if not cp:
-            continue
-        inside = (lambda f: True) if root is None else (lambda f, r=root: f == r or f.startswith(r + "/"))
-        for e in out.endpoints:
-            if e.file.endswith(".java") and inside(e.file):
-                e.path = cp + ("" if e.path.startswith("/") else "/") + e.path
-                e.norm_path = normalize_path(e.path, strip)
-                e.id = f"{e.service}:{e.method} {e.norm_path}"
-        for t in out.tests:                                   # MockMvc paths are relative to the servlet: put them under the same context
-            if t.file.endswith(".java") and inside(t.file):
-                t.http_calls = [[v, p if p.startswith(normalize_path(cp, strip)) else normalize_path(cp + p, strip)]
-                                for v, p in t.http_calls]
     flag_duplicate_routes(out)
     out.external_context_paths = external_context_paths(small_files)
     out.ui_pages = assemble_pages(out.ui_facts, repo)

@@ -9,13 +9,48 @@ matters:
 * the specification documents an error status TIA does not see the code return -> ``DRIFT-UNVERIFIED`` (information only): TIA does not
   see every way code returns a status (custom exception handlers, exception classes mapped elsewhere), so this is never a finding.
 
+Whole endpoints are compared too (11 Dec 2026), only in a service where the specification and the code already agree on at least one
+endpoint (so both describe the same API, at the same paths):
+
+* a code endpoint the specification does not document -> ``DRIFT-UNDOCUMENTED`` (kind ``endpoint``); routes that serve the documentation
+  itself (/swagger/*, /api-docs, /openapi.json) are not API;
+* a documented endpoint the code does not declare -> ``DRIFT-NOT-IN-CODE`` (kind ``endpoint``); when the code serves the same operation
+  (the handler named like its operation id, same method) at another path, the detail says where (kind ``route``).
+
 A pull request is told only about drift it adds; drift that already existed at the base is counted, not repeated (``compare``).
 """
+
 from __future__ import annotations
+
+import re
 
 from .models import RepoExtract
 
 RULES = ("DRIFT-UNDOCUMENTED", "DRIFT-NOT-IN-CODE", "DRIFT-UNVERIFIED")
+_DOC_ROUTE = re.compile(r"(?i)(swagger|api-docs|openapi|redoc)")
+
+
+def _endpoints(ex: RepoExtract) -> list[dict]:
+    """Endpoint-level drift, per service where the specification and the code agree on at least one endpoint."""
+    out: list[dict] = []
+    joined = {e.service for e in ex.endpoints if e.source == "code" and e.spec_file}
+    for e in sorted(ex.endpoints, key=lambda x: x.id):
+        if e.service not in joined:
+            continue
+        where = {"endpoint": e.id, "method": e.method, "path": e.path, "file": e.file, "line": e.line}
+        if e.source == "code" and not e.spec_file and not _DOC_ROUTE.search(f"{e.path} {e.handler}"):
+            out.append({**where, "spec_file": None, "spec_line": None, "rule": "DRIFT-UNDOCUMENTED", "kind": "endpoint", "item": e.id,
+                        "detail": f"{e.method} {e.path} is served by the code ({e.handler}) but no specification of the service documents it"})
+        elif e.source == "openapi":
+            op = (e.operation or "").lower()
+            moved = sorted(x.path for x in ex.endpoints if x.source == "code" and x.service == e.service and x.method == e.method
+                           and op and x.handler.rsplit(".", 1)[-1].lower() == op)
+            out.append({**where, "spec_file": e.file, "spec_line": e.line, "rule": "DRIFT-NOT-IN-CODE",
+                        "kind": "route" if moved else "endpoint", "item": e.id,
+                        "detail": (f"the specification documents {e.method} {e.path}; the code serves operation '{e.operation}' at "
+                                   f"{e.method} {moved[0]}" if moved else
+                                   f"the specification documents {e.method} {e.path}, which TIA does not find in the code")})
+    return out
 
 
 def drift(ex: RepoExtract) -> list[dict]:
@@ -59,7 +94,7 @@ def drift(ex: RepoExtract) -> list[dict]:
             if isinstance(st, int):
                 add("DRIFT-UNVERIFIED", "error_status", st, f"the specification documents {st}; TIA does not see the code return it "
                                                             "(it may be returned by an exception handler TIA cannot follow)")
-    return out
+    return out + _endpoints(ex)
 
 
 def _key(d: dict) -> tuple:

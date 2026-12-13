@@ -520,6 +520,19 @@ Request body:
 | `team` | string | yes |  |
 | `comment` | string (optional) | no |  |
 
+### `GET /api/v1/impact-analyses/{aid}/agent-plan`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  The agent plan of one analysed change (schema tia.agent-plan/1): summary, risk (likelihood x impact), completeness, blind spots, blast radius and the test items in priority order, each with what an agent needs to act on it without another call: the endpoint's inputs and sample request, assertions with the source of each expected result, preconditions, credentials by reference, side effects, how to run the existing tests and where to write new ones, confidence and acceptance criteria. response_format: concise (at most 30,000 characters) | detailed (48,000); levels: comma-separated pyramid levels; min_confidence: exact | probable | heuristic; cursor: the previous page's next_cursor.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `aid` | path | string | yes |
+| `response_format` | query | string | no |
+| `levels` | query | string|null | no |
+| `min_confidence` | query | string | no |
+| `max_items` | query | integer|null | no |
+| `cursor` | query | string|null | no |
+
 ### `POST /api/v1/impact-analyses/{aid}/approvals`
 
 **Needs:** `analyze` (`engineer`, `release_manager`, `administrator`).  An owning team's approval (or rejection) of a change that materially affects it.
@@ -671,6 +684,20 @@ Request body:
 |---|---|---|---|
 | `results` | array of PyramidResult | yes |  |
 
+### `POST /api/v1/impact-analyses/{aid}/test-pyramid/results/ctrf`
+
+**Needs:** `evidence_write` (`engineer`, `release_manager`, `administrator`).  A CTRF test report (ctrf.io) of the tests an agent ran for pyramid or plan items. Each test names its item: extra.tia_item_id or extra.result_key, or a tag / title containing @tia-<id> or tia:<id>. CTRF passed, failed, skipped, pending, other become passed, failed, skipped, skipped, skipped; flaky and retries are kept. The same report twice (or the same Idempotency-Key) is stored once.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `aid` | path | string | yes |
+
+Request body:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `(object)` | object | yes | free-form JSON object |
+
 ### `GET /api/v1/impact-analyses/{aid}/tester-pack`
 
 **Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  For the entry points this change reaches: what to retest with a coverage gate (covered / gaps / not_evaluated), the locator pack of the pages that call them, and the API test matrix of the touched endpoints. Reads the finished report; starts nothing.
@@ -752,6 +779,25 @@ Request body:
 
 
 ## Other
+
+### `GET /api/v1/agent-plan`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  The agent plan of the newest analysis of a repository's pull request or revision (commit id or a prefix of 7+ characters).
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `repository` | query | string | yes |
+| `pull_request` | query | integer|null | no |
+| `revision` | query | string|null | no |
+| `response_format` | query | string | no |
+| `levels` | query | string|null | no |
+| `min_confidence` | query | string | no |
+| `max_items` | query | integer|null | no |
+| `cursor` | query | string|null | no |
+
+### `GET /api/v1/agent-plan/schema`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  The JSON Schema (2020-12) of the agent plan, tia.agent-plan/1: also the MCP tool's outputSchema.
 
 ### `GET /api/v1/calibration`
 
@@ -1162,6 +1208,16 @@ Request body:
 | `total` | integer (optional) | no |  |
 | `note` | string (optional) | no |  |
 
+### `GET /api/v1/spec-check`
+
+**Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  YAML checker: an OpenAPI document of a repository against the code at its scanned head, endpoint by endpoint (tia.speccheck). Without spec: the repository's documents and the one declaring the most operations is checked.
+
+| Parameter | In | Type | Required |
+|---|---|---|---|
+| `repo` | query | string | yes |
+| `spec` | query | string|null | no |
+| `include_code_only` | query | boolean | no |
+
 ### `GET /api/v1/trends`
 
 **Needs:** `read` (`viewer`, `engineer`, `release_manager`, `auditor`, `administrator`).  FR-043: descriptive change-risk figures per application or team and period (never probabilities).
@@ -1209,6 +1265,10 @@ Request body:
 |---|---|---|---|
 | `anchors` | array of ResolveAnchor | yes |  |
 | `customer_id` | string (optional) | no |  |
+
+### `GET /spec-check`
+
+**Needs:** public.  
 
 
 ## Releases

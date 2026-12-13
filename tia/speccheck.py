@@ -8,7 +8,7 @@ statuses on both sides and the specification drift (tia.specdrift).
 from __future__ import annotations
 
 from .models import RepoExtract
-from .specdrift import drift
+from .specdrift import _DOC_ROUTE, drift
 
 NEIGHBOURS_MAX = 40          # direct edges of an endpoint besides its own structure (tests, callers, screens): enough to see, not a hairball
 
@@ -35,7 +35,9 @@ def check(ex: RepoExtract, g, spec: str | None = None, include_code_only: bool =
         raise KeyError(f"'{spec}' declares no operation TIA found in this repository")
     in_spec = [e for e in ex.endpoints if spec and _spec_of(e) == spec]
     services = {e.service for e in in_spec}
-    extra = [e for e in ex.endpoints if include_code_only and e.source == "code" and not e.spec_file and e.service in services]
+    # code-only endpoints of the same services; the routes that serve the documentation itself (Swagger UI, /v3/api-docs) are not listed
+    extra = [e for e in ex.endpoints if include_code_only and e.source == "code" and not e.spec_file and e.service in services
+             and not _DOC_ROUTE.search(f"{e.path} {e.handler}")]
     chosen = sorted(in_spec + extra, key=lambda e: (e.norm_path, e.method))
     ids = {e.id for e in chosen}
 

@@ -11,6 +11,7 @@ import json
 import zlib
 import os
 import pickle
+import re
 import threading
 from collections import OrderedDict
 from datetime import datetime, timezone
@@ -25,9 +26,16 @@ from .models import RepoExtract
 from .scrub import scrub_json
 
 
+# a NUL character as json.dumps writes it (\u0000): its backslash is preceded by an even number of backslashes. An odd number means the
+# source text itself held the six characters \u0000 (Java's '\u0000', a C string), which is ordinary text and must be kept.
+_JSON_NUL = re.compile(r"(?<!\\)((?:\\\\)*)\\u0000")
+
+
 def _jsonb_text(obj) -> str:
-    """JSON for a jsonb column: Postgres rejects NUL (\\u0000) in text, and source files do contain it in string literals."""
-    return json.dumps(obj).replace("\\u0000", "")
+    """JSON for a jsonb column: Postgres rejects NUL (\\u0000) in text, and source files do contain it in string literals. Only real
+    NUL characters are dropped; the text "\\u0000" written in a source file is kept (dropping it would leave an invalid escape)."""
+    text = json.dumps(obj)
+    return _JSON_NUL.sub(r"\1", text) if "\\u0000" in text else text
 
 
 set_json_dumps(_jsonb_text)

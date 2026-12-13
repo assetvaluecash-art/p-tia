@@ -117,6 +117,9 @@ ROUTES = {
     ("PUT", "/api/v1/scans/{scan_id}/cards"): "scan_upload", ("PUT", "/api/v1/scans/{scan_id}/commit"): "scan_upload",
     ("POST", "/api/v1/scans/{scan_id}/stage"): "scan_upload", ("POST", "/api/v1/scans/{scan_id}/complete"): "scan_upload",
     ("GET", "/api/v1/impact-analyses/{aid}/test-pyramid"): "read", ("POST", "/api/v1/impact-analyses/{aid}/test-pyramid/results"): "evidence_write",
+    ("POST", "/api/v1/impact-analyses/{aid}/test-pyramid/results/ctrf"): "evidence_write",
+    ("GET", "/api/v1/impact-analyses/{aid}/agent-plan"): "read", ("GET", "/api/v1/agent-plan"): "read",
+    ("GET", "/api/v1/agent-plan/schema"): "read",
 }
 
 # Static assets and generated docs are not API routes; they are served without credentials (they contain no tenant data).

@@ -57,6 +57,9 @@ class Endpoint:
                                                  # {params, success_status, request_schemas, response_schema, request_fields, response_fields}
     routed_by: Optional[str] = None              # "openapi": the framework routes the specification's operation to this handler (Connexion,
                                                  # openapi-generator interfaces); the route, inputs and errors come from the specification
+    handler_hint: Optional[dict] = None          # Go: a handler registered through a variable or another package (h.GetCustomer,
+                                                 # handler.Health), found at assembly: {"kind": func|method, "import", "dir", "type", "ctor",
+                                                 # "name", "resolved": exact|probable|None} (tia.lang.golang.resolve_handlers)
 
 
 @dataclass
@@ -257,6 +260,10 @@ class RepoExtract:
     js_bases: dict = field(default_factory=dict)           # JavaScript/TypeScript: path -> {exported name: [kind, value, path prefix]}, the
                                                            # address constants a module exports (API_BASE_URL), for the calls of the modules
                                                            # that import them (assembly input)
+    api_documents_unread: list = field(default_factory=list)  # [{file, format}] API descriptions TIA does not read (.proto, .graphql,
+                                                              # asyncapi.yaml ...): blind spots of the agent plan (tia.apiformats)
+    test_runners: dict = field(default_factory=dict)       # folder -> test runners configured there, from file names only (pytest.ini, pom.xml,
+                                                           # go.mod, playwright.config.ts ...): how an agent runs one test (tia.testrunners)
     spec_refs: list = field(default_factory=list)          # OpenAPI: references to another file of the repository [{from_file, target_path,
                                                            # pointer}], read and resolved at assembly, never inside one file's card (plan B3)
 
@@ -301,7 +308,8 @@ class RepoExtract:
             django_facts=d.get("django_facts", []), route_unknowns=d.get("route_unknowns", []),
             structure_only=d.get("structure_only", {}), file_facts=d.get("file_facts", {}),
             router_includes=d.get("router_includes", []), dep_aliases=d.get("dep_aliases", {}), advice=d.get("advice", []),
-            service_roots=d.get("service_roots", {}), js_bases=d.get("js_bases", {}), spec_refs=d.get("spec_refs", []))
+            service_roots=d.get("service_roots", {}), js_bases=d.get("js_bases", {}), spec_refs=d.get("spec_refs", []),
+            test_runners=d.get("test_runners", {}), api_documents_unread=d.get("api_documents_unread", []))
 
     def service_of(self, path: Optional[str]) -> str:
         """The service a file belongs to: the deepest service folder containing it (a monorepo), else the repository's service."""

@@ -24,6 +24,9 @@ from .extract_orm import function_refs, model_entity
 from .extract_ui import assemble_pages, extract_ui_file, is_ui_file
 from .testcases import is_testcase_file, parse_testcases
 from .extract_openapi import extract_openapi, is_openapi_candidate, is_openapi_file
+from .extract_asyncapi import extract_asyncapi, is_asyncapi_file, link_asyncapi
+from .extract_graphql import extract_graphql, is_graphql_file, is_graphql_path, link_graphql
+from .extract_proto import extract_proto, is_proto_file, link_grpc
 from .spec_refs import resolve_spec_refs
 from .extract_django import file_facts as django_file_facts, resolve as resolve_django
 from .registry import catalog_service_map
@@ -48,6 +51,9 @@ STDLIB = set(getattr(__import__("sys"), "stdlib_module_names", ())) | {"BaseHTTP
                                                                        "cookielib", "Cookie", "StringIO", "cStringIO", "Queue"}
 # receivers whose .get / .delete are an ORM session's, not an HTTP client's, when called with a model class (session.get(Item, id))
 ORM_RECEIVERS = re.compile(r"^(session|db|db_session|dbsession|sess|s|async_session|orm|repo|repository|uow)$", re.I)
+# Python's own functions and classes (list(), str(), filter(), open(), ValueError()): a call to one that the file does not shadow (a def,
+# an assignment or an import of that name) is never a call to the repository's code. Sentry: list() linked to a CLI command named list.
+PY_BUILTINS = frozenset(n for n in dir(__import__("builtins")) if not n.startswith("_"))
 
 
 def module_name(path: str) -> str:
@@ -95,6 +101,14 @@ def _literal(n):
 
 def _call_name(n) -> str:
     return _unparse(n.func).split(".")[-1] if isinstance(n, ast.Call) else ""
+
+
+def _call_root(n) -> Optional[str]:
+    """The name a receiver expression starts from: hashlib.sha256(x).hexdigest -> hashlib, self.repo.items[0] -> self; None when it starts
+    from something else (a literal, a lambda)."""
+    while isinstance(n, (ast.Attribute, ast.Call, ast.Subscript)):
+        n = n.func if isinstance(n, ast.Call) else n.value
+    return n.id if isinstance(n, ast.Name) else None
 
 
 def _param_call(ann, dflt) -> Optional[ast.Call]:
@@ -388,6 +402,27 @@ def item_filters(node) -> list:
     return sorted(out, key=lambda f: (f["line"], f["expr"]))
 
 
+# dependency-injection containers' markers in a parameter's type (dishka FromDishka[Service], dependency-injector Provide[Container.x]):
+# the framework supplies them, the caller never sends them
+_DI_MARKER = re.compile(r"\b(?:FromDishka|Provide|Provider|Inject|Injected|FromContainer)\b")
+_PATH_VAR = re.compile(r"\{(\w+)(?::[^}]*)?\}|<(?:(\w+)(?:\([^>]*\))?:)?(\w+)>|(?<=/):(\w+)")
+_CONVERTER_TYPE = {"int": "int", "float": "float", "uuid": "UUID", "path": "str", "string": "str", "str": "str"}
+
+
+def template_path_params(path: str, params: list) -> list:
+    """Path variables the route template names that the handler's declared parameters do not cover (a Flask view's unannotated
+    `def get(username)` for "/contacts/<username>", "/items/<int:item_id>"): each is a mandatory path input, typed by its converter."""
+    have = {p.get("name") for p in params if p.get("in") == "path"}
+    out = list(params)
+    for m in _PATH_VAR.finditer(path or ""):
+        name = m.group(1) or m.group(3) or m.group(4)
+        if name and name not in have:
+            conv = (m.group(2) or "").lower()
+            out.append({"name": name, "in": "path", "type": _CONVERTER_TYPE.get(conv, "str"), "required": True, "from_template": True})
+            have.add(name)
+    return out
+
+
 class _FileVisitor:
     def __init__(self, repo: str, service: str, path: str, tree: ast.Module, out: RepoExtract,
                  strip_prefixes: tuple):
@@ -408,6 +443,8 @@ class _FileVisitor:
         self.import_abs: dict = {}       # alias -> absolute dotted name, relative imports resolved against this file's package
         self.relative: set = set()       # aliases bound by a relative import (the repository's own code, never an external client)
         self.router_deps: dict = {}      # router variable -> dependency functions every route on it runs
+        self.module_defs: set = set()    # functions and classes defined at module level (they shadow a built-in of the same name)
+        self.made_by: dict = {}          # module-level variable -> the package whose call made it (logger = logging.getLogger(...) -> logging)
 
     def _absolute(self, node: ast.ImportFrom) -> str:
         """from .x import y / from .. import y in this file -> the absolute module (relative to the repository root)."""
@@ -445,10 +482,16 @@ class _FileVisitor:
                     if node.level:
                         self.relative.add(alias)
         for node in self.tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                self.module_defs.add(node.name)
             targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) and node.value else []
             for t in targets:
                 if isinstance(t, ast.Name):
                     self.module_names.add(t.id)
+                    if isinstance(node.value, ast.Call):
+                        pkg = self._package_of(_call_root(node.value.func))
+                        if pkg:
+                            self.made_by[t.id] = pkg
                     deps = _dependency_names(node.value)
                     if deps and isinstance(node.value, ast.Subscript):
                         self.out.dep_aliases[t.id] = deps      # SessionDep = Annotated[Session, Depends(get_db)]
@@ -503,20 +546,64 @@ class _FileVisitor:
                 out.add(f"self.{sub.attr}")
         return sorted(out)[:200]
 
-    def _receivers(self, node, scope: list, deps: list) -> list:
-        """Each call with its receiver: self.x() / cls.x() in a method -> the enclosing class; anything else -> "?" (Python does not
-        declare receiver types). FastAPI dependencies are plain function calls ("?")."""
-        a = node.args.posonlyargs + node.args.args
-        own = scope[-1] if scope and a and a[0].arg in ("self", "cls") else None
-        out = {f"?#{d}" for d in deps if not d.startswith("dep:")}
+    def _package_of(self, name: Optional[str]) -> Optional[str]:
+        """The package a name was imported from by an absolute import (import click / from click import echo -> click), or that made a
+        module-level variable (logger = logging.getLogger(...) -> logging). None: a relative import (the repository's own code), a name of
+        this file, a parameter or a local."""
+        if not name or name in self.relative:
+            return None
+        if name in self.import_abs:
+            return self.import_abs[name].split(".")[0] or None
+        return self.made_by.get(name)
+
+    def _module_of(self, name: str, bare: bool) -> Optional[str]:
+        """The module a name used in a call comes from, as Python resolves it: an imported name's module (from app.utils import helper;
+        helper() -> app.utils; from app import utils; utils.helper() -> app.utils; a relative import resolved against this file), a function
+        or class this file defines (this module), or the package whose call made a module-level variable (logging for logger)."""
+        if name in self.import_abs:
+            full = self.import_abs[name]
+            return full.rsplit(".", 1)[0] if bare and "." in full else full
+        if bare and name in self.module_defs:
+            return self.modname
+        return None if bare else self.made_by.get(name)
+
+    def _call_ref(self, f, own: Optional[str]) -> Optional[str]:
+        """What a call can reach in the repository: "Class#m" (self.m() / cls.m() in a method), "mod:<module>#m" (a call through a name
+        whose module the file says, see _module_of: the graph looks in that module first, and links nothing when it is an installed
+        library's), "~#m" (a bare name, linked by name), "?#m" (a method on a receiver of unknown type, linked by name unless it is a standard type's method: graph.STANDARD_METHODS). None: a call to one of Python's built-ins that the file does not shadow."""
+        if isinstance(f, ast.Attribute):
+            if isinstance(f.value, ast.Name) and f.value.id in ("self", "cls") and own:
+                return f"{own}#{f.attr}"
+            name = f.attr
+            if isinstance(f.value, ast.Name):
+                mod = self._module_of(f.value.id, False)
+            else:                                        # a chain (hashlib.sha256(x).hexdigest()): only the package it starts from is known
+                mod = self._package_of(_call_root(f.value))
+        elif isinstance(f, ast.Name):
+            if f.id in PY_BUILTINS and f.id not in self.module_defs and f.id not in self.module_names and f.id not in self.import_abs:
+                return None
+            mod = self._module_of(f.id, True)
+            return f"mod:{mod}#{f.id}" if mod else f"~#{f.id}"     # "~": a bare name, never a method of a standard type
+        else:
+            return None
+        return f"mod:{mod}#{name}" if mod else f"?#{name}"
+
+    def _receivers(self, node, scope: list, deps: list, skip: set = frozenset()) -> list:
+        """Each call with its receiver (see _call_ref; Python does not declare receiver types). FastAPI dependencies are plain function calls
+        ("?"). skip: ids of nodes whose calls belong to another function (a route declared inside this one)."""
+        own = self._own_class(node, scope)
+        out = {f"~#{d}" for d in deps if not d.startswith("dep:")}
         for sub in ast.walk(node):
-            if isinstance(sub, ast.Call):
-                f = sub.func
-                if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id in ("self", "cls") and own:
-                    out.add(f"{own}#{f.attr}")
-                elif isinstance(f, (ast.Attribute, ast.Name)):
-                    out.add(f"?#{f.attr if isinstance(f, ast.Attribute) else f.id}")
+            if isinstance(sub, ast.Call) and id(sub) not in skip:
+                ref = self._call_ref(sub.func, own)
+                if ref:
+                    out.add(ref)
         return sorted(out)
+
+    @staticmethod
+    def _own_class(node, scope: list) -> Optional[str]:
+        a = node.args.posonlyargs + node.args.args
+        return scope[-1] if scope and a and a[0].arg in ("self", "cls") else None
 
     def _router_id(self, n) -> Optional[str]:
         """items.router / items_router (imported) / router (this file) -> "<module>:<variable>"."""
@@ -594,17 +681,50 @@ class _FileVisitor:
         self.visit_body([n for n in node.body if not isinstance(n, ast.AnnAssign)],
                         scope + [node.name], node.name)
 
+    def _nested_routes(self, node) -> list:
+        """Route handlers declared inside this function: Flask's application factory (def create_app(): app = Flask(...); @app.route(...)
+        def index()), FastAPI's create_app, a register_routes(app) helper. They are separate functions with their own endpoints; they
+        may sit inside with / if / try blocks. A handler nested in another handler is found when that one is visited."""
+        found: list = []
+
+        def has_route(f) -> bool:
+            return any(isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute) and (d.func.attr in HTTP_VERBS or d.func.attr == "route")
+                       and bool(d.args) and _const_str(d.args[0]) is not None for d in f.decorator_list)
+
+        def walk(body):
+            for st in body:
+                if isinstance(st, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    if has_route(st):
+                        found.append(st)
+                    else:
+                        walk(st.body)                       # a helper that declares the handlers (def setup(): ... def handler())
+                elif isinstance(st, ast.ClassDef):
+                    continue
+                else:
+                    for fld in ("body", "orelse", "finalbody"):
+                        walk(getattr(st, fld, None) or [])
+                    for h in getattr(st, "handlers", None) or []:
+                        walk(h.body)
+
+        walk(node.body)
+        return found
+
     def visit_function(self, node, scope):
         qual = ".".join(scope + [node.name])
         fid = f"{self.repo}:{self.path}::{qual}"
-        calls = []
+        nested = self._nested_routes(node)
+        inside = {id(x) for r in nested for x in ast.walk(r)}      # their calls belong to them, not to the function that declares them
+        own = self._own_class(node, scope)
+        calls, code_calls = [], []                                 # code_calls: without Python's built-ins (see PY_BUILTINS)
         for sub in ast.walk(node):
+            if id(sub) in inside:
+                continue
             if isinstance(sub, ast.Call):
                 f = sub.func
-                if isinstance(f, ast.Name):
-                    calls.append(f.id)
-                elif isinstance(f, ast.Attribute):
-                    calls.append(f.attr)
+                if isinstance(f, (ast.Name, ast.Attribute)):
+                    calls.append(f.id if isinstance(f, ast.Name) else f.attr)
+                    if self._call_ref(f, own) is not None:
+                        code_calls.append(calls[-1])
         h = hashlib.sha1(ast.dump(node).encode()).hexdigest()[:16]
         if self.is_test and node.name.startswith("test"):
             self.add_test(node, fid, calls)
@@ -628,10 +748,10 @@ class _FileVisitor:
                 if isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute) and isinstance(dec.func.value, ast.Name):
                     deps += self.router_deps.get(dec.func.value.id, [])
             self.out.functions.append(Function(id=fid, repo=self.repo, file=self.path, qualname=qual,
-                                               line=node.lineno, hash=h, calls=sorted(set(calls + deps)),
+                                               line=node.lineno, hash=h, calls=sorted(set(code_calls + deps)),
                                                signature=_signature(node), body_hash=_body_hash(node), filters=item_filters(node),
                                                statuses=raised_statuses(node), end_line=getattr(node, "end_lineno", None),
-                                               reads=self._reads(node), receivers=self._receivers(node, scope, deps)))
+                                               reads=self._reads(node), receivers=self._receivers(node, scope, deps, inside)))
             self.maybe_endpoint(node, fid, qual)
             if not self.is_migration:
                 self.out.data_refs += function_refs(node, fid, self.path, scope, self.out)
@@ -639,11 +759,13 @@ class _FileVisitor:
             self.fn_statuses[fid] = checked_statuses(node)      # plan B6b: the statuses this function checks on a response
             for stmt in node.body:          # body only: decorators are route declarations, not calls
                 for sub in ast.walk(stmt):
-                    if isinstance(sub, ast.Call):
+                    if isinstance(sub, ast.Call) and id(sub) not in inside:
                         self.maybe_callsite(sub, fid)
                         self.maybe_event(sub, fid)
             self.local = {}
-        # nested functions are attributed to the enclosing function (not separately extracted)
+            for inner in nested:                                   # route handlers declared inside (application factory)
+                self.visit_function(inner, scope + [node.name])
+        # other nested functions are attributed to the enclosing function (not separately extracted)
 
     def _local_consts(self, fn) -> dict:
         """Names a function assigns one resolvable value to (base = os.getenv("ORDERS_URL"), url = "https://..."), so a call built from
@@ -708,7 +830,7 @@ class _FileVisitor:
             for a, dflt in zip(node.args.args, pos_defaults):
                 if a.annotation is not None and _call_name(_param_call(a.annotation, dflt)) not in PARAM_CALLS - {"Body"} | {"Depends", "Security"}:
                     reqs.append(_unparse(a.annotation))
-            params = self._params(node, path)
+            params = template_path_params(path, self._params(node, path))
             for m in methods:
                 np_ = normalize_path(path, self.strip)
                 self.out.endpoints.append(Endpoint(
@@ -731,7 +853,7 @@ class _FileVisitor:
             call = _param_call(arg.annotation, dflt)
             kind = _call_name(call)
             if (_unparse(arg.annotation).split(".")[-1] in SKIP_PARAM_TYPES or kind in ("Depends", "Security", "Body", "Form", "File")
-                    or "UploadFile" in _type_names(_unparse(arg.annotation))):
+                    or "UploadFile" in _type_names(_unparse(arg.annotation)) or _DI_MARKER.search(_unparse(arg.annotation))):
                 continue
             where = ("header" if kind == "Header" else "cookie" if kind == "Cookie"
                      else "path" if re.search(r"\{" + re.escape(arg.arg) + r"(:[^}]*)?\}", path) else "query")
@@ -1188,6 +1310,40 @@ def _python_project_roots(files: dict) -> dict:
     return roots
 
 
+_BUILD_MARKERS = {"pom.xml", "build.gradle", "build.gradle.kts", "package.json", "go.mod", "pyproject.toml", "requirements.txt", "setup.py",
+                  "Gemfile", "composer.json", "Cargo.toml", "mix.exs", "deno.json"}
+_NOT_A_SERVICE_DIR = {"node_modules", "vendor", "tests", "test", "examples", "example", "docs", "doc", ".github", "samples", "sample", "e2e", "build"}
+
+
+def docker_service_roots(paths) -> dict:
+    """{folder: service name} for the deployable services of a monorepo, read from file names alone: a folder holding both a Dockerfile and
+    its own build file (pom.xml, package.json, go.mod, a .csproj ...) is a service. Empty unless at least two such folders exist (one is the
+    repository's own service); a folder inside another candidate belongs to it. The name is the folder's, with its parent when two share a name."""
+    by_folder: dict = {}
+    for p in paths:
+        parts = p.split("/")
+        if len(parts) < 2 or any(seg in _NOT_A_SERVICE_DIR for seg in parts[:-1]):
+            continue
+        by_folder.setdefault("/".join(parts[:-1]), set()).add(parts[-1])
+    cands = [f for f, names in by_folder.items()
+             if any(n == "Dockerfile" or n.startswith("Dockerfile.") or n.endswith(".Dockerfile") for n in names)
+             and (names & _BUILD_MARKERS or any(n.endswith((".csproj", ".fsproj")) for n in names))]
+    cands = sorted(f for f in cands if not any(o != f and f.startswith(o + "/") for o in cands))
+    if len(cands) < 2:
+        return {}
+    base = [f.rsplit("/", 1)[-1] for f in cands]
+    return {f: (b if base.count(b) == 1 else "-".join(f.split("/")[-2:])) for f, b in zip(cands, base)}
+
+
+def with_docker_roots(smap: dict, paths) -> dict:
+    """The service map plus the Dockerfile-and-build-file folders as service roots; what an owner or Spring already named keeps its name."""
+    extra = docker_service_roots(paths)
+    if not extra:
+        return smap
+    roots = {**extra, **(smap.get("service_roots") or {})}
+    return {**smap, "service_roots": roots} if len(set(roots.values())) >= 2 and len(roots) >= 2 else smap
+
+
 def service_roots(files: dict) -> dict:
     """A repository that holds several services (a monorepo): {folder: service} for every sub-folder named by its own tia-services.yaml
     (service:) or Spring spring.application.name, or holding a Python project (pyproject.toml / setup.py / setup.cfg; plan C6). Empty
@@ -1307,7 +1463,7 @@ def is_extractable(path: str) -> bool:
     and scripts, written test cases, and YAML / JSON files that may be OpenAPI documents."""
     return (path.endswith(SOURCE_EXT) or adapter_for(path) is not None or is_data_file(path) or is_sql_source(path)
             or is_connector_path(path) or is_testcase_file(path) or maybe_specification(path) or is_event_schema_file(path)
-            or is_ui_file(path))
+            or is_ui_file(path) or is_graphql_path(path) or is_proto_file(path))
 
 
 def extract_source(repo: str, service: str, path: str, text: str, strip_prefixes: tuple = ()) -> RepoExtract:
@@ -1323,8 +1479,17 @@ def extract_source(repo: str, service: str, path: str, text: str, strip_prefixes
         ev, acc, fns, unk = connector_facts(repo, path, text)
         part.events, part.sql_access, part.functions, part.data_unknowns = ev, acc, fns, unk
         part.files_analysed = 1 if fns else 0
+    elif is_proto_file(path):                                        # protobuf / gRPC services, messages, HTTP rules
+        part = extract_proto(repo, service, path, text, strip_prefixes)
+    elif is_graphql_file(path, text):                                # GraphQL SDL or introspection JSON (before the JSON readers)
+        part = extract_graphql(repo, service, path, text, strip_prefixes)
+    elif path.lower().endswith((".graphql", ".graphqls", ".gql")):     # client operations only: no schema to read here
+        part = RepoExtract(repo=repo, service=service, commit="", extractor_version=EXTRACTOR_VERSION)
+        part.non_python_files = 1
     elif maybe_specification(path) and is_openapi_file(path, text):      # B1: recognised by its content, whatever its name
         part = extract_openapi(repo, service, path, text, strip_prefixes)
+    elif maybe_specification(path) and is_asyncapi_file(path, text):    # before the JSON-schema reader: events/*.json may be AsyncAPI
+        part = extract_asyncapi(repo, service, path, text, strip_prefixes)
     elif is_event_schema_file(path):
         part = RepoExtract(repo=repo, service=service, commit="", extractor_version=EXTRACTOR_VERSION)
         sch = parse_event_schema(path, text)
@@ -1419,9 +1584,170 @@ def _drop_brackets(line: str, start: int) -> str:
     return line
 
 
+_STRING_PREFIXES = {"r", "u", "b", "br", "rb", "f", "fr", "rf"}
+_GENERIC_OPEN = re.compile(r"^[ \t]*(?:async\s+)?(?:def|class)\s+[A-Za-z_]\w*\[", re.M)
+
+
+def _string_end(text: str, i: int, quote: str, raw: bool) -> int:
+    """The index after a plain string literal whose body starts at i."""
+    n = len(text)
+    while i < n:
+        if text.startswith(quote, i):
+            return i + len(quote)
+        if text[i] == "\\":
+            i += 2
+            continue
+        if text[i] == "\n" and len(quote) == 1:
+            return i
+        i += 1
+    return n
+
+
+def _fstring_end(text: str, i: int, quote: str, raw: bool, enclosing: frozenset = frozenset()) -> tuple:
+    """(the index after an f-string whose body starts at i, whether it needs Python 3.12: a replacement field holding, anywhere in it
+    (nested strings included), the quote of this or an enclosing f-string or a backslash; or a comment or, in a one-line f-string, a
+    line break - PEP 701)."""
+    n, newer = len(text), False
+    forbidden = enclosing | {quote[0]}
+
+    def field(j: int) -> int:                            # j: after "{"; returns after the matching "}"
+        nonlocal newer
+        depth = 0
+        while j < n:
+            c = text[j]
+            if c in "([{":
+                depth += 1
+            elif c in ")]":
+                depth -= 1
+            elif c == "}":
+                if depth == 0:
+                    return j + 1
+                depth -= 1
+            elif c == ":" and depth == 0 and text[j + 1:j + 2] != "=":
+                j += 1                                   # the format specification: text and nested fields up to the closing }
+                while j < n and text[j] != "}":
+                    if text[j] == "{":
+                        j = field(j + 1)
+                        continue
+                    if text[j] == "\n" and len(quote) == 1:
+                        newer = True
+                    j += 1
+                return j + 1
+            elif c in "\\#":
+                newer = True
+            elif c == "\n" and len(quote) == 1:
+                newer = True
+            elif c in "'\"":
+                q = c * 3 if text.startswith(c * 3, j) else c
+                k = j - 1
+                while k >= 0 and text[k].isalpha():
+                    k -= 1
+                prefix = text[k + 1:j].lower()
+                prefix = prefix if prefix in _STRING_PREFIXES else ""
+                if "f" in prefix:
+                    end, inner = _fstring_end(text, j + len(q), q, "r" in prefix, forbidden)
+                else:
+                    end, inner = _string_end(text, j + len(q), q, "r" in prefix), False
+                seg = text[j:end]
+                if inner or "\\" in seg or any(ch in seg for ch in forbidden):
+                    newer = True                         # an enclosing quote or a backslash in a field: 3.12 only
+                j = end
+                continue
+            j += 1
+        return n
+
+    while i < n:
+        if text.startswith(quote, i):
+            return i + len(quote), newer
+        c = text[i]
+        if c == "\\" and (not raw or text[i + 1:i + 2] in ("'", '"', "\\")):
+            i += 2                                       # (in a raw f-string a backslash still keeps a quote from closing it)
+            continue
+        if c == "{":
+            if text[i + 1:i + 2] == "{":
+                i += 2
+                continue
+            i = field(i + 1)
+            continue
+        if c == "\n" and len(quote) == 1:
+            return i, newer
+        i += 1
+    return n, newer
+
+
+def _neutralise_new_fstrings(text: str) -> str:
+    """Each f-string that only Python 3.12 reads (PEP 701) becomes an empty string with the same line breaks; the rest of the file is
+    unchanged. Only for reading the structure: such an f-string's own text is not needed."""
+    out, i, n, last = [], 0, len(text), 0
+    while i < n:
+        c = text[i]
+        if c == "#":
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        if c.isalpha() or c == "_":
+            j = i
+            while j < n and (text[j].isalnum() or text[j] == "_"):
+                j += 1
+            word = text[i:j]
+            if j < n and text[j] in "'\"" and word.lower() in _STRING_PREFIXES:
+                q = text[j] * 3 if text.startswith(text[j] * 3, j) else text[j]
+                raw = "r" in word.lower()
+                if "f" in word.lower():
+                    end, newer = _fstring_end(text, j + len(q), q, raw)
+                    if newer:
+                        lines = text.count("\n", i, end)
+                        out.append(text[last:i])
+                        out.append('""' if not lines else '"""' + "\n" * lines + '"""')
+                        last = end
+                    i = end
+                else:
+                    i = _string_end(text, j + len(q), q, raw)
+                continue
+            i = j
+            continue
+        if c in "'\"":
+            q = c * 3 if text.startswith(c * 3, i) else c
+            i = _string_end(text, i + len(q), q, False)
+            continue
+        i += 1
+    out.append(text[last:])
+    return "".join(out)
+
+
+def _drop_type_parameters(text: str) -> str:
+    """def f[\\n T,\\n](...) / class C[\\n T\\n]: type parameters over several lines (3.12) removed; their line breaks move into the
+    parameter list that follows (or an empty base list), so every line keeps its number."""
+    out, last = [], 0
+    for m in _GENERIC_OPEN.finditer(text):
+        start = m.end() - 1
+        if start < last:
+            continue
+        depth, j = 0, start
+        while j < len(text):
+            depth += {"[": 1, "]": -1}.get(text[j], 0)
+            if depth == 0:
+                break
+            j += 1
+        if j >= len(text):
+            break
+        breaks = "\n" * text.count("\n", start, j)
+        out.append(text[last:start])
+        if text[j + 1:j + 2] == "(":
+            out.append("(" + breaks)
+            last = j + 2
+        else:
+            out.append("(" + breaks + ")")
+            last = j + 1
+    out.append(text[last:])
+    return "".join(out)
+
+
 def _modernise(text: str) -> str:
-    """Rewrite syntax added after Python 3.11 into an equivalent 3.11 form, line by line (line numbers stay the same): except A, B:
-    without brackets (3.14), type X = ... aliases and def f[T] / class C[T] type parameters (3.12). Only for reading the structure."""
+    """Rewrite syntax added after Python 3.11 into an equivalent 3.11 form (line numbers stay the same): except A, B: without brackets
+    (3.14), type X = ... aliases and def f[T] / class C[T] type parameters, on one line or several (3.12), and f-strings that only 3.12
+    reads (their text is dropped). Only for reading the structure."""
+    text = _drop_type_parameters(_neutralise_new_fstrings(text))
     out = []
     for line in text.split("\n"):
         line = _EXCEPT_NO_PARENS.sub(lambda m: f"{m.group(1)}({m.group(2)}){m.group(3)}", line)
@@ -1436,6 +1762,15 @@ def _modernise(text: str) -> str:
             line = _drop_brackets(line, m.end() - 1)
         out.append(line)
     return "\n".join(out)
+
+
+def _newer_syntax_hint(text: str, e: SyntaxError) -> str:
+    """For a file that does not parse: the Python TIA runs on, when the file may be valid in a newer one (syntax _modernise does not
+    rewrite). Not said for a file that is not Python 3 at all (print statements)."""
+    import sys
+    if re.search(r"^\s*print\s+[\"'\w]", text, re.M):
+        return ""
+    return f" (if the file is valid Python, it uses syntax newer than Python {sys.version_info.major}.{sys.version_info.minor}, which TIA runs on)"
 
 
 def parse_python(text: str, path: str) -> ast.Module:
@@ -1520,7 +1855,7 @@ def extract_file(repo: str, service: str, path: str, text: str, strip_prefixes: 
     try:
         tree = parse_python(text, path)
     except SyntaxError as e:
-        out.files_failed.append({"file": path, "error": f"SyntaxError line {e.lineno}"})
+        out.files_failed.append({"file": path, "error": f"SyntaxError line {e.lineno}" + _newer_syntax_hint(text, e)})
         return out
     out.files_analysed = 1
     out.file_facts[path] = python_file_facts(tree)
@@ -1596,13 +1931,36 @@ def resolve_router_prefixes(out: RepoExtract, strip: tuple = ()) -> None:
     out.endpoints = eps
 
 
+def resolve_dependency_params(out: RepoExtract) -> None:
+    """A handler parameter typed with a dependency alias (current_user: CurrentUser, an Annotated[User, Depends(get_current_user)]) is
+    supplied by the framework, not sent by the caller: it is not an input. An alias whose dependencies are named like an authentication
+    check (get_current_user, verify_token) makes the endpoint an authenticated one."""
+    aliases = out.dep_aliases
+    if not aliases:
+        return
+    for e in out.endpoints:
+        if e.source != "code" or not e.params:
+            continue
+        keep, auth = [], []
+        for p in e.params:
+            names = _type_names(p.get("type") or "") & set(aliases)
+            if names and not p.get("explicit"):
+                auth += [f"{n}: {', '.join(aliases[n])}" for n in sorted(names) if any(AUTH_NAME.search(d) for d in aliases[n])]
+                continue
+            keep.append(p)
+        if len(keep) != len(e.params):
+            e.params = keep
+        if auth:
+            e.auth = sorted(set(e.auth) | set(auth))
+
+
 def resolve_dependencies(out: RepoExtract) -> None:
     """A parameter typed with a dependency alias declared in another file (current_user: CurrentUser) runs that alias's dependencies."""
     for f in out.functions:
         if any(c.startswith("dep:") for c in f.calls):
             names = {n for c in f.calls if c.startswith("dep:") for n in out.dep_aliases.get(c[4:], [])}
             f.calls = sorted({c for c in f.calls if not c.startswith("dep:")} | names)
-            f.receivers = sorted(set(f.receivers) | {f"?#{n}" for n in names})
+            f.receivers = sorted(set(f.receivers) | {f"~#{n}" for n in names})
 
 
 def flag_duplicate_routes(out: RepoExtract) -> None:
@@ -1724,8 +2082,12 @@ def assemble(repo: str, commit: str, tree_paths: list, smap: dict, service: str,
     per_file:    path -> partial RepoExtract for every .py file (parsed or failed)
     small_files: path -> text for the files read in full anyway (contracts/*.json)
     """
+    from .apiformats import detect_unread
+    from .testrunners import detect as detect_test_runners
     out = RepoExtract(repo=repo, service=service, commit=commit, extractor_version=EXTRACTOR_VERSION, service_map=smap,
-                      strip_prefixes=list(strip), service_roots=dict(smap.get("service_roots") or {}))
+                      strip_prefixes=list(strip), service_roots=dict(smap.get("service_roots") or {}),
+                      test_runners=detect_test_runners(tree_paths),      # from file names only: how an agent runs one test
+                      api_documents_unread=detect_unread(tree_paths))    # API descriptions TIA does not read: blind spots
     for path in sorted(tree_paths):
         if is_extractable(path):
             part = per_file[path]
@@ -1786,7 +2148,11 @@ def assemble(repo: str, commit: str, tree_paths: list, smap: dict, service: str,
             out.router_includes = [r for r in out.router_includes if r["router"] != f"jaxrs:{svc}"] + [
                 {"router": f"jaxrs:{svc}", "parent": None, "prefix": "/" + jp.strip().strip("/"), "file": None, "line": None}]
     resolve_router_prefixes(out, strip)        # FastAPI include_router / Flask register_blueprint prefixes live in other files
+    if any(e.handler_hint for e in out.endpoints):
+        from .lang.golang import resolve_handlers
+        resolve_handlers(out)                  # Go handlers registered through a variable or another package are declared in other files
     resolve_dependencies(out)                  # FastAPI dependency aliases (CurrentUser) are declared in other files
+    resolve_dependency_params(out)             # ... and such a parameter is not an input; an auth alias makes the endpoint authenticated
     resolve_advice(out)                        # Spring @ControllerAdvice applies to the handlers of every controller
     # a Spring service with server.servlet.context-path serves every route under it: that is the path its consumers call (applied before
     # the specifications are merged: a specification's servers URL already holds the context path)
@@ -1813,9 +2179,11 @@ def assemble(repo: str, commit: str, tree_paths: list, smap: dict, service: str,
     resolve_spec_refs(out, read_texts)        # OpenAPI references to other files of the repository (plan B3)
     # a specification declares what the code may also declare: the code wins on structure (the specification can be out of date) and
     # the specification adds its description, deprecation and documented errors, and what it declares, for drift (plan B7)
+    link_grpc(out)                             # gRPC methods (and their HTTP rules) to the servicer / ImplBase / Unimplemented*Server method
     merge_specifications(out)
-    code_schemas = {s.name for s in out.schemas if not s.file.lower().endswith((".yaml", ".yml", ".json"))}
-    out.schemas = [s for s in out.schemas if s.name not in code_schemas or not s.file.lower().endswith((".yaml", ".yml", ".json"))]
+    link_graphql(out)                          # GraphQL root fields to their resolvers (before undeclared schemas are dropped)
+    code_schemas = {s.name for s in out.schemas if not s.file.lower().endswith((".yaml", ".yml", ".json", ".proto"))}
+    out.schemas = [s for s in out.schemas if s.name not in code_schemas or not s.file.lower().endswith((".yaml", ".yml", ".json", ".proto"))]
     resolve_data(out, smap)                    # ORM mappings, repositories and migrations need facts from several files
     resolve_clients(out, smap)                 # Java: Feign / shared-client calls need declarations from other files
     keep_reachable_schemas(out)
@@ -1837,6 +2205,7 @@ def assemble(repo: str, commit: str, tree_paths: list, smap: dict, service: str,
     out.external_context_paths = external_context_paths(small_files)
     out.ui_pages = assemble_pages(out.ui_facts, repo)
     assign_topics(out, smap)
+    link_asyncapi(out)                         # AsyncAPI events and messages: duplicates collapsed, schema files take precedence
     out.endpoints.sort(key=lambda e: e.id)
     out.schemas.sort(key=lambda s: s.id)
     out.callsites.sort(key=lambda c: c.id)
@@ -1848,7 +2217,7 @@ def assemble(repo: str, commit: str, tree_paths: list, smap: dict, service: str,
 
 def extract_repo(repo: str, commit: str, files: dict[str, str], strip_prefixes: tuple = ()) -> RepoExtract:
     """Extract all entities for one repository at one revision (full rescan)."""
-    smap = read_service_map(files)
+    smap = with_docker_roots(read_service_map(files), list(files))
     service = smap.get("service", repo)
     roots = smap.get("service_roots") or {}
     per_file = {p: extract_source(repo, service_for(p, roots, service), p, files[p], strip_prefixes) for p in files if is_extractable(p)}

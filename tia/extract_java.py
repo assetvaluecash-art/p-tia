@@ -984,7 +984,12 @@ class _JavaVisitor:
         toks = [_t(n) for n in _walk(m) if n.child_count == 0 and n.type not in ("line_comment", "block_comment")]
         h = hashlib.sha1(" ".join(toks).encode()).hexdigest()[:16]
         line = m.start_point[0] + 1
-        if self.is_test_file and set(mods) & TEST_ANNOTATIONS:
+        # JUnit 3 style, which Elasticsearch's ESTestCase runner also follows: public void testXxx() with no parameters is a test without
+        # any annotation (Elasticsearch: 937 tests were found in 35,000 Java files)
+        words = _t(next((c for c in m.children if c.type == "modifiers"), None) or m).split() if m is not None else []
+        junit3 = (name.startswith("test") and len(name) > 4 and not self._params(m) and "public" in words and "static" not in words
+                  and m.child_by_field_name("type") is not None and _t(m.child_by_field_name("type")) == "void")
+        if self.is_test_file and (set(mods) & TEST_ANNOTATIONS or junit3):
             self._add_test(m, fid, name, calls, body, line)
             return None
         ret = m.child_by_field_name("type")

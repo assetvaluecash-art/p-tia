@@ -7,7 +7,7 @@ from collections import defaultdict
 from dataclasses import asdict
 
 from .data import add_data_layer, add_sql_lineage
-from .extract_python import module_name
+from .extract_python import STDLIB, module_name
 from .graphschema import TRAVERSED_DST_TO_SRC, TRAVERSED_SRC_TO_DST
 from .graphstructure import add_structure
 from .models import CONTRACT_CONFIRMED, INFERRED, SOURCE_CONFIRMED, Edge, RepoExtract
@@ -22,6 +22,57 @@ _IMPACT_SRC = TRAVERSED_SRC_TO_DST
 
 # a call linked by its name alone links to every function of that name: past this many it would link everything, so it links nothing
 AMBIGUOUS_MAX = 8
+
+# A call or a base class linked by name reaches only code of the caller's own language family: a TypeScript `set.has(x)` is not a Python
+# method `has`, and Python's built-in `str(x)` is not a TypeScript function named `str`. Code in two languages talks over HTTP, gRPC,
+# events or a database, which have their own relationships. Languages that call each other directly share a family. Found on Sentry
+# (Python and TypeScript in one repository): a nine-line change reached 30,000 functions, half of them through such links.
+_FAMILY = {"py": "py", "pyi": "py", "pyx": "py",
+           "ts": "js", "tsx": "js", "js": "js", "jsx": "js", "mjs": "js", "cjs": "js", "mts": "js", "cts": "js", "vue": "js", "svelte": "js",
+           "java": "jvm", "kt": "jvm", "kts": "jvm", "scala": "jvm", "groovy": "jvm",
+           "c": "c", "h": "c", "cc": "c", "cpp": "c", "cxx": "c", "hpp": "c", "hh": "c", "hxx": "c", "m": "c", "mm": "c"}
+
+
+@functools.lru_cache(maxsize=131072)
+def language_family(path: str) -> str:
+    """The language family of a source file (see _FAMILY); a language not listed is its own family (its extension)."""
+    base = (path or "").rsplit("/", 1)[-1]
+    ext = base.rsplit(".", 1)[-1].lower() if "." in base else ""
+    return _FAMILY.get(ext, ext)
+
+
+# Methods of a language's own standard types (Java's Optional, Stream, Map, List, Object; Python's dict, list, str and loggers;
+# JavaScript's Array, Map, Set, Promise, String). A call of one of these names on a receiver whose type TIA does not know is far more
+# often the standard type's method than a repository method of the same name, so it is not linked by name: Keycloak's
+# optional.isPresent() linked to Attribute.isPresent and map.entrySet() to a session mapping's entrySet, and one change reached 11,977
+# functions. A call on this / self, on a declared type, or through an imported module is still linked.
+STANDARD_METHODS = {
+    "jvm": frozenset("""isPresent isEmpty ifPresent orElse orElseGet orElseThrow get getOrDefault map flatMap filter stream collect forEach
+        toList toArray reduce findFirst findAny anyMatch allMatch noneMatch count sorted distinct limit skip peek min max entrySet keySet values
+        size contains containsKey containsValue add addAll put putAll putIfAbsent remove removeIf clear iterator hasNext next getKey getValue
+        equals hashCode toString compareTo length charAt substring trim startsWith endsWith split replace toLowerCase toUpperCase format
+        valueOf of apply accept test join append build""".split()),
+    "py": frozenset("""get items keys values pop popitem update setdefault append extend insert remove clear copy sort reverse index count
+        add discard join split rsplit strip lstrip rstrip format startswith endswith lower upper replace encode decode read readline write
+        close hexdigest digest debug info warning error exception critical""".split()),
+    "js": frozenset("""map filter forEach reduce find findIndex some every includes indexOf push pop shift unshift slice splice concat join
+        sort keys values entries has get set delete clear add then catch finally toString trim split replace startsWith endsWith
+        toLowerCase toUpperCase json text""".split()),
+}
+
+
+# the files a relative JavaScript / TypeScript import can name: the path with a script extension, or the folder's index
+_JS_MODULE_FILES = tuple(x + e for x in ("", "/index") for e in (".ts", ".tsx", ".js", ".jsx", ".mts", ".mjs", ".cts", ".cjs"))
+
+
+def standard_method(name: str, path: str) -> bool:
+    return name in STANDARD_METHODS.get(language_family(path), ())
+
+
+def same_family(cands: list, path: str) -> list:
+    """The candidates written in the language family of `path` (none when it has none: another language's function is not called)."""
+    fam = language_family(path)
+    return [c for c in cands if language_family(c.file) == fam]
 
 
 @functools.lru_cache(maxsize=65536)
@@ -145,7 +196,7 @@ def add_events(g, extracts: dict):
                 lid = f"{repo}:{e['file']}:{e['line']}:consumes:{e['topic']}"
                 g.add_node(lid, type="listener", repo=repo, service=ex.service, file=e["file"], line=e["line"], name=f"{e['via']} {e['topic']}")
                 g.add_edge(Edge(lid, "CONSUMES_EVENT", t, status, strat, None, ev(e["file"], e["line"])))
-                if e["function_id"]:
+                if e["function_id"] and (g.nodes.get(e["function_id"]) or {}).get("type") == "function":
                     g.add_edge(Edge(e["function_id"], "ISSUES", lid, SOURCE_CONFIRMED, "extract", None, ev(e["file"], e["line"])))
         for s in ex.event_schemas:
             g.add_node(s["id"], type="event_schema", repo=repo, service=ex.service, file=s["file"], line=s["line"], name=s["name"])
@@ -169,6 +220,12 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
             by_name[f.qualname.split(".")[-1]].append(f)
         fn_by_repo_name[repo] = by_name
         for tdecl in ex.types:
+            node = g.nodes.get(tdecl.id)
+            if node is not None and node.get("type") == "function":
+                # a Django view class is the function of its configuration (tia.extract_django): one node, which stays a function (tests,
+                # calls and endpoints link to it) and INHERITS from its bases. Relabelled a type, 3,797 of Sentry's edges broke the schema.
+                node["kind"] = tdecl.kind
+                continue
             g.add_node(tdecl.id, type="type", repo=repo, service=tdecl.service, file=tdecl.file,
                        line=tdecl.line, name=tdecl.name, kind=tdecl.kind)
         for s in ex.schemas:
@@ -200,14 +257,22 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
         schema_ids = {s.name: s.id for s in ex.schemas}
         for e in ex.endpoints:
             g.add_edge(Edge(f"svc:{e.service}", "EXPOSES", e.id, SOURCE_CONFIRMED, "extract", None, ev(e.file, e.line)))
-            if e.source == "code":                                  # an endpoint declared only in a specification has no handler in the code
-                g.add_edge(Edge(e.handler_id, "HANDLES", e.id, SOURCE_CONFIRMED, "extract", None, ev(e.file, e.line)))
+            # an endpoint declared only in a specification has no handler in the code; nor has a route served by a library's handler
+            # (ginSwagger.WrapHandler(...), http.FileServer(...)): no function of the repository to link, so no dangling HANDLES edge
+            if e.source == "code" and e.handler_id in g.nodes:
+                # a Go handler found by its method name alone (another method of that name could exist where TIA cannot see) is
+                # inferred, not read: the plan shows it as a lead to confirm (tia.lang.golang.resolve_handlers)
+                how = (e.handler_hint or {}).get("resolved")
+                g.add_edge(Edge(e.handler_id, "HANDLES", e.id, INFERRED if how == "probable" else SOURCE_CONFIRMED,
+                                "go-handler-name" if how == "probable" else "go-handler-type" if how == "exact" else "extract",
+                                "R-GO-HANDLER-NAME" if how == "probable" else None, ev(e.file, e.line)))
             for nm in ([e.response_schema] if e.response_schema else []) + list(e.request_schemas):
                 if nm in schema_ids:
                     g.add_edge(Edge(e.id, "USES_SCHEMA", schema_ids[nm], SOURCE_CONFIRMED, "extract", None,
                                     ev(e.file, e.line)))
         for c in ex.callsites:
-            if c.function_id:
+            # a test's own HTTP calls are how it tests (test-http-call), not a function's outbound call (Grafana: 685 Go tests)
+            if c.function_id and (g.nodes.get(c.function_id) or {}).get("type") == "function":
                 g.add_edge(Edge(c.function_id, "ISSUES", c.id, SOURCE_CONFIRMED, "extract", None, ev(c.file, c.line)))
         fn_ids = {f.id for f in ex.functions}
         # a repository holding several services (a monorepo): a name found in the caller's own service is that one; the same class or
@@ -228,6 +293,15 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
                 mine = svc(path)
                 cands = [c for c in cands if svc(c.file) == mine] or cands
             return [c for c in cands if c.id != exclude] if exclude is not None else cands
+        named_in: dict = {}
+
+        def named(name: str, path: str) -> list:
+            """The functions called `name` in the language family of `path` (same_family), worked out once per name and family: a name such
+            as get or save has hundreds of candidates and tens of thousands of callers."""
+            k = (name, language_family(path))
+            if k not in named_in:
+                named_in[k] = same_family(by_name.get(name, []), path)
+            return named_in[k]
         # calls through a receiver of known type link to that type's methods, its ancestors' and its implementations' (an interface
         # call reaches each implementation); a type the repository does not declare (String, List, a framework class) links nothing
         parents, children = defaultdict(set), defaultdict(set)
@@ -254,6 +328,34 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
             parts = fn.qualname.split(".")
             if len(parts) > 1:
                 by_class[(parts[-2], parts[-1])].append(fn)
+        # A Python call through a name whose module the file says ("mod:<module>#m", tia.extract_python._call_ref) is the repository's code
+        # only when the repository has that module's package: a standard-library name only as a top-level package (at the root, or under a
+        # plain folder such as src/), any other name anywhere in a module path. Otherwise it is an installed library's (click.echo,
+        # logger.error). In the repository, the function of that name in that module (or the method of that class) is the one called.
+        py_tops, py_segments = set(), set()
+        mod_of: dict = {}
+        for fn in ex.functions:
+            if fn.file.endswith((".py", ".pyi")):
+                mod_of[fn.file] = module_name(fn.file)
+        for m in set(mod_of.values()):
+            parts = m.split(".")
+            py_tops.update(parts[:2])
+            py_segments.update(parts)
+
+        def own_package(pkg: str) -> bool:
+            return pkg in py_tops if pkg in STDLIB else pkg in py_segments
+
+        def in_module(m: str, file: str) -> bool:
+            fm = mod_of.get(file)
+            return fm is not None and (fm == m or fm.endswith("." + m))
+
+        def from_module(mod: str, callee: str) -> list:
+            """The functions named `callee` at module level of module `mod`, or methods `callee` of class `mod`'s last part in its parent."""
+            cands = [c for c in by_name.get(callee, ()) if "." not in c.qualname and in_module(mod, c.file)]
+            if not cands and "." in mod:
+                parent, cls = mod.rsplit(".", 1)
+                cands = [c for c in by_class.get((cls, callee), ()) if in_module(parent, c.file)]
+            return cands
         for f in ex.functions:
             # code the framework runs for this function although it never calls it (Spring @ModelAttribute, FastAPI Depends): a call
             for inv in f.invokes:
@@ -263,8 +365,29 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
             if f.receivers:
                 for r in f.receivers:
                     typ, _, callee = r.partition("#")
+                    if typ.startswith("mod:"):
+                        mod = typ[4:]
+                        if not own_package(mod.split(".")[0]):
+                            continue                      # an installed library's code, not the repository's
+                        exact = own_service(same_family(from_module(mod, callee), f.file), f.file)
+                        if exact and all(c.id == f.id for c in exact):
+                            continue                      # the function calls itself
+                        exact = [c for c in exact if c.id != f.id]
+                        if len(exact) == 1:
+                            g.add_edge(Edge(f.id, "CALLS", exact[0].id, SOURCE_CONFIRMED, "extract", None, ev(f.file, f.line)))
+                            continue
+                        if 1 < len(exact) <= AMBIGUOUS_MAX:   # two copies of that module (two services' copies of a package)
+                            g.ambiguous_calls += len(exact)
+                            for cand in exact:
+                                g.add_edge(Edge(f.id, "CALLS", cand.id, INFERRED, "extract", "INF-CALL-AMBIGUOUS", ev(f.file, f.line)))
+                            continue
+                        typ = "?"                         # not in that module (re-exported, or a chain): by name, as before
+                    if typ == "?" and standard_method(callee, f.file):
+                        continue                          # optional.isPresent(), map.entrySet() on an unknown receiver: STANDARD_METHODS
+                    if typ == "~":
+                        typ = "?"                         # a Python bare name (helper()): by name, never filtered as a standard method
                     if typ != "?":
-                        cands = own_service([c for cls in family(typ) for c in by_class.get((cls, callee), ())], f.file, f.id)
+                        cands = own_service(same_family([c for cls in family(typ) for c in by_class.get((cls, callee), ())], f.file), f.file, f.id)
                         if len(cands) == 1:
                             g.add_edge(Edge(f.id, "CALLS", cands[0].id, SOURCE_CONFIRMED, "extract", None, ev(f.file, f.line)))
                         elif len(cands) > AMBIGUOUS_MAX:  # an interface with very many implementations (a command-handler bus)
@@ -274,7 +397,7 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
                             for cand in cands:
                                 g.add_edge(Edge(f.id, "CALLS", cand.id, INFERRED, "extract", "INF-CALL-POLYMORPHIC", ev(f.file, f.line)))
                         continue
-                    cands = own_service(by_name.get(callee, []), f.file, f.id)
+                    cands = own_service(named(callee, f.file), f.file, f.id)
                     if len(cands) == 1:
                         g.add_edge(Edge(f.id, "CALLS", cands[0].id, SOURCE_CONFIRMED, "extract", None, ev(f.file, f.line)))
                     elif 1 < len(cands) <= AMBIGUOUS_MAX:
@@ -285,7 +408,9 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
                         g.ambiguous_dropped += 1          # a name shared by too many functions links nothing (it would link everything)
                 continue
             for callee in f.calls:
-                cands = own_service(by_name.get(callee, []), f.file, f.id)
+                if standard_method(callee, f.file):
+                    continue                              # list.map(), set.has() and the like: STANDARD_METHODS
+                cands = own_service(named(callee, f.file), f.file, f.id)
                 if len(cands) > 1:
                     # an unqualified call from a method resolves to its own class first (Java this.x(), Python self.x()), then to a
                     # module-level function of its own file: the same name elsewhere in the repository is not what it calls
@@ -304,9 +429,12 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
                     g.ambiguous_calls += len(cands)
                     for cand in cands:
                         g.add_edge(Edge(f.id, "CALLS", cand.id, INFERRED, "extract", "INF-CALL-AMBIGUOUS", ev(f.file, f.line)))
+        test_ids = {t.id for t in ex.tests}
         for tdecl in ex.types:
+            if tdecl.id in test_ids:
+                continue                                  # a test class (drogon's TestCase : CaseBase): its node is the test
             for base in tdecl.bases:
-                cands = own_service(types_by_name.get(base, []), tdecl.file, tdecl.id)
+                cands = [c for c in own_service(same_family(types_by_name.get(base, []), tdecl.file), tdecl.file, tdecl.id) if c.id not in test_ids]
                 if len(cands) == 1:
                     g.add_edge(Edge(tdecl.id, "INHERITS", cands[0].id, SOURCE_CONFIRMED, "extract", None, ev(tdecl.file, tdecl.line)))
                 elif len(cands) > 1:
@@ -345,6 +473,23 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
         eps_by_method = defaultdict(list)
         for ep in ex.endpoints:
             eps_by_method[ep.method].append(ep)
+        js_by_file: dict = defaultdict(list)    # file -> its JavaScript / TypeScript functions (a test's relative imports name files)
+        for f in ex.functions:
+            if language_family(f.file) == "js":
+                js_by_file[f.file].append(f)
+        go_by_folder: dict = defaultdict(list)  # (folder, name) -> the Go functions and methods of that name in that folder's code
+        for f in ex.functions:
+            if f.file.endswith(".go") and not f.file.endswith("_test.go"):
+                go_by_folder[(f.file.rsplit("/", 1)[0] if "/" in f.file else "", f.qualname.split(".")[-1])].append(f)
+        imported: dict = {}                     # import -> the modules it can name (tens of thousands of tests share a few thousand imports)
+
+        def modules_named(imp: str) -> frozenset:
+            if imp not in imported:
+                parts = imp.split(".")
+                found = set(mods_by_ending.get(imp, ()))
+                found.update(m for m in (".".join(parts[k:]) for k in range(1, len(parts))) if m in mod_order)
+                imported[imp] = frozenset(found)
+            return imported[imp]
         for t in ex.tests:
             linked = False
             # a test that calls a client generated from the OpenAPI specification (fineractClient().loans().retrieveLoan(id)) calls the
@@ -366,9 +511,7 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
             # several matching modules (two copies of a service), the ones nearest the test are meant (plan C1)
             matched: set = set()
             for imp in sorted(set(t.imports)):
-                parts = imp.split(".")
-                cands = set(mods_by_ending.get(imp, ()))
-                cands.update(m for m in (".".join(parts[k:]) for k in range(1, len(parts))) if m in mod_order)
+                cands = modules_named(imp)
                 if len(cands) > 1:
                     cands = nearest(own_service_modules(sorted(cands, key=mod_order.get), t.file), t.file, module_file)
                 matched.update(cands)
@@ -378,6 +521,29 @@ def build_graph(extracts: dict[str, RepoExtract], strip_prefixes: tuple = (),
                         g.add_edge(Edge(t.id, "TESTS", f.id, SOURCE_CONFIRMED, "test-import-call", None,
                                         ev(t.file, t.line)))
                         linked = True
+            if t.file.endswith("_test.go"):
+                # a Go package is its folder, and its tests sit in it calling it without an import: a name the test calls is that folder's
+                # function or method of the name (Grafana: 4% of 49,526 Go tests were linked before)
+                folder = t.file.rsplit("/", 1)[0] if "/" in t.file else ""
+                for name in sorted(set(t.called)):
+                    cands = go_by_folder.get((folder, name), [])
+                    if len(cands) == 1:
+                        g.add_edge(Edge(t.id, "TESTS", cands[0].id, SOURCE_CONFIRMED, "test-call-same-package", None, ev(t.file, t.line)))
+                    elif 1 < len(cands) <= AMBIGUOUS_MAX:
+                        for f in cands:
+                            g.add_edge(Edge(t.id, "TESTS", f.id, INFERRED, "test-call-same-package", "INF-TEST-CALL-PACKAGE", ev(t.file, t.line)))
+                    linked = linked or bool(cands) and len(cands) <= AMBIGUOUS_MAX
+            js_imports = [i[3:] for i in t.imports if i.startswith("js:")]
+            if js_imports:
+                # a JavaScript / TypeScript test imports the module it tests by relative path (import { f } from "./fontProviderInfo"):
+                # the functions of that module it calls (the module is a file of any script extension, or a folder's index)
+                called = set(t.called)
+                for imp in js_imports:
+                    for cand_file in (imp + e for e in _JS_MODULE_FILES):
+                        for f in js_by_file.get(cand_file, ()):
+                            if f.qualname.split(".")[-1] in called and f.id != t.id:
+                                g.add_edge(Edge(t.id, "TESTS", f.id, SOURCE_CONFIRMED, "test-import-call", None, ev(t.file, t.line)))
+                                linked = True
             if not linked and _structural(t.file):
                 # structure-only languages (tia.lang.generic) have no module imports to go by: a test that calls a function whose name is
                 # unique in the repository tests it, the same rule CALLS edges use

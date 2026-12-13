@@ -100,4 +100,14 @@ def build_pack(rep: dict, extracts: dict, g, revisions: dict | None = None, unav
         "ui": {"pages": pages, "summary": {"pages": len(pages), "elements": sum(p["summary"]["elements"] for p in pages),
                                            "without_unique_locator": sum(p["summary"]["without_unique_locator"] for p in pages)}},
         "unknowns": rep.get("unknowns", []),
+        "test_design": _design(rep, extracts, g),
     }
+
+
+def _design(rep: dict, extracts: dict, g) -> list:
+    """Generated test ideas (tia.testdesign); a failure there never costs the pack."""
+    from .testdesign import items
+    try:
+        return items(rep, extracts, g)
+    except Exception:                    # noqa: BLE001 - ideas are extra: the pack and the pyramid stand without them
+        return []

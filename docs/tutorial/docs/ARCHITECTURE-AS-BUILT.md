@@ -1,6 +1,6 @@
 # TIA architecture as built
 
-The system as it is coded today: 151 Python modules (47,208 lines) in 10 layers, 43 PostgreSQL tables, three processes from one container image. Everything here is read from the code by `tools/gen_architecture.py`; the design written before the build (ARCHITECTURE.md v1.3, archived) is summarised in section 7 with where the build differs.
+The system as it is coded today: 160 Python modules (52,175 lines) in 10 layers, 43 PostgreSQL tables, three processes from one container image. Everything here is read from the code by `tools/gen_architecture.py`; the design written before the build (ARCHITECTURE.md v1.3, archived) is summarised in section 7 with where the build differs.
 
 **Status: Built.** The layer rule in section 2 is checked against the real imports on every test run (`tests/test_architecture_doc.py`), so this document cannot silently go out of date.
 
@@ -28,15 +28,15 @@ All three run the same image (`deploy/Dockerfile`, entry point `python -m`, non-
 | # | Layer | Modules | Lines | Responsible for |
 |---|---|---|---|---|
 | 1 | Entry points | 7 | 1,140 | The processes and commands that start everything: the API server, the queue worker, the command line and the schema migration. |
-| 2 | HTTP API, web UI and agent surfaces | 28 | 9,840 | Every way in: the REST API and web UI, sign-in, permissions on each request, the shareable report page, MCP for coding assistants, Ask TIA (questions in plain words, answered from the same views; `chat`) and the Knowledge Fabric adapter. Requests are authenticated, classified and bound to one tenant here, before any work starts. |
-| 3 | Orchestration, ingestion and jobs | 15 | 4,627 | Turns a request into work: resolves revisions, registers and syncs repositories, queues jobs and runs an analysis end to end, the same way for the UI, the API and a pull-request webhook. |
-| 4 | Source-control and change-management connectors | 12 | 3,070 | Talks to the outside on the platform's behalf: webhooks in, pull-request comments and check runs out, repository permissions mirrored from the host, ServiceNow change records, and the Neo4j mirror of the graph for Knowledge Fabric. Nothing below this layer calls a git host, ITSM or Neo4j. |
-| 5 | Impact engine and tester views | 24 | 7,497 | The deterministic core: diff the change, follow its whole impact through the graph (`reach`: one pass, whatever the repository's size; or within limits an organisation sets), attach evidence, score with the rule table, and turn the result into the report and the tester views (test scope, regression test selection, configuration checks, coverage, automation inventory, tester pack, graph questions). |
-| 6 | Graph and identity resolution | 9 | 3,097 | Connects facts from many repositories into one typed graph: who calls which endpoint, which code reads which table, with the resolution strategy and evidence on every edge, plus the use-case structure (screens, elements, locators, requests, fields, rules). `graphschema` fixes the node and relationship types (docs/GRAPH-SCHEMA.md). Versioned graphs are stored, never edited. `kfontology` publishes this schema as a software ontology, `kfbridge` plans the links from it to Knowledge Fabric's business graph and `kfreview` turns the uncertain ones into review items. |
-| 7 | Extraction (language adapters) | 25 | 10,866 | Reads code as bytes and parses it into facts (endpoints, call sites, functions, schemas, tables, tests, UI elements). Never imports, runs or builds customer code. Facts are cached per git blob, so an unchanged file is never parsed twice. A large scan reads in batches saved as it goes (a retried scan continues after them) and in reader processes (`readerproc`), where a file that crashes or hangs a reader is named and skipped. |
-| 8 | Tenancy, identity and persistence | 11 | 3,714 | Everything stored, and who it belongs to: tenant-bound database transactions, the analysis and evidence store with its audit chain, tenants and their configuration, users, roles, secrets and customer keys, retention and backup. |
-| 9 | Rules (deterministic, versioned) | 6 | 1,229 | The rule tables and their evaluation: severity, release policy, contract and event compatibility, team coordination. They depend on nothing but the foundations. Tenants can override them through configuration; every finding records which rule version produced it. One module here also acts: `coordination` delivers the team notifications its rules call for (chat webhook or e-mail, through the air-gap and outbound-safety guards). |
-| 10 | Foundations | 14 | 2,128 | Shared building blocks with no business logic: the data model, read-only git access, secret scrubbing, safe outbound connections, air-gap guard, transport security, logging, metrics and tracing. |
+| 2 | HTTP API, web UI and agent surfaces | 28 | 10,081 | Every way in: the REST API and web UI, sign-in, permissions on each request, the shareable report page, MCP for coding assistants, Ask TIA (questions in plain words, answered from the same views; `chat`) and the Knowledge Fabric adapter. Requests are authenticated, classified and bound to one tenant here, before any work starts. |
+| 3 | Orchestration, ingestion and jobs | 15 | 4,670 | Turns a request into work: resolves revisions, registers and syncs repositories, queues jobs and runs an analysis end to end, the same way for the UI, the API and a pull-request webhook. |
+| 4 | Source-control and change-management connectors | 12 | 3,087 | Talks to the outside on the platform's behalf: webhooks in, pull-request comments and check runs out, repository permissions mirrored from the host, ServiceNow change records, and the Neo4j mirror of the graph for Knowledge Fabric. Nothing below this layer calls a git host, ITSM or Neo4j. |
+| 5 | Impact engine and tester views | 28 | 9,050 | The deterministic core: diff the change, follow its whole impact through the graph (`reach`: one pass, whatever the repository's size; or within limits an organisation sets), attach evidence, score with the rule table, and turn the result into the report and the tester views (test scope, regression test selection, configuration checks, coverage, automation inventory, tester pack, graph questions, the agent plan of one change with its generated test ideas, run commands and CTRF results). |
+| 6 | Graph and identity resolution | 9 | 3,313 | Connects facts from many repositories into one typed graph: who calls which endpoint, which code reads which table, with the resolution strategy and evidence on every edge, plus the use-case structure (screens, elements, locators, requests, fields, rules). `graphschema` fixes the node and relationship types (docs/GRAPH-SCHEMA.md). Versioned graphs are stored, never edited. `kfontology` publishes this schema as a software ontology, `kfbridge` plans the links from it to Knowledge Fabric's business graph and `kfreview` turns the uncertain ones into review items. |
+| 7 | Extraction (language adapters) | 30 | 13,702 | Reads code as bytes and parses it into facts (endpoints, call sites, functions, schemas, tables, tests, UI elements). Never imports, runs or builds customer code. Facts are cached per git blob, so an unchanged file is never parsed twice. A large scan reads in batches saved as it goes (a retried scan continues after them) and in reader processes (`readerproc`), where a file that crashes or hangs a reader is named and skipped. |
+| 8 | Tenancy, identity and persistence | 11 | 3,733 | Everything stored, and who it belongs to: tenant-bound database transactions, the analysis and evidence store with its audit chain, tenants and their configuration, users, roles, secrets and customer keys, retention and backup. |
+| 9 | Rules (deterministic, versioned) | 6 | 1,263 | The rule tables and their evaluation: severity, release policy, contract and event compatibility, team coordination. They depend on nothing but the foundations. Tenants can override them through configuration; every finding records which rule version produced it. One module here also acts: `coordination` delivers the team notifications its rules call for (chat webhook or e-mail, through the air-gap and outbound-safety guards). |
+| 10 | Foundations | 14 | 2,136 | Shared building blocks with no business logic: the data model, read-only git access, secret scrubbing, safe outbound connections, air-gap guard, transport security, logging, metrics and tracing. |
 
 ### Imports between layers
 
@@ -45,12 +45,12 @@ How many module imports go from each layer (row) to each layer (column), counted
 | From \ to | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1. Entry points | 1 | 3 | 7 | 9 | 8 | 2 | 1 | 9 | 1 | 16 |
-| 2. HTTP API, web UI and agent surfaces | · | 46 | 11 | 11 | 15 | 6 | 2 | 16 | 2 | 16 |
+| 2. HTTP API, web UI and agent surfaces | · | 46 | 11 | 11 | 19 | 6 | 2 | 16 | 2 | 16 |
 | 3. Orchestration, ingestion and jobs | 1 | · | 11 | 9 | 11 | 7 | 6 | 6 | 2 | 19 |
 | 4. Source-control and change-management connectors | · | · | · | 8 | 5 | 3 | · | 1 | 3 | 19 |
-| 5. Impact engine and tester views | · | · | · | · | 33 | 14 | 8 | 2 | 5 | 20 |
+| 5. Impact engine and tester views | · | · | · | · | 39 | 15 | 9 | 2 | 5 | 21 |
 | 6. Graph and identity resolution | · | · | · | · | · | 10 | 5 | 1 | 3 | 6 |
-| 7. Extraction | · | · | · | · | · | · | 44 | 1 | 2 | 23 |
+| 7. Extraction | · | · | · | · | · | · | 56 | 1 | 3 | 26 |
 | 8. Tenancy, identity and persistence | · | · | 1 | · | · | · | · | 17 | 6 | 13 |
 | 9. Rules | · | · | · | · | · | · | · | · | 1 | 5 |
 | 10. Foundations | · | · | · | · | · | · | · | · | · | 12 |
@@ -88,7 +88,7 @@ Every way in: the REST API and web UI, sign-in, permissions on each request, the
 
 | Module | Lines | What it does | Uses | Used by |
 |---|---|---|---|---|
-| [`api`](../../../tia/api.py) | 4,010 | TIA HTTP API and web UI (TFD section 8). | 70 modules (layer 2: 10, layer 3: 11, layer 4: 11, layer 5: 15, layer 6: 4, layer 7: 2, layer 8: 9, layer 9: 2, layer 10: 6) | `server` |
+| [`api`](../../../tia/api.py) | 4,136 | TIA HTTP API and web UI (TFD section 8). | 73 modules (layer 2: 10, layer 3: 11, layer 4: 11, layer 5: 18, layer 6: 4, layer 7: 2, layer 8: 9, layer 9: 2, layer 10: 6) | `server` |
 | [`authapi`](../../../tia/authapi.py) | 618 | Authentication, authorisation and the sign-in/administration endpoints (PL-001, PL-002). | `identity`, `jwtverify`, `netsafe`, `oidc`, `rbac`, `saml` | `api`, `server` |
 | [`oidc`](../../../tia/oidc.py) | 133 | OpenID Connect (PL-001): browser sign-in by the authorization-code flow with PKCE, and bearer-token verification for API clients. | `identity`, `jwtverify`, `netsafe` | `authapi` |
 | [`saml`](../../../tia/saml.py) | 216 | SAML 2.0 service provider (PL-001): SP-initiated sign-in, HTTP-Redirect request, HTTP-POST response. | `identity` | `authapi` |
@@ -96,14 +96,14 @@ Every way in: the REST API and web UI, sign-in, permissions on each request, the
 | [`gate`](../../../tia/gate.py) | 92 | Request-path enforcement of the tenant lifecycle (UC1-20): is this tenant allowed to act, and is there storage room? | `db`, `tenants` | `api` |
 | [`health`](../../../tia/health.py) | 214 | Health, readiness and scrape-time metrics (PL-007). | `credentials`, `db`, `metrics` | `api`, `worker` |
 | [`reportpage`](../../../tia/reportpage.py) | 518 | The shareable report page for one analysis (UC1-16): what the PR comment and the check run link to. | none | `api` |
-| [`mcp`](../../../tia/mcp.py) | 140 | MCP server for coding assistants (PRD FR-037, AC-032): read-only tools over the Model Context Protocol (JSON-RPC 2.0, the streamable-HTTP transport answered with single JSON responses) at POST /mcp, behind the same authentication ... | none | `api` |
+| [`mcp`](../../../tia/mcp.py) | 161 | MCP server for coding assistants (PRD FR-037, AC-032): read-only tools over the Model Context Protocol (JSON-RPC 2.0, the streamable-HTTP transport answered with single JSON responses) at POST /mcp, behind the same authentication ... | `agentplan` | `api` |
 | [`kfadapter`](../../../tia/kfadapter.py) | 520 | Knowledge Fabric V2.5 adapter: a finished Change Impact Report in the shape KF agents already consume (QueryResponse). | none | `api` |
 | [`kfrouter`](../../../tia/kfrouter.py) | 206 | The reference router: one question, two retrievers (docs/KF-BRIDGE.md section 13). | `kfbridge` | `chat/engine` |
 | [`chat`](../../../tia/chat/__init__.py) | 15 | Ask TIA: a question in plain words, answered from the code graph the caller may read (docs/plans/CHAT-PLAN.md). | `chat/client`, `chat/engine`, `chat/index`, `chat/intent`, `chat/settings` | `api` |
 | [`chat/actions`](../../../tia/chat/actions.py) | 146 | Actions: the verb a question asks about decides which components can answer it (docs/plans/CONSUMER-VALUE-PLAN.md A.6.1). | `chat/text` | `chat/resolve` |
 | [`chat/client`](../../../tia/chat/client.py) | 81 | How the chat reads TIA: the same answers as the REST views, asked in-process for the current request. | none | `chat`, `chat/engine`, `chat/retrieve` |
-| [`chat/engine`](../../../tia/chat/engine.py) | 681 | One question in, a ranked answer out: intent -> component -> TIA -> rank. | 14 modules (layer 2: 13, layer 6: 1) | `chat` |
-| [`chat/index`](../../../tia/chat/index.py) | 170 | The name index: every component of the graph a question may name, with the words of its name and of its file path. | `chat/text` | `chat`, `chat/engine`, `chat/resolve` |
+| [`chat/engine`](../../../tia/chat/engine.py) | 699 | One question in, a ranked answer out: intent -> component -> TIA -> rank. | 14 modules (layer 2: 13, layer 6: 1) | `chat` |
+| [`chat/index`](../../../tia/chat/index.py) | 177 | The name index: every component of the graph a question may name, with the words of its name and of its file path. | `chat/text` | `chat`, `chat/engine`, `chat/resolve` |
 | [`chat/intent`](../../../tia/chat/intent.py) | 122 | What kind of question is it? | none | `chat`, `chat/engine`, `chat/llm` |
 | [`chat/knowledge`](../../../tia/chat/knowledge.py) | 131 | A short code snapshot from the TIA name index for the LLM. | `chat/text` | `chat/llm` |
 | [`chat/llm`](../../../tia/chat/llm.py) | 392 | Optional language-model help for Ask TIA. | `airgap`, `chat/intent`, `chat/knowledge`, `chat/text`, `credentials`, `metrics`, `netsafe` | `api` |
@@ -115,7 +115,7 @@ Every way in: the REST API and web UI, sign-in, permissions on each request, the
 | [`chat/followup`](../../../tia/chat/followup.py) | 45 | Follow-ups: a question read against the previous answer of the same conversation (docs/plans/CONSUMER-VALUE-PLAN.md A.3). | none | `chat/engine` |
 | [`chat/split`](../../../tia/chat/split.py) | 24 | Several questions in one message (docs/plans/CONSUMER-VALUE-PLAN.md A.5): "who uses fetch_payments and what does statement_pdf depend on?" is two questions; "who calls stop_job or DELETE /jobs?" is one question about two ... | none | `chat/engine` |
 | [`chat/planner`](../../../tia/chat/planner.py) | 74 | The rules planner: multi-step questions with no language model (docs/plans/CONSUMER-VALUE-PLAN.md A.8). | none | `chat/engine` |
-| [`chat/landscape`](../../../tia/chat/landscape.py) | 188 | Questions about the landscape and about one repository or service, not about one component (docs/plans/CONSUMER-VALUE-PLAN.md A.12). | `chat/retrieve` | `chat/engine` |
+| [`chat/landscape`](../../../tia/chat/landscape.py) | 257 | Questions about the landscape and about one repository or service, not about one component (docs/plans/CONSUMER-VALUE-PLAN.md A.12). | `chat/retrieve` | `chat/engine` |
 
 ### 3.3 Orchestration, ingestion and jobs
 
@@ -123,9 +123,9 @@ Turns a request into work: resolves revisions, registers and syncs repositories,
 
 | Module | Lines | What it does | Uses | Used by |
 |---|---|---|---|---|
-| [`analysis_service`](../../../tia/analysis_service.py) | 2,019 | Resolve -> execute an impact analysis. | 35 modules (layer 1: 1, layer 3: 4, layer 4: 9, layer 5: 6, layer 6: 5, layer 7: 2, layer 8: 3, layer 9: 2, layer 10: 3) | `api`, `cli`, `kfadmin`, `worker` |
+| [`analysis_service`](../../../tia/analysis_service.py) | 2,059 | Resolve -> execute an impact analysis. | 35 modules (layer 1: 1, layer 3: 4, layer 4: 9, layer 5: 6, layer 6: 5, layer 7: 2, layer 8: 3, layer 9: 2, layer 10: 3) | `api`, `cli`, `kfadmin`, `worker` |
 | [`jobs`](../../../tia/jobs.py) | 235 | PostgreSQL job queue (UC1-03). | `db`, `saas`, `scrub` | `analysis_service`, `api`, `worker` |
-| [`repos`](../../../tia/repos.py) | 841 | Repository ingestion: register and sync repositories from GitHub, Azure DevOps, any git URL, or a local path. | 14 modules (layer 3: 5, layer 5: 2, layer 7: 1, layer 10: 6) | `analysis_service`, `api`, `scan/fetch`, `store`, `upload` |
+| [`repos`](../../../tia/repos.py) | 844 | Repository ingestion: register and sync repositories from GitHub, Azure DevOps, any git URL, or a local path. | 14 modules (layer 3: 5, layer 5: 2, layer 7: 1, layer 10: 6) | `analysis_service`, `api`, `scan/fetch`, `store`, `upload` |
 | [`upload`](../../../tia/upload.py) | 258 | Code upload (UC1 ingestion): a zip archive or a whole folder from the user's own drive becomes a git repository in TIA's storage, so uploaded code gets the same revisions, diffs, graph and impact analysis as a cloned repository. | `repos` | `api`, `repos`, `server` |
 | [`relationships`](../../../tia/relationships.py) | 124 | Relationship history and staleness (UC1-12, AC-011, FR-005). | `graph`, `store` | `analysis_service` |
 | [`incidents`](../../../tia/incidents.py) | 96 | Incident association and historical investigation (PRD FR-031, FR-032, AC-034). | `evidence`, `testscope` | `api` |
@@ -153,20 +153,20 @@ Talks to the outside on the platform's behalf: webhooks in, pull-request comment
 | [`ado`](../../../tia/ado.py) | 310 | Azure DevOps connector (UC1-06 service hooks, UC1-15 pull-request thread and status). | `airgap`, `credentials`, `metrics`, `policy`, `report` | `access`, `analysis_service`, `api`, `server` |
 | [`itsm`](../../../tia/itsm.py) | 139 | Change-management integration: ServiceNow first (PRD FR-038, AC-031). | `netsafe` | `analysis_service`, `api` |
 | [`access`](../../../tia/access.py) | 225 | Per-repository access control (PL-002, AC-016): which repositories a principal may read, mirrored from the source-code host. | `ado`, `github`, `identity`, `scmhosts`, `webhooks` | `analysis_service`, `api` |
-| [`neo4jgraph`](../../../tia/neo4jgraph.py) | 832 | TIA's graph mirrored into Neo4j (docs/NEO4J.md). | `airgap`, `graphschema`, `kfbridge`, `kfontology`, `regression` | `analysis_service`, `api`, `cli`, `kfadmin` |
+| [`neo4jgraph`](../../../tia/neo4jgraph.py) | 849 | TIA's graph mirrored into Neo4j (docs/NEO4J.md). | `airgap`, `graphschema`, `kfbridge`, `kfontology`, `regression` | `analysis_service`, `api`, `cli`, `kfadmin` |
 | [`kflinks`](../../../tia/kflinks.py) | 307 | Links between TIA's code graph and Knowledge Fabric's document-derived nodes (docs/NEO4J.md, docs/NEO4J.md). | `models` | `api`, `cli` |
 | [`kfinbox`](../../../tia/kfinbox.py) | 162 | TIA's review items in Knowledge Fabric's review screen (docs/KF-BRIDGE.md section 12, phase 2). | `netsafe` | `analysis_service`, `api`, `kfadmin` |
 | [`kfcontext`](../../../tia/kfcontext.py) | 86 | The domains and product lines a repository can be scanned under (docs/plans/KF-PRODUCTION-HARDENING-PLAN.md step 5). | `netsafe` | `api` |
 
 ### 3.5 Impact engine and tester views
 
-The deterministic core: diff the change, follow its whole impact through the graph (`reach`: one pass, whatever the repository's size; or within limits an organisation sets), attach evidence, score with the rule table, and turn the result into the report and the tester views (test scope, regression test selection, configuration checks, coverage, automation inventory, tester pack, graph questions).
+The deterministic core: diff the change, follow its whole impact through the graph (`reach`: one pass, whatever the repository's size; or within limits an organisation sets), attach evidence, score with the rule table, and turn the result into the report and the tester views (test scope, regression test selection, configuration checks, coverage, automation inventory, tester pack, graph questions, the agent plan of one change with its generated test ideas, run commands and CTRF results).
 
 | Module | Lines | What it does | Uses | Used by |
 |---|---|---|---|---|
-| [`impact`](../../../tia/impact.py) | 1,533 | Change-impact engine. | 33 modules (layer 5: 11, layer 6: 5, layer 7: 5, layer 8: 2, layer 9: 5, layer 10: 5) | `analysis_service`, `api`, `cli`, `sources`, `testscope` |
+| [`impact`](../../../tia/impact.py) | 1,573 | Change-impact engine. | 33 modules (layer 5: 11, layer 6: 5, layer 7: 5, layer 8: 2, layer 9: 5, layer 10: 5) | `analysis_service`, `api`, `cli`, `sources`, `testscope` |
 | [`reach`](../../../tia/reach.py) | 248 | Everything a change reaches, with no depth or result limit (docs/ADMIN-GUIDE.md 18j: an analysis is complete whatever the size of the repository). | `models` | `impact` |
-| [`enrich`](../../../tia/enrich.py) | 376 | Evidence enrichment of an analysis (PRD FR-022 to FR-029): CI results, coverage, runtime observations and deployments, read from TIA's evidence store (never queried live) and pinned in the analysis's evidence snapshot. | `evidence`, `graph`, `models` | `api`, `impact` |
+| [`enrich`](../../../tia/enrich.py) | 390 | Evidence enrichment of an analysis (PRD FR-022 to FR-029): CI results, coverage, runtime observations and deployments, read from TIA's evidence store (never queried live) and pinned in the analysis's evidence snapshot. | `evidence`, `graph`, `models` | `api`, `impact` |
 | [`evidence`](../../../tia/evidence.py) | 441 | Ingested evidence (PRD FR-022 CI results, FR-023 coverage, FR-026/027 runtime, FR-028/029 deployments): parsers and the tenant store. | `models`, `scrub` | `analysis_service`, `api`, `enrich`, `incidents` |
 | [`report`](../../../tia/report.py) | 531 | Report rendering and audience filtering (PRD section 8, 9.1, 11.1). | `configkeys`, `diagram`, `kfbridge`, `regression`, `testpyramid`, `testscope` | `ado`, `analysis_service`, `api`, `cli`, `github`, `publish`, `scmhosts` |
 | [`findingfilter`](../../../tia/findingfilter.py) | 98 | Report filters (PRD 9.3): severity; service or repository; direct versus transitive impact; contract, data, test, runtime and operational impact; evidence status; environment; policy result; unresolved or stale evidence. | none | `api` |
@@ -175,19 +175,23 @@ The deterministic core: diff the change, follow its whole impact through the gra
 | [`communities`](../../../tia/communities.py) | 116 | File-level communities and god nodes (Pulse Leiden port, pure-Python label propagation). | `models` | `impact` |
 | [`diagram`](../../../tia/diagram.py) | 99 | Mermaid architecture block for impact reports (Pulse architecture-diagram port). | none | `impact`, `report` |
 | [`testscope`](../../../tia/testscope.py) | 456 | Test scope (UC-1 in docs/USER-GUIDE.md): what a change means for a tester, in things a tester can test without reading code. | `impact`, `models` | `api`, `cli`, `coverage`, `impact`, `incidents`, `regression`, `report`, `testerpack`, `testpyramid` |
-| [`coverage`](../../../tia/coverage.py) | 370 | Technical coverage (UC-2, docs/USER-GUIDE.md): "are my test cases enough?" on the technical side. | `automation`, `graph`, `models`, `testscope` | `api`, `cli`, `regression`, `testerpack` |
-| [`automation`](../../../tia/automation.py) | 436 | Automation inventory (UC-3, docs/USER-GUIDE.md): what an automation tester needs from the code, without reading it. | `graphstructure`, `models` | `api`, `cli`, `coverage`, `endpointcard`, `scripts`, `testerpack` |
-| [`testerpack`](../../../tia/testerpack.py) | 103 | The tester pack of one analysis (docs/USER-GUIDE.md: one change, three answers from the same code facts). | `automation`, `coverage`, `testscope` | `analysis_service`, `api` |
+| [`coverage`](../../../tia/coverage.py) | 387 | Technical coverage (UC-2, docs/USER-GUIDE.md): "are my test cases enough?" on the technical side. | `automation`, `graph`, `models`, `testscope` | `api`, `cli`, `regression`, `testerpack` |
+| [`automation`](../../../tia/automation.py) | 449 | Automation inventory (UC-3, docs/USER-GUIDE.md): what an automation tester needs from the code, without reading it. | `graphstructure`, `models` | `agentplan`, `api`, `cli`, `coverage`, `endpointcard`, `scripts`, `testerpack` |
+| [`testerpack`](../../../tia/testerpack.py) | 113 | The tester pack of one analysis (docs/USER-GUIDE.md: one change, three answers from the same code facts). | `automation`, `coverage`, `testdesign`, `testscope` | `analysis_service`, `api` |
 | [`graphquery`](../../../tia/graphquery.py) | 160 | Direct questions to the code graph, for testing agents and people (no change needed) | `graphschema`, `models` | `api`, `endpointcard` |
-| [`endpointcard`](../../../tia/endpointcard.py) | 226 | Everything TIA knows about one endpoint, in one answer: for a testing agent (MCP ``describe_endpoint``), Ask TIA and the REST route GET /api/v1/graph/endpoint (11 Dec 2026). | `automation`, `graphquery`, `specdrift` | `api` |
-| [`graphview`](../../../tia/graphview.py) | 265 | Code / dependency graph views for the UI (PRD 9.2 supporting visualisation). | `graph`, `graphschema`, `models`, `resolve` | `api` |
+| [`endpointcard`](../../../tia/endpointcard.py) | 240 | Everything TIA knows about one endpoint, in one answer: for a testing agent (MCP ``describe_endpoint``), Ask TIA and the REST route GET /api/v1/graph/endpoint (11 Dec 2026). | `automation`, `graphquery`, `specdrift` | `agentplan`, `api` |
+| [`graphview`](../../../tia/graphview.py) | 282 | Code / dependency graph views for the UI (PRD 9.2 supporting visualisation). | `graph`, `graphschema`, `models`, `resolve` | `api` |
 | [`regression`](../../../tia/regression.py) | 156 | Regression test selection (docs/USER-GUIDE.md): "out of your 10 test cases, these 4 must be regression-tested". | `coverage`, `testscope` | `impact`, `neo4jgraph`, `report` |
 | [`configkeys`](../../../tia/configkeys.py) | 604 | Configuration and environment-variable changes (docs/USER-GUIDE.md: "he also added a new environment variable that other methods use - test these too"). | `exclude`, `extract_openapi`, `gitutil` | `impact`, `report`, `repos`, `scan/cards`, `scan/scanner`, `sources` |
 | [`flows`](../../../tia/flows.py) | 234 | Execution flow and design view (docs/USER-GUIDE.md: "show me the execution flow, the main entities, the controllers and models - the design, not which method calls which"). | `models` | `api`, `cli` |
 | [`scripts`](../../../tia/scripts.py) | 156 | Automation script for a user flow (docs/USER-GUIDE.md: "develop an automation script for this flow, from screen A to screen B"). | `automation`, `models` | `api`, `cli` |
 | [`sources`](../../../tia/sources.py) | 115 | Where an analysis reads a repository from (docs/plans/CARDS-AND-PR-TESTING-PLAN.md 1.5). | `__init__`, `configkeys`, `gitutil`, `impact` | `analysis_service`, `impact`, `repos` |
-| [`testpyramid`](../../../tia/testpyramid.py) | 374 | The test pyramid of a change (docs/plans/CARDS-AND-PR-TESTING-PLAN.md phase 5): what to test, level by level, for testers and agents. | `testscope` | `analysis_service`, `api`, `report` |
-| [`specdrift`](../../../tia/specdrift.py) | 112 | Specification drift: where an OpenAPI document and the code disagree about the same endpoint (TODO-UPGRADE.md / plan B8, 10 Dec 2026). | `graphstructure`, `models` | `endpointcard`, `impact` |
+| [`testpyramid`](../../../tia/testpyramid.py) | 398 | The test pyramid of a change (docs/plans/CARDS-AND-PR-TESTING-PLAN.md phase 5): what to test, level by level, for testers and agents. | `testscope` | `agentplan`, `analysis_service`, `api`, `report` |
+| [`specdrift`](../../../tia/specdrift.py) | 114 | Specification drift: where an OpenAPI document and the code disagree about the same endpoint (TODO-UPGRADE.md / plan B8, 10 Dec 2026). | `graphstructure`, `models` | `endpointcard`, `impact`, `speccheck` |
+| [`speccheck`](../../../tia/speccheck.py) | 113 | YAML checker: one OpenAPI document of a repository against the code, endpoint by endpoint, from the current graph (GET /api/v1/spec-check). | `models`, `specdrift` | `api` |
+| [`agentplan`](../../../tia/agentplan.py) | 1,024 | The agent plan of one analysed change (schema tia.agent-plan/1; docs/plans/AGENT-TEST-PLAN.md): ONE response a test automation agent acts on without another call in the common case. | `automation`, `endpointcard`, `graphschema`, `testdesign`, `testpyramid`, `testrunners` | `api`, `mcp` |
+| [`testdesign`](../../../tia/testdesign.py) | 205 | Test ideas generated from graph facts for the endpoints and functions a change reaches (docs/plans/AGENT-TEST-PLAN.md WP7). | none | `agentplan`, `testerpack` |
+| [`ctrf`](../../../tia/ctrf.py) | 60 | CTRF test reports (ctrf.io, Common Test Report Format) as pyramid results (docs/plans/AGENT-TEST-PLAN.md WP6). | none | `api` |
 
 ### 3.6 Graph and identity resolution
 
@@ -195,12 +199,12 @@ Connects facts from many repositories into one typed graph: who calls which endp
 
 | Module | Lines | What it does | Uses | Used by |
 |---|---|---|---|---|
-| [`graph`](../../../tia/graph.py) | 431 | In-memory typed dependency graph built from repository extracts. | `data`, `extract_python`, `graphschema`, `graphstructure`, `lang/generic`, `models`, `pymodules`, `resolve` | `analysis_service`, `api`, `cli`, `coverage`, `enrich`, `graphstore`, `graphview`, `impact`, `relationships` |
+| [`graph`](../../../tia/graph.py) | 597 | In-memory typed dependency graph built from repository extracts. | `data`, `extract_python`, `graphschema`, `graphstructure`, `lang/generic`, `models`, `pymodules`, `resolve` | `analysis_service`, `api`, `cli`, `coverage`, `enrich`, `graphstore`, `graphview`, `impact`, `relationships` |
 | [`resolve`](../../../tia/resolve.py) | 257 | Identity and relationship resolution (TFD 5.4 / 5.5). | `models`, `testcases` | `graph`, `graphview`, `impact` |
-| [`graphstore`](../../../tia/graphstore.py) | 57 | Persisted, versioned dependency graph (UC1-11). | `__init__`, `graph`, `graphschema`, `models`, `store` | `analysis_service`, `api`, `cli`, `impact` |
+| [`graphstore`](../../../tia/graphstore.py) | 58 | Persisted, versioned dependency graph (UC1-11). | `__init__`, `graph`, `graphschema`, `models`, `store` | `analysis_service`, `api`, `cli`, `impact` |
 | [`data`](../../../tia/data.py) | 377 | Data layer of the graph and data-change detection (FR-006, FR-006a, FR-015, AC-024). | `models` | `graph`, `impact` |
-| [`graphschema`](../../../tia/graphschema.py) | 157 | The TIA graph schema: every node type and relationship type, what each relationship connects, and which ones a change travels along. | none | `graph`, `graphquery`, `graphstore`, `graphstructure`, `graphview`, `kfontology`, `neo4jgraph` |
-| [`graphstructure`](../../../tia/graphstructure.py) | 239 | Use-case structure in the graph (docs/GRAPH-SCHEMA.md): screens, elements and locators for automation; requests, responses and fields for API testing; business rules found in code. | `contracts`, `graphschema`, `models` | `automation`, `graph`, `kfbridge`, `specdrift` |
+| [`graphschema`](../../../tia/graphschema.py) | 201 | The TIA graph schema: every node type and relationship type, what each relationship connects, and which ones a change travels along. | none | `agentplan`, `graph`, `graphquery`, `graphstore`, `graphstructure`, `graphview`, `kfontology`, `neo4jgraph` |
+| [`graphstructure`](../../../tia/graphstructure.py) | 244 | Use-case structure in the graph (docs/GRAPH-SCHEMA.md): screens, elements and locators for automation; requests, responses and fields for API testing; business rules found in code. | `contracts`, `graphschema`, `models` | `automation`, `graph`, `kfbridge`, `specdrift` |
 | [`kfontology`](../../../tia/kfontology.py) | 137 | TIA's software ontology and the TIA <-> Knowledge Fabric bridge ontology, in Knowledge Fabric's canonical shape (docs/KF-BRIDGE.md section 5). | `graphschema` | `analysis_service`, `api`, `neo4jgraph` |
 | [`kfbridge`](../../../tia/kfbridge.py) | 1,127 | The TIA <-> Knowledge Fabric bridge: settings, link planning and business impact (docs/KF-BRIDGE.md). | `graphstructure`, `kfidentity`, `kfsettings` | `analysis_service`, `chat/engine`, `impact`, `kfreview`, `kfrouter`, `neo4jgraph`, `report`, `scan/cards` |
 | [`kfreview`](../../../tia/kfreview.py) | 315 | Review of the links between code and Knowledge Fabric (human in the loop; docs/KF-BRIDGE.md section 12). | `kfbridge`, `kfsettings` | `analysis_service`, `api` |
@@ -213,29 +217,34 @@ Reads code as bytes and parses it into facts (endpoints, call sites, functions, 
 |---|---|---|---|---|
 | [`extraction`](../../../tia/extraction.py) | 164 | Incremental extraction (UC1-11, AC-021): per-file facts are cached by git blob id, so a commit that changes one file re-extracts only that file. | `__init__`, `exclude`, `extract_python`, `gitutil`, `jobctx`, `models`, `readerproc`, `store`, `telemetry`, `tracing` | `analysis_service`, `impact`, `scan/cards` |
 | [`readerproc`](../../../tia/readerproc.py) | 320 | Reading a repository's files in separate reader processes (docs/ADMIN-GUIDE.md 18j: very large repositories). | `__init__`, `extract_python`, `models` | `extraction` |
-| [`tia (package root)`](../../../tia/__init__.py) | 18 | TIA - Technical Impact Analysis. | `adapters` | 16 modules (layer 1: 1, layer 2: 1, layer 3: 4, layer 5: 2, layer 6: 1, layer 7: 7) |
-| [`adapters`](../../../tia/adapters.py) | 161 | Language adapter registry (PRD FR-040, adapter SDK). | `lang/common`, `lang/csharp`, `lang/generic`, `lang/golang`, `lang/kotlin`, `lang/typescript`, `models` | `__init__`, `extract_python`, `lang/generic` |
-| [`extract_python`](../../../tia/extract_python.py) | 1,809 | Python source adapter: endpoints, schemas, outbound call sites, functions, tests. | 17 modules (layer 7: 14, layer 9: 1, layer 10: 2) | `extraction`, `graph`, `impact`, `readerproc` |
-| [`extract_django`](../../../tia/extract_django.py) | 526 | Django and Django REST framework routes (PRD FR-004: "Python: FastAPI / Flask / Django REST (routes)"). | `models`, `pymodules` | `extract_python` |
-| [`extract_java`](../../../tia/extract_java.py) | 1,385 | Java source adapter (Spring Boot / Spring Web): endpoints, DTO schemas, outbound HTTP call sites, functions, tests. | `__init__`, `events`, `extract_data`, `models` | `extract_python` |
+| [`tia (package root)`](../../../tia/__init__.py) | 26 | TIA - Technical Impact Analysis. | `adapters` | 19 modules (layer 1: 1, layer 2: 1, layer 3: 4, layer 5: 2, layer 6: 1, layer 7: 10) |
+| [`adapters`](../../../tia/adapters.py) | 178 | Language adapter registry (PRD FR-040, adapter SDK). | `lang/common`, `lang/csharp`, `lang/generic`, `lang/golang`, `lang/kotlin`, `lang/typescript`, `models` | `__init__`, `extract_python`, `lang/generic` |
+| [`extract_python`](../../../tia/extract_python.py) | 2,227 | Python source adapter: endpoints, schemas, outbound call sites, functions, tests. | 23 modules (layer 7: 20, layer 9: 1, layer 10: 2) | `extraction`, `graph`, `impact`, `readerproc` |
+| [`extract_django`](../../../tia/extract_django.py) | 579 | Django and Django REST framework routes (PRD FR-004: "Python: FastAPI / Flask / Django REST (routes)"). | `models`, `pymodules` | `extract_python` |
+| [`extract_java`](../../../tia/extract_java.py) | 1,390 | Java source adapter (Spring Boot / Spring Web): endpoints, DTO schemas, outbound HTTP call sites, functions, tests. | `__init__`, `events`, `extract_data`, `models` | `extract_python` |
 | [`extract_data`](../../../tia/extract_data.py) | 1,149 | Data-layer adapter: schema migrations and assembly-time resolution of ORM mappings (FR-006, FR-006a). | `__init__`, `models` | `extract_java`, `extract_orm`, `extract_python`, `sqllineage`, `streams` |
 | [`extract_orm`](../../../tia/extract_orm.py) | 360 | Python ORM adapter: SQLAlchemy (declarative, Mapped/mapped_column, Flask-SQLAlchemy), SQLModel and Django models. | `extract_data`, `models` | `extract_python` |
-| [`extract_openapi`](../../../tia/extract_openapi.py) | 515 | OpenAPI / Swagger adapter (PRD FR-017 "external catalogs enrich and corroborate", FR-018 full comparison). | `__init__`, `models` | `configkeys`, `extract_python`, `spec_refs` |
+| [`extract_openapi`](../../../tia/extract_openapi.py) | 515 | OpenAPI / Swagger adapter (PRD FR-017 "external catalogs enrich and corroborate", FR-018 full comparison). | `__init__`, `models` | `configkeys`, `extract_asyncapi`, `extract_python`, `spec_refs` |
 | [`extract_ui`](../../../tia/extract_ui.py) | 647 | Front-end adapter (UC-3, docs/USER-GUIDE.md): pages, their UI elements, how to locate each one uniquely, whether it is mandatory, its input rules, the values a dropdown offers, and the API calls a page makes. | `models` | `extract_python` |
 | [`spec_refs`](../../../tia/spec_refs.py) | 212 | Resolve OpenAPI references to other files of the repository at assembly (TODO-UPGRADE.md / plan B3, 10 Dec 2026). | `extract_openapi`, `models` | `extract_python` |
 | [`pymodules`](../../../tia/pymodules.py) | 50 | Which module an import refers to, and which of several candidates is nearest a test (plan Part C1/C2, 10 Dec 2026). | none | `extract_django`, `graph`, `impact` |
+| [`apiformats`](../../../tia/apiformats.py) | 36 | API description documents TIA does not read yet (docs/plans/AGENT-TEST-PLAN.md WP11). | none | `extract_python` |
+| [`testrunners`](../../../tia/testrunners.py) | 179 | How to run one existing test, for a test agent (docs/plans/AGENT-TEST-PLAN.md, work package 3). | none | `agentplan`, `extract_python` |
+| [`extract_asyncapi`](../../../tia/extract_asyncapi.py) | 428 | AsyncAPI adapter (PRD FR-019 / FR-020 events, FR-017 "external catalogs enrich and corroborate"). | `__init__`, `events`, `extract_openapi`, `models` | `extract_python` |
+| [`extract_graphql`](../../../tia/extract_graphql.py) | 816 | GraphQL schema adapter: a GraphQL schema declares operations the way an OpenAPI document does. | `__init__`, `models`, `testcases` | `extract_python` |
+| [`extract_proto`](../../../tia/extract_proto.py) | 636 | Protocol Buffers / gRPC adapter. | `__init__`, `models`, `testcases` | `extract_python` |
 | [`sqllineage`](../../../tia/sqllineage.py) | 296 | SQL and stored-procedure data lineage (PRD FR-041, AC-037). | `extract_data` | `extract_python` |
 | [`streams`](../../../tia/streams.py) | 189 | Event-stream and data-pipeline lineage (PRD FR-042). | `extract_data`, `models` | `extract_python` |
-| [`testcases`](../../../tia/testcases.py) | 90 | Written (manual) test cases kept in a repository: `testcases/*.csv` / *.yaml / *.yml / *.json (UC-2, docs/USER-GUIDE.md). | none | `extract_python`, `impact`, `resolve` |
+| [`testcases`](../../../tia/testcases.py) | 90 | Written (manual) test cases kept in a repository: `testcases/*.csv` / *.yaml / *.yml / *.json (UC-2, docs/USER-GUIDE.md). | none | `extract_graphql`, `extract_proto`, `extract_python`, `impact`, `resolve` |
 | [`registry`](../../../tia/registry.py) | 109 | Ownership and criticality registry connector (PRD 7.3 criticality, FR-033 owner approval, FR-045 owning teams). | none | `api`, `extract_python` |
 | [`exclude`](../../../tia/exclude.py) | 57 | Tenant-configurable path exclusion for extraction (Pulse exclude-patterns port). | none | `configkeys`, `extraction` |
 | [`lang`](../../../tia/lang/__init__.py) | 2 | Language adapters beyond Python and Java (PRD FR-040): C#/.NET, TypeScript/JavaScript, Go, Kotlin. | none | none |
 | [`lang/common`](../../../tia/lang/common.py) | 187 | Shared helpers for the tree-sitter based language adapters. | `__init__`, `lang/generic`, `models` | `adapters`, `lang/csharp`, `lang/generic`, `lang/golang`, `lang/kotlin`, `lang/typescript` |
 | [`lang/csharp`](../../../tia/lang/csharp.py) | 323 | C#/.NET adapter (PRD FR-040: ASP.NET Core, HttpClient). | `lang/common`, `models` | `adapters` |
-| [`lang/generic`](../../../tia/lang/generic.py) | 1,319 | Structural adapter for 39 more languages (PRD FR-040): functions, classes and inheritance, calls, imports and tests. | `adapters`, `lang/common`, `models` | `adapters`, `graph`, `lang/common` |
-| [`lang/golang`](../../../tia/lang/golang.py) | 324 | Go adapter (PRD FR-040: net/http, chi, gin; also echo and gorilla/mux). | `lang/common`, `models` | `adapters` |
+| [`lang/generic`](../../../tia/lang/generic.py) | 1,354 | Structural adapter for 39 more languages (PRD FR-040): functions, classes and inheritance, calls, imports and tests. | `adapters`, `lang/common`, `models` | `adapters`, `graph`, `lang/common` |
+| [`lang/golang`](../../../tia/lang/golang.py) | 485 | Go adapter (PRD FR-040: net/http, chi, gin; also echo and gorilla/mux). | `lang/common`, `models` | `adapters`, `extract_python` |
 | [`lang/kotlin`](../../../tia/lang/kotlin.py) | 197 | Kotlin adapter (PRD FR-040: Spring). | `lang/common`, `models` | `adapters` |
-| [`lang/typescript`](../../../tia/lang/typescript.py) | 457 | TypeScript/JavaScript adapter (PRD FR-040: Express, NestJS, fetch, axios). | `lang/common`, `models` | `adapters`, `extract_python` |
+| [`lang/typescript`](../../../tia/lang/typescript.py) | 501 | TypeScript/JavaScript adapter (PRD FR-040: Express, NestJS, fetch, axios). | `lang/common`, `models` | `adapters`, `extract_python` |
 
 ### 3.8 Tenancy, identity and persistence
 
@@ -244,11 +253,11 @@ Everything stored, and who it belongs to: tenant-bound database transactions, th
 | Module | Lines | What it does | Uses | Used by |
 |---|---|---|---|---|
 | [`db`](../../../tia/db.py) | 127 | PostgreSQL access: connection pool with tenant-bound transactions, migrations, tenant registry. | none | 14 modules (layer 1: 5, layer 2: 3, layer 3: 1, layer 8: 5) |
-| [`store`](../../../tia/store.py) | 890 | Tenant-scoped persistence on PostgreSQL: evidence cache, analyses, repository registry, audit chain. | `db`, `identity`, `models`, `repos`, `scrub`, `tenantconfig` | `analysis_service`, `api`, `cli`, `extraction`, `graphstore`, `impact`, `kfadmin`, `relationships`, `retention` |
+| [`store`](../../../tia/store.py) | 906 | Tenant-scoped persistence on PostgreSQL: evidence cache, analyses, repository registry, audit chain. | `db`, `identity`, `models`, `repos`, `scrub`, `tenantconfig` | `analysis_service`, `api`, `cli`, `extraction`, `graphstore`, `impact`, `kfadmin`, `relationships`, `retention` |
 | [`tenants`](../../../tia/tenants.py) | 584 | Tenant lifecycle (UC1-20, PL-013, AC-039): provision, suspend / resume, SCM installation mapping, storage quota, offboarding with verified deletion. | `credentials`, `db`, `identity`, `kms`, `saas`, `secretstore`, `tenantconfig` | `gate`, `kfadmin`, `secretstore` |
 | [`tenantconfig`](../../../tia/tenantconfig.py) | 482 | Per-tenant configuration, versioned (UC1-24; PRD 7.3 configurable severity, FR-016 configurable limits, PL-003 per-tenant configuration). | `contracts`, `coordination`, `events`, `kfsettings`, `models`, `policy`, `retention`, `scrub`, `severity` | `analysis_service`, `api`, `impact`, `retention`, `store`, `tenants` |
 | [`identity`](../../../tia/identity.py) | 585 | Identity store (PL-001, PL-002): identity providers, users, browser sessions, service-account tokens, and the Principal every request runs as. | `db`, `jwtverify`, `netsafe`, `rbac`, `scrub` | `access`, `api`, `authapi`, `oidc`, `saml`, `store`, `tenants` |
-| [`rbac`](../../../tia/rbac.py) | 147 | Roles, permissions and the route table (PL-002). | none | `api`, `authapi`, `identity` |
+| [`rbac`](../../../tia/rbac.py) | 150 | Roles, permissions and the route table (PL-002). | none | `api`, `authapi`, `identity` |
 | [`secretstore`](../../../tia/secretstore.py) | 231 | Per-tenant secret storage with envelope encryption (PL-011; the key hierarchy of PL-016 without customer-managed keys). | `credentials`, `db`, `tenants` | `analysis_service`, `api`, `server`, `tenants` |
 | [`kms`](../../../tia/kms.py) | 208 | Customer-managed keys (PRD PL-016 BYOK): a tenant's data-encryption key wrapped by a key in the CUSTOMER's KMS. | `airgap`, `credentials` | `api`, `tenants` |
 | [`saas`](../../../tia/saas.py) | 118 | SaaS operations per tenant: usage metering and plan limits (PRD PL-014), data residency (PL-015, AC-041). | none | `api`, `jobs`, `tenants` |
@@ -263,8 +272,8 @@ The rule tables and their evaluation: severity, release policy, contract and eve
 |---|---|---|---|---|
 | [`severity`](../../../tia/severity.py) | 88 | Severity rules (PRD 7.3). | `models` | `impact`, `tenantconfig` |
 | [`policy`](../../../tia/policy.py) | 277 | Release policy (PRD FR-033 configurable rules, FR-034 evaluation, FR-036 advisory and enforcement modes, AC-013, AC-014, AC-030). | `coordination` | `ado`, `api`, `github`, `impact`, `scmhosts`, `tenantconfig` |
-| [`contracts`](../../../tia/contracts.py) | 269 | REST contract comparison (PRD FR-018 basic and full). | `models` | `graphstructure`, `impact`, `tenantconfig` |
-| [`events`](../../../tia/events.py) | 162 | Event and message contracts (PRD FR-019, FR-020 events, AC-028). | none | `extract_java`, `extract_python`, `impact`, `tenantconfig` |
+| [`contracts`](../../../tia/contracts.py) | 289 | REST contract comparison (PRD FR-018 basic and full). | `models` | `graphstructure`, `impact`, `tenantconfig` |
+| [`events`](../../../tia/events.py) | 176 | Event and message contracts (PRD FR-019, FR-020 events, AC-028). | none | `extract_asyncapi`, `extract_java`, `extract_python`, `impact`, `tenantconfig` |
 | [`coordination`](../../../tia/coordination.py) | 197 | Multi-team change coordination (PRD FR-045). | `airgap`, `netsafe` | `analysis_service`, `policy`, `tenantconfig` |
 | [`kfsettings`](../../../tia/kfsettings.py) | 236 | The `knowledge_fabric` tenant setting: defaults and validation (docs/KF-BRIDGE.md section 7). | `kfidentity` | `analysis_service`, `api`, `cli`, `impact`, `kfbridge`, `kfreview`, `tenantconfig` |
 
@@ -274,7 +283,7 @@ Shared building blocks with no business logic: the data model, read-only git acc
 
 | Module | Lines | What it does | Uses | Used by |
 |---|---|---|---|---|
-| [`models`](../../../tia/models.py) | 333 | Canonical data structures (TECHNICAL-FRAMEWORK.md section 5). | none | 43 modules (layer 1: 1, layer 3: 1, layer 4: 1, layer 5: 13, layer 6: 5, layer 7: 18, layer 8: 2, layer 9: 2) |
+| [`models`](../../../tia/models.py) | 341 | Canonical data structures (TECHNICAL-FRAMEWORK.md section 5). | none | 47 modules (layer 1: 1, layer 3: 1, layer 4: 1, layer 5: 14, layer 6: 5, layer 7: 21, layer 8: 2, layer 9: 2) |
 | [`jobctx`](../../../tia/jobctx.py) | 38 | The job a piece of work runs in, for the layers below the job queue (extraction reads it; it never imports the queue). | none | `extraction`, `scan/fetch`, `scan/run`, `worker` |
 | [`gitutil`](../../../tia/gitutil.py) | 151 | Read-only git access. | none | `analysis_service`, `api`, `configkeys`, `extraction`, `impact`, `repos`, `scan/cards`, `scan/fetch`, `scan/scanner`, `sources` |
 | [`scrub`](../../../tia/scrub.py) | 189 | Keep secrets out of TIA's records and reports (PL-011; PRD 11.4 P0: "secrets, credentials ... must not be copied into graph records or reports"; TFD 11: credentials found in source files are never copied). | none | 12 modules (layer 1: 1, layer 2: 1, layer 3: 2, layer 5: 2, layer 7: 1, layer 8: 3, layer 10: 2) |

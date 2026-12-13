@@ -11,12 +11,52 @@ generated from it (python tools/gen_graph_schema.py), so the code, the check and
 """
 from __future__ import annotations
 
-GRAPH_SCHEMA_VERSION = "gs-7"        # part of every graph version's identity (tia.graphstore): a schema change builds new versions
+GRAPH_SCHEMA_VERSION = "gs-9"        # part of every graph version's identity (tia.graphstore): a schema change builds new versions
                                      # gs-4 (10 Dec 2026, plan Part B): doc and error nodes, DOCUMENTED_BY and RETURNS_ERROR
                                      # gs-5 (11 Dec 2026): specification nodes and DESCRIBES; an endpoint's spec_file / spec_line / routed_by
                                      # gs-6: an endpoint carries its documentation's description, tags and operation_id
                                      # gs-7: gs-5 and gs-6 merged
+                                     # gs-8 (12 Dec 2026): no HANDLES edge from a function that is not in the graph; a Go handler
+                                     # found by its name alone is inferred (strategy go-handler-name)
+                                     # gs-9 (12 Dec 2026, Sentry): a Django view class is one node, the function of its configuration
+                                     # (kind class), which INHERITS from its bases like a type; a stored procedure CALLS another
+                                     # (Lemmy's PL/pgSQL triggers)
 LIMITS = ("max_length", "min_length", "minimum", "maximum", "exclusive_minimum", "exclusive_maximum", "pattern", "format")
+
+# ---- evidence and confidence: one scale for every module (docs/plans/AGENT-TEST-PLAN.md WP5, WP10) ------------------------------------
+# The evidence status an edge carries, strongest first, and what it means. A test agent sees three tiers instead: exact (TIA read it),
+# probable (seen only at run time, or matched by a name alone), heuristic (inferred by a rule, or its evidence is gone). A path is as
+# strong as its weakest edge.
+EVIDENCE_STATUSES = {
+    "corroborated": "confirmed in the code and by a contract or a runtime observation (two independent sources agree)",
+    "source_confirmed": "read from the code",
+    "contract_confirmed": "read from a contract or a specification",
+    "runtime_observed": "seen only in runtime telemetry (may depend on the environment)",
+    "inferred": "matched by a rule (a unique path, a name), not read",
+    "stale": "its evidence can no longer be read",
+}
+CONFIDENCE_TIERS = ("exact", "probable", "heuristic")
+CONFIDENCE_OF = {"corroborated": "exact", "source_confirmed": "exact", "contract_confirmed": "exact", "confirmed": "exact",
+                 "runtime_observed": "probable", "inferred": "heuristic", "stale": "heuristic", "unknown": "heuristic"}
+EVIDENCE_RANK = {s: len(EVIDENCE_STATUSES) - i for i, s in enumerate(EVIDENCE_STATUSES)}     # higher is stronger: corroborated 6 .. stale 1
+# strategies that make an otherwise read link only probable: a handler or a test matched by its name alone
+PROBABLE_STRATEGIES = ("go-handler-name", "test-naming")
+
+
+def confidence_of(status, strategy=None) -> str:
+    """The tier of one edge (or of a status alone). An unknown status is heuristic: never upgraded."""
+    tier = CONFIDENCE_OF.get(status or "unknown", "heuristic")
+    # a link found by a unique name (the only method GetCustomer, test_orders.py for orders.py) is better than other inferred rules
+    # and weaker than a read link: probable, unless its evidence is gone
+    if strategy and status != "stale" and any(s in str(strategy) for s in PROBABLE_STRATEGIES):
+        return "probable"
+    return tier
+
+
+def weakest(tiers) -> str:
+    """A path's tier: its weakest edge (no edge: exact, the changed component itself)."""
+    tiers = [t for t in tiers if t]
+    return max(tiers, key=CONFIDENCE_TIERS.index) if tiers else "exact"
 
 # group: what the node belongs to, for the document. detail: many per screen/endpoint; overview views leave them out unless asked.
 NODE_TYPES = {
@@ -25,7 +65,7 @@ NODE_TYPES = {
                 "properties": ["service", "repo"]},
     "endpoint": {"group": "code", "description": "An HTTP API entry point a service exposes.",
                  "properties": ["method", "route", "path", "repo", "service", "file", "line"],
-                 "optional": ["summary", "deprecated", "spec_file", "spec_line", "routed_by"]},
+                 "optional": ["summary", "description", "tags", "operation_id", "deprecated", "spec_file", "spec_line", "routed_by"]},
     "function": {"group": "code", "description": "A function or method (qualified name).", "properties": ["name", "repo", "service", "file", "line"]},
     "type": {"group": "code", "description": "A class, interface or record (for inheritance).", "properties": ["name", "kind", "repo", "file", "line"]},
     "schema": {"group": "code", "description": "A request or response body type declared in code or OpenAPI.", "properties": ["name", "repo", "file", "line"]},
@@ -96,8 +136,10 @@ NODE_TYPES = {
 EDGE_TYPES = {
     "EXPOSES": {"from": {"service"}, "to": {"endpoint"}, "impact": None, "description": "A service exposes the endpoint."},
     "HANDLES": {"from": {"function"}, "to": {"endpoint"}, "impact": "src->dst", "description": "The function handles requests to the endpoint."},
-    "CALLS": {"from": {"function"}, "to": {"function", "procedure"}, "impact": "dst->src", "description": "A function calls another function or a stored procedure."},
-    "INHERITS": {"from": {"type"}, "to": {"type"}, "impact": "dst->src", "description": "A type extends or implements another."},
+    "CALLS": {"from": {"function", "procedure"}, "to": {"function", "procedure"}, "impact": "dst->src",
+              "description": "A function calls another function or a stored procedure (or a stored procedure calls another)."},
+    "INHERITS": {"from": {"type", "function"}, "to": {"type", "function"}, "impact": "dst->src",
+                 "description": "A type extends or implements another (a Django view class is the function of its configuration, kind class)."},
     "ISSUES": {"from": {"function"}, "to": {"callsite", "listener"}, "impact": "dst->src", "description": "A function makes an outbound call or registers a listener."},
     "CONSUMES_API": {"from": {"callsite", "contract_ref", "runtime_ref"}, "to": {"endpoint"}, "impact": "dst->src",
                      "description": "A consumer calls the endpoint (resolved call, declared contract or runtime observation)."},

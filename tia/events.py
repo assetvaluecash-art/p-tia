@@ -24,9 +24,13 @@ EVENT_RULES = {"event_field_removed": "breaking", "event_field_type_changed": "b
 TOPIC = re.compile(r"^[A-Za-z0-9._\-]{1,249}$")
 
 
+# test resources are not a service's event contracts (Elasticsearch: REST response schemas under src/test/resources, many titled "Root")
+_TEST_FOLDERS = ("/node_modules/", "/test/", "/tests/", "/testdata/", "/__tests__/", "/fixtures/", "/test-resources/")
+
+
 def is_event_schema_file(path: str) -> bool:
     p = path.lower()
-    if "/node_modules/" in "/" + p:
+    if any(d in "/" + p for d in _TEST_FOLDERS):
         return False
     return p.endswith(".avsc") or p.endswith(".schema.json") or (p.endswith(".json") and any(d in "/" + p for d in ("/schemas/", "/events/")))
 
@@ -103,6 +107,16 @@ def declared_events(smap: dict) -> tuple[list, dict]:
 def assign_topics(ex, smap: dict):
     """Ties each extracted event schema to its topic (declared > in the schema > file name, the last labelled inferred) and adds the
     owner's declared producers/consumers."""
+    # schema files of one service with the same name would share an id, and comparing two revisions would take whichever came last:
+    # each of them is known by its file too (Elasticsearch: 57 fields "removed" in every commit, from files all titled "Root")
+    # (an AsyncAPI message shares the id of the schema file it describes on purpose: link_asyncapi pairs them and settles its own
+    # duplicates, so only schema files are counted here). A renamed schema is a copy: the per-file facts it came from are cached.
+    seen: dict = {}
+    for s in ex.event_schemas:
+        if s.get("format") != "asyncapi":
+            seen[s["id"]] = seen.get(s["id"], 0) + 1
+    ex.event_schemas = [{**s, "id": f"{s['id']}@{s['file']}"} if s.get("format") != "asyncapi" and seen[s["id"]] > 1 else s
+                        for s in ex.event_schemas]
     declared, schema_topic = declared_events(smap)
     known = {e["topic"] for e in ex.events} | {d["topic"] for d in declared}
     for s in ex.event_schemas:

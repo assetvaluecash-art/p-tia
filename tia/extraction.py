@@ -15,7 +15,7 @@ from typing import Optional
 
 from . import EXTRACTOR_VERSION, gitutil, telemetry, tracing
 from .exclude import should_exclude
-from .extract_python import (is_shared_config, assemble, is_extractable, is_python_project_file, is_service_config, read_service_map,
+from .extract_python import (is_shared_config, assemble, is_extractable, is_python_project_file, is_service_config, read_service_map, with_docker_roots,
                              service_for)
 from .jobctx import ScanStopped, current_job
 from .models import RepoExtract
@@ -134,7 +134,7 @@ def _extract_commit(repo: str, path: str, commit: str, store: Optional[Store], s
         prefetch(sorted({tree[p] for p in wanted}))
     raw = gitutil.read_blobs(path, [tree[p] for p in wanted])
     small = {p: raw[tree[p]].decode("utf-8", "replace") for p in wanted}
-    smap = read_service_map(small)
+    smap = with_docker_roots(read_service_map(small), list(tree))        # + Dockerfile-and-build-file folders of a monorepo
     service = smap.get("service", repo)
     roots = smap.get("service_roots") or {}
     svc = {p: service_for(p, roots, service) for p in tree}                       # each file's own service (one, unless a monorepo)

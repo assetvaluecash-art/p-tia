@@ -115,6 +115,10 @@ def consumer_call_changes(g, target: str, base_ex: RepoExtract, head_ex: RepoExt
         return out
     before, after = calls(base_ex, base_links), calls(head_ex, head_links)
     key = lambda cs: (cs.method or "GET", cs.norm_path)                                  # noqa: E731
+    providers: dict = {}                    # who provides each route at the proposed revision: two or more, and the call names no service
+    for ex_ in {**extracts, target: head_ex}.values():
+        for e_ in ex_.endpoints:
+            providers.setdefault((e_.method, e_.norm_path), []).append(e_.id)
     out = []
     for fid in sorted(set(before) | set(after)):
         b, h = before.get(fid, []), after.get(fid, [])
@@ -128,6 +132,13 @@ def consumer_call_changes(g, target: str, base_ex: RepoExtract, head_ex: RepoExt
             if e is not None:
                 continue
             was = b_by_key.get(key(cs), "absent")
+            cands = sorted(set(providers.get(key(cs), [])))
+            if len(cands) >= 2 and was is not None:
+                # the route is provided, by several services, and the call does not say which: it is no longer a unique match, not broken
+                out.append({"kind": "ambiguous", "function": fid, "callsite": cs, "candidates": cands, "lost": [was] if was != "absent" else []})
+                if was != "absent":
+                    broken_lost.add(was.dst)
+                continue
             if was is not None and was != "absent":
                 # the same call as before, but what it reached is gone: the change moved or removed the endpoint (a full-stack repository
                 # changing its back end and its front end together)
@@ -604,6 +615,10 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
             detail = (f"{fn} no longer reaches {', '.join(ep_text(e.dst) for e in c['lost'])}: it now calls {call}, which no analysed "
                       "service provides")
             change, effect = "call_broken", "breaking"
+        elif c["kind"] == "ambiguous":
+            names = ", ".join(sorted({x.split(":", 1)[0] for x in c["candidates"]})[:4])             # endpoint ids start with their service
+            detail, change, effect = (f"{fn} calls {call}, which {len(c['candidates'])} analysed services provide ({names}): TIA can no longer tell "
+                                      "which one it reaches"), "call_ambiguous", "unknown"
         elif c["kind"] == "unresolved":
             detail, change, effect = f"{fn} now calls {call}, which no analysed service provides", "call_unresolved", "unknown"
         elif c["kind"] == "reaches":
@@ -708,9 +723,18 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
         for x in {tr["path"][-2]} | set(also):
             last_hop.setdefault(x, []).append(tn)
 
+    tests_of: dict = {}
+
     def tests_for(node, direct=False):
         """Tests reached through `node`; direct=True: only the tests associated with `node` itself (an entry point's own tests, a function's
-        own tests), not every test reached through it on the way to other entry points."""
+        own tests), not every test reached through it on the way to other entry points. Worked out once per node (a function shared by
+        thousands of entry points is on every one of their paths); each caller gets its own copies, which enrich_tests adds states to."""
+        key = (node, direct)
+        if key not in tests_of:
+            tests_of[key] = _tests_for(node, direct)
+        return [dict(t) for t in tests_of[key]]
+
+    def _tests_for(node, direct):
         out = []
         own = {s: e for s, e in g.impacted_by(node) if e.rel == "TESTS"} if direct else {}
         if direct:
@@ -1100,6 +1124,22 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
     scope = test_scope(g, extracts, reached, seeds, tests_for, _path_status, req.target, head_ex, is_stale)
     scope["config_checks"] = configkeys.checks(cfg_change, g, scope["entry_points"] + scope["code_without_entry_point"], req.target)
     scope["regression"] = regression.select(scope, extracts, req.target, head_ex.manual_tests)
+    # long per-entry test lists are capped here (testscope.TESTS_LISTED), not after the evidence states of every listed test were worked
+    # out: Elasticsearch (100,000 tests, a change reaching 45,000 functions) spent most of 49 minutes on tests the cap then dropped.
+    # Every test reached stays in the report: the ones a capped list no longer names are added to test_recommendations (lane_tests).
+    lane_tests: dict = {}             # test -> its identity, the reasons the lists gave it (in their order) and the entry it was last under
+    for k in ("entry_points", "code_without_entry_point"):
+        for e in scope.get(k) or []:
+            for t in e.get("tests") or []:
+                info = lane_tests.setdefault((t["repo"], t["file"], t["name"]), {
+                    "test": {x: t.get(x) for x in ("name", "file", "repo", "association", "evidence_status")}, "reasons": [], "seen": set()})
+                why = f"tests {e.get('label') or e['entry_point']} ({t.get('association')})"
+                if why not in info["seen"]:
+                    info["seen"].add(why)
+                    info["reasons"].append(why)
+                info["last"] = (e["node"], e["type"] == "endpoint")
+    for k in ("entry_points", "code_without_entry_point"):
+        cap_section(scope.get(k) or [])
     for f in findings:
         rt = runtime_of(f, runtime_labels)
         if rt:
@@ -1419,7 +1459,7 @@ def _analyze(req: AnalysisRequest, store: Optional[Store] = None, persist: bool 
     # missing evidence limits what the report can say, it does not make the static analysis less complete)
     te = TestEvidence(extracts, ev.get("test_run", []), ev.get("coverage", []),
                       {r: ([head_sha, base_sha] if r == req.target else [e.commit]) for r, e in extracts.items()})
-    no_ci = enrich_tests(g, report, te, base_fn, req.target)
+    no_ci = enrich_tests(g, report, te, base_fn, req.target, lane_tests)
     if no_ci:
         report["unknowns"].append({"area": "ci_results_unavailable", "affects_confidence": False, "count": len(no_ci),
                                    "reason": f"No CI test results have been ingested for {len(no_ci)} repository(ies) with relevant tests: their tests "

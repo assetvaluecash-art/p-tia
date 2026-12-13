@@ -1,7 +1,7 @@
 # TIA graph schema
 
 *Generated from [tia/graphschema.py](../../../tia/graphschema.py) by `tools/gen_graph_schema.py`; do not edit by hand (a test fails when it is out of
-date). Schema version `gs-5`.*
+date). Schema version `gs-9`.*
 
 Written for the people who decide how TIA's knowledge is represented, and for anyone who queries it (Knowledge Fabric agents, Cypher, the
 API). This is the fixed representation every use case is answered from (regression selection, automation, API testing, execution flow: see [USER-GUIDE.md](USER-GUIDE.md)). It changes only by a
@@ -28,7 +28,10 @@ Service ─EXPOSES→ Endpoint ←HANDLES─ Function ─CALLS→ Function ─RE
    │                 └─USES_SCHEMA→ Schema
    └─HAS_APPLICATION→ Application ─HAS_SCREEN→ Screen ─HAS_ELEMENT→ Element ─LOCATED_BY→ Locator
                                                  └─CALLS_API→ Endpoint
-Test ─TESTS→ Endpoint / Function          (Neo4j adds) TestCase ─COVERS→ Endpoint,  Endpoint/Rule ─IMPLEMENTS→ Knowledge Fabric node
+Test ─TESTS→ Endpoint / Function          (Neo4j adds) TestCase ─COVERS→ Endpoint / Screen
+Specification ─DESCRIBES→ Endpoint ─DOCUMENTED_BY→ Doc,  ─RETURNS_ERROR→ Error,  Response ─HAS_EXAMPLE→ Example
+(Knowledge Fabric bridge, kb-3) Service ─REALIZES→ System,  Screen ─REALIZES→ FormCapture,  Rule ─ENFORCES→ Rule,
+                                Entity / Table ─STORES→ DataEntity,  TestCase ─SAME_AS→ TestCase,  Service ─PLACED_IN→ ProductLine
 ```
 
 ## How a change travels (impact)
@@ -44,7 +47,7 @@ Only relationships with an impact direction carry a change. A relationship marke
 | Type | Neo4j label | Meaning | Properties |
 |---|---|---|---|
 | `service` | `TiaService` | A deployable service (one per analysed repository). | `service`, `repo` |
-| `endpoint` | `TiaEndpoint` | An HTTP API entry point a service exposes. | `method`, `route`, `path`, `repo`, `service`, `file`, `line`; when declared: `summary`, `deprecated`, `spec_file`, `spec_line`, `routed_by` |
+| `endpoint` | `TiaEndpoint` | An HTTP API entry point a service exposes. | `method`, `route`, `path`, `repo`, `service`, `file`, `line`; when declared: `summary`, `description`, `tags`, `operation_id`, `deprecated`, `spec_file`, `spec_line`, `routed_by` |
 | `function` | `TiaFunction` | A function or method (qualified name). | `name`, `repo`, `service`, `file`, `line` |
 | `type` | `TiaType` | A class, interface or record (for inheritance). | `name`, `kind`, `repo`, `file`, `line` |
 | `schema` | `TiaSchema` | A request or response body type declared in code or OpenAPI. | `name`, `repo`, `file`, `line` |
@@ -104,8 +107,8 @@ Only relationships with an impact direction carry a change. A relationship marke
 |---|---|---|---|---|
 | `EXPOSES` | `service` | `endpoint` | not traversed | A service exposes the endpoint. |
 | `HANDLES` | `function` | `endpoint` | source → target | The function handles requests to the endpoint. |
-| `CALLS` | `function` | `function`, `procedure` | target → source | A function calls another function or a stored procedure. |
-| `INHERITS` | `type` | `type` | target → source | A type extends or implements another. |
+| `CALLS` | `function`, `procedure` | `function`, `procedure` | target → source | A function calls another function or a stored procedure (or a stored procedure calls another). |
+| `INHERITS` | `function`, `type` | `function`, `type` | target → source | A type extends or implements another (a Django view class is the function of its configuration, kind class). |
 | `ISSUES` | `function` | `callsite`, `listener` | target → source | A function makes an outbound call or registers a listener. |
 | `CONSUMES_API` | `callsite`, `contract_ref`, `runtime_ref` | `endpoint` | target → source | A consumer calls the endpoint (resolved call, declared contract or runtime observation). |
 | `USES_SCHEMA` | `endpoint`, `topic` | `event_schema`, `schema` | target → source | An endpoint or topic uses the schema for its messages. |
@@ -134,6 +137,19 @@ Only relationships with an impact direction carry a change. A relationship marke
 
 Every relationship also records its evidence: `status` (`source_confirmed`, `contract_confirmed`, `runtime_observed`, `inferred`, ...), the `strategy` that found it, the inference `rule` when it is inferred, and the repository, file, line and commit it came from.
 
+## Evidence and confidence
+
+Every relationship carries the evidence status it was found with. A test agent (the agent plan, the Neo4j mirror's `confidence`) sees three tiers instead; a path is as strong as its weakest relationship. A link matched by a unique name (go-handler-name, test-naming strategies) is probable whether it is marked confirmed or inferred.
+
+| Evidence status | Meaning | Confidence |
+|---|---|---|
+| `corroborated` | confirmed in the code and by a contract or a runtime observation (two independent sources agree) | exact |
+| `source_confirmed` | read from the code | exact |
+| `contract_confirmed` | read from a contract or a specification | exact |
+| `runtime_observed` | seen only in runtime telemetry (may depend on the environment) | probable |
+| `inferred` | matched by a rule (a unique path, a name), not read | heuristic |
+| `stale` | its evidence can no longer be read | heuristic |
+
 ## How each use case reads it
 
 | Use case | Path through the graph |
@@ -142,11 +158,10 @@ Every relationship also records its evidence: `status` (`source_confirmed`, `con
 | **Automation script for a flow** "screen A to screen B" | Application `HAS_SCREEN` Screen A and Screen B; each Screen `HAS_ELEMENT` Element (mandatory, rules, dropdown values); each Element `LOCATED_BY` Locator with `best = true` (rank 1 is tried first); Screen `CALLS_API` Endpoint for the requests the flow sends. |
 | **API test cases / calling an API** | Endpoint `ACCEPTS` Request `HAS_FIELD` Field (where it goes, type, required, allowed values, limits); Endpoint `RETURNS` Response (success status, error statuses, shape) `HAS_FIELD` Field. |
 | **Business rules** | Function `APPLIES_RULE` Rule (the condition and the fields it tests). Endpoint `HANDLES`/`CALLS` paths show which entry points a rule sits behind. |
-| **Knowledge Fabric ontology** | an Endpoint, Rule or Screen `IMPLEMENTS` a KF node, from an explicit mapping only ([NEO4J.md](NEO4J.md)). The KF test case and sub-function are then reached from there. |
+| **Knowledge Fabric ontology** | the bridge (kb-3, [KF-BRIDGE.md](KF-BRIDGE.md)): Service `REALIZES` System, Screen `REALIZES` FormCapture, Rule `ENFORCES` Rule, Entity or Table `STORES` DataEntity, written TestCase `SAME_AS` TestCase, Service `PLACED_IN` ProductLine / Function / SubFunction. Endpoints are not linked to Knowledge Fabric directly: they are reached through their service, screens and rules. |
 
 ## What is not in it (yet)
 
-* **Expected response examples:** OpenAPI `example(s)` and response bodies from tests are not captured; a Response has its schema, success status and error statuses.
-* **The order of screens in a flow:** a flow "A to B" is given by the person or agent asking. Navigation between screens is not extracted.
+* **The order of screens in a flow:** navigation between screens is extracted where the code declares it; a flow "A to B" that only runtime decides is given by the person or agent asking.
 * **Rules linked to the fields of a specific endpoint:** a Rule names the fields it tests; linking them to Field nodes needs the endpoint whose data it filters, which the rule-gap analysis works out per use (tia.testscope).
 * **Values filled at run time:** dropdown values or element ids built by code are marked dynamic, never guessed.

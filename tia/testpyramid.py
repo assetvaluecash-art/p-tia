@@ -6,7 +6,7 @@ the path that reaches it), the tests that already address it and its status:
   write          no test addresses it: write one
   written_case   a written (manual or Knowledge Fabric) test case covers it
   confirm_first  reached only through an inferred link: a person confirms the link before an agent writes a test for it
-  covered / covered_passing   set from agent results (results())
+  covered / covered_passing / covered_failing   set from agent results (apply_results: the newest result decides)
 
 Built by rules from what the analysis already computed (the report's changed components, test scope, configuration checks, rule gaps and
 regression selection, and the tester pack's coverage aspects). No language model, no new analysis: the same change always gives the same
@@ -26,7 +26,7 @@ SCHEMA = "tia.test-pyramid/1"
 LEVELS = ("unit", "api", "contract", "integration_data", "e2e_business")
 LEVEL_TITLES = {"unit": "Unit", "api": "API", "contract": "Contract", "integration_data": "Integration and data",
                 "e2e_business": "End-to-end and business"}
-STATUSES = ("run", "write", "written_case", "confirm_first", "covered", "covered_passing")
+STATUSES = ("run", "write", "written_case", "confirm_first", "covered", "covered_passing", "covered_failing")
 PRIORITIES = ("must", "should", "could")
 SCREEN_LIMIT = 50
 ASPECT_KINDS = {"missing_input": "A request without '{field}' is rejected", "invalid_value": "An invalid '{field}' is rejected",
@@ -149,11 +149,21 @@ def build(rep: dict, pack: Optional[dict] = None) -> dict:
             add("contract", "consumer_call", c.get("name"), {
                 "priority": "must" if c.get("effect") in ("breaking", "unknown") else "should",
                 "check": (f"{c.get('detail')}: point it at an endpoint that exists" if c.get("change") in ("call_broken", "call_unresolved")
+                          else f"{c.get('detail')}: name the service (a base URL) so the call reaches one of them, or test it against each"
+                          if c.get("change") == "call_ambiguous"
                           else f"{c.get('detail')}: that endpoint gives what the caller expects" if c.get("change") == "call_added"
                           else f"{c.get('detail')}: nothing else relied on that call"),
                 "target": {"type": "api_call", "name": c.get("name"), "repo": target_repo, **({"file": c["file"], "line": c.get("line")} if c.get("file") else {}),
                            **({"provider_endpoint": c["provider_endpoint"]} if c.get("provider_endpoint") else {})},
                 "why": {"change": c.get("detail") or c.get("change"), "effect": c.get("effect")}, "existing_tests": [], "status": "write",
+                "source": "change.changed_components"})
+        elif typ == "api_endpoint" and c.get("change") == "endpoint_added":
+            # a new endpoint: nothing reaches it and nothing tests it yet, so it is the first thing to cover (API level, not contract level)
+            add("api", "new_endpoint", c.get("name"), {
+                "priority": "must", "check": f"{c.get('detail')}: a valid request answers as intended, an invalid one is refused, each error it returns is tested",
+                "target": {"type": "endpoint", "node": c.get("name"), "name": (c.get("detail") or "").replace(" added", ""), "repo": target_repo,
+                           **({"file": c["file"], "line": c.get("line")} if c.get("file") else {})},
+                "why": {"change": c.get("detail"), "effect": c.get("effect")}, "existing_tests": [], "status": "write",
                 "source": "change.changed_components"})
         elif typ in ("api_schema", "api_endpoint"):
             add("contract", "provider_contract", c.get("name"), {
@@ -193,6 +203,11 @@ def build(rep: dict, pack: Optional[dict] = None) -> dict:
         for a in row.get("aspects") or []:
             kind = a.get("kind") or "aspect"
             fmt = ASPECT_KINDS.get(kind)
+            a = dict(a)
+            if kind == "error_status" and "#status:" in str(a.get("id") or ""):
+                # coverage overwrites "status" with its verdict (covered / missing): the HTTP status is the one in the aspect id
+                st = str(a["id"]).rsplit("#status:", 1)[1]
+                a["status"] = int(st) if st.isdigit() else st
             try:
                 text = fmt.format(**{k: (", ".join(str(x) for x in v) if isinstance(v, list) else v) for k, v in a.items()}) if fmt else a.get("title")
             except (KeyError, IndexError):
@@ -239,6 +254,10 @@ def build(rep: dict, pack: Optional[dict] = None) -> dict:
             "why": {"reason": "; ".join(str(m) for m in (t.get("matched") or t.get("why") or []))[:300] or None},
             "existing_tests": [{"name": t.get("title") or t.get("name") or name, "kind": "written"}], "status": "written_case",
             "source": "test_scope.regression"})
+    # ---- generated from graph facts (tia.testdesign): security candidates, CRUD life cycles, idempotency, decision tables -------------
+    for d in (pack or {}).get("test_design") or []:
+        d = dict(d)
+        add(d.pop("level"), d.pop("kind"), d.pop("_key"), d)
     for p in (((pack or {}).get("ui") or {}).get("pages") or []):
         add("e2e_business", "page", f"{p.get('repo')}|{p.get('page')}", {
             "priority": "should", "check": f"Page {p.get('page')} still works end to end with the changed API",
@@ -260,7 +279,8 @@ def _summary(levels: dict) -> dict:
     return {"levels": per, "total": sum(p["total"] for p in per.values()),
             "to_run": sum(p["run"] for p in per.values()), "to_write": sum(p["write"] for p in per.values()),
             "confirm_first": sum(p["confirm_first"] for p in per.values()),
-            "covered": sum(p["covered"] + p["covered_passing"] for p in per.values()),
+            "covered": sum(p["covered"] + p["covered_passing"] + p["covered_failing"] for p in per.values()),
+            "failing": sum(p["covered_failing"] for p in per.values()),
             "written_cases": sum(p["written_case"] for p in per.values())}
 
 
@@ -281,6 +301,7 @@ def line(pyr: Optional[dict]) -> Optional[str]:
     s = pyr["summary"]
     parts = [f"{LEVEL_TITLES[lv]} {p['run']}/{p['write']}" for lv, p in s["levels"].items() if p["total"]]
     return (f"Test pyramid: {s['to_run']} to run, {s['to_write']} to write" + (f", {s['confirm_first']} to confirm first" if s["confirm_first"] else "")
+            + (f", {s['failing']} failing" if s.get("failing") else "")
             + (f" ({'; '.join(parts)}: run/write)" if parts else ""))
 
 
@@ -306,12 +327,15 @@ def apply_results(pyr: dict, results: list) -> dict:
         for i in v:
             rs = by_item.get(i["id"]) or []
             if rs:
-                last = rs[-1]
+                last = rs[-1].get("status")
                 i = {**i, "agent_results": rs[-5:]}
-                if last.get("status") == "passed":
+                # the newest result decides: a failure after an earlier pass is a failure; a skipped test covers nothing
+                if last == "passed":
                     i["status"] = "covered_passing"
-                elif last.get("status") in ("written", "skipped") or any(x.get("status") == "passed" for x in rs):
-                    i["status"] = "covered" if i["status"] != "covered_passing" else i["status"]
+                elif last == "failed":
+                    i["status"] = "covered_failing"
+                elif last == "written" or (last == "skipped" and any(x.get("status") in ("passed", "written") for x in rs)):
+                    i["status"] = "covered"
             out.append(i)
         levels[lv] = out
     return {**pyr, "levels": levels, "summary": _summary(levels)}

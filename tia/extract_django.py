@@ -59,6 +59,25 @@ def _u(n) -> str:
         return "?"
 
 
+def _target_value(n) -> Optional[tuple]:
+    """(name, value) of a module-level `name = value` or annotated `name: T = value` (Sentry declares its url lists with annotations)."""
+    if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
+        return n.targets[0].id, n.value
+    if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and n.value is not None:
+        return n.target.id, n.value
+    return None
+
+
+def _declares_urls(tree: ast.Module) -> bool:
+    """A module that declares urlpatterns is a url configuration whatever it imports (NetBox's dcim/api/urls.py imports only its own
+    router class: `urlpatterns = router.urls`)."""
+    for n in tree.body:
+        tv = _target_value(n)
+        if (tv and tv[0] == "urlpatterns") or (isinstance(n, ast.AugAssign) and isinstance(n.target, ast.Name) and n.target.id == "urlpatterns"):
+            return True
+    return False
+
+
 def _uses_django(tree: ast.Module) -> bool:
     for n in ast.walk(tree):
         if isinstance(n, ast.ImportFrom) and n.module and n.module.split(".")[0] in DJANGO_ROOTS:
@@ -87,6 +106,12 @@ class _Names:
                 for a in n.names:
                     self.alias[a.asname or a.name] = f"{base}.{a.name}" if base else a.name
         self.mod = mod
+        # module-level views made once and routed by name (react_page_view = ReactPageView.as_view(); path("x/", react_page_view))
+        self.views: dict = {}
+        for n in tree.body:
+            tv = _target_value(n)
+            if tv and isinstance(tv[1], ast.Call) and isinstance(tv[1].func, ast.Attribute) and tv[1].func.attr == "as_view":
+                self.views[tv[0]] = tv[1]
 
     def ref(self, n) -> Optional[str]:
         """`views.order_detail` -> 'app.views.order_detail'; a name defined in this file -> '<this module>.<name>'."""
@@ -108,6 +133,12 @@ def _methods_checked(fn) -> list:
                 vals = c.elts if isinstance(c, (ast.Tuple, ast.List, ast.Set)) else [c]
                 out.update(v.upper() for v in (_s(x) for x in vals) if v and v.lower() in HTTP)
     return sorted(out)
+
+
+def _takes_request(fn) -> bool:
+    """A method whose first parameter after self is the request (Django and DRF views: get(self, request, ...))."""
+    a = fn.args.posonlyargs + fn.args.args
+    return len(a) >= 2 and a[1].arg in ("request", "req", "_request")
 
 
 def _str_list(n) -> list:
@@ -134,9 +165,17 @@ def _pattern(call: ast.Call, names: _Names, lists: set) -> Optional[dict]:
     route = _s(call.args[0])
     p = {"route": route, "regex": fname != "path", "line": call.lineno}
     if route is None:
-        p["unresolved"] = f"the route of {fname}() is not a string literal"
-        return p
+        inc = call.args[1]
+        if isinstance(inc, ast.Call) and _u(inc.func).split(".")[-1] == "include":
+            # path(settings.BASE_PATH, include(...)): a prefix set at run time over routes the code declares (NetBox mounts its whole site
+            # so): the routes under it are followed and listed without the prefix, which is reported once
+            p["route"], p["prefix_unknown"] = "", _u(call.args[0])[:80]
+        else:
+            p["unresolved"] = f"the route of {fname}() is not a string literal"
+            return p
     v = call.args[1]
+    if isinstance(v, ast.Name) and v.id in names.views:
+        v = names.views[v.id]                            # a view made by as_view() earlier in this module
     if isinstance(v, ast.Call) and _u(v.func).split(".")[-1] == "include" and v.args:
         a = v.args[0]
         if isinstance(a, ast.Tuple) and a.elts:
@@ -212,7 +251,7 @@ def _serializer(n: ast.ClassDef, repo: str, service: str, path: str) -> Optional
 
 def file_facts(repo: str, path: str, tree: ast.Module, is_test: bool, service: str = "") -> tuple[list, list, list]:
     """-> (facts, functions standing for view-class configuration, serializer schemas). Empty for a file that does not use Django."""
-    if is_test or not _uses_django(tree):
+    if is_test or not (_uses_django(tree) or _declares_urls(tree)):
         return [], [], []
     mod = module_name(path)
     names = _Names(tree, mod, path.endswith("__init__.py"))
@@ -226,10 +265,14 @@ def file_facts(repo: str, path: str, tree: ast.Module, is_test: bool, service: s
     routers, lists, patterns = {}, {}, []
     list_names = {t.id for n in tree.body if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)
                   and isinstance(n.value, (ast.List, ast.Tuple))}
+    list_names |= {n.target.id for n in tree.body if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name)
+                   and isinstance(n.value, (ast.List, ast.Tuple))}
     for n in tree.body:
-        if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
-            tgt, val = n.targets[0].id, n.value
-            if isinstance(val, ast.Call) and _u(val.func).split(".")[-1] in ROUTERS:
+        tv = _target_value(n)
+        if tv:
+            tgt, val = tv
+            # DRF's routers and a project's own subclass of one (NetBox: router = NetBoxRouter(); router.register(...))
+            if isinstance(val, ast.Call) and (_u(val.func).split(".")[-1] in ROUTERS or _u(val.func).split(".")[-1].endswith("Router")):
                 trailing = next((k.value.value for k in val.keywords if k.arg == "trailing_slash" and isinstance(k.value, ast.Constant)), True)
                 routers[tgt] = {"trailing_slash": bool(trailing), "registrations": []}
             elif tgt == "ROOT_URLCONF" and _s(val):
@@ -281,8 +324,11 @@ def file_facts(repo: str, path: str, tree: ast.Module, is_test: bool, service: s
                               "methods": [m for m in methods if m != "HEAD"], "inferred": restricted is None, "auth": auth})
         elif isinstance(n, ast.ClassDef):
             bases = [_u(b).split(".")[-1] for b in n.bases]
+            # a method named like an HTTP verb or a viewset action makes a view only when it takes the request (get(self, request, ...)):
+            # a model's delete(self), a serializer's create(self, validated_data) or a cache's get(self, key) do not (Sentry: 992 models,
+            # serializers and helpers were taken for views)
             defines_http = any(isinstance(st, (ast.FunctionDef, ast.AsyncFunctionDef)) and (st.name in HTTP or st.name in ACTION_ROUTE)
-                               for st in n.body)
+                               and _takes_request(st) for st in n.body)
             if not (defines_http or any(b in VIEWSET_ACTIONS or b in GENERIC_METHODS or b in PLAIN_VIEWS
                                         or b.endswith(("View", "ViewSet", "APIView", "Mixin")) for b in bases)):
                 continue                                               # models, forms, serializers: not views
@@ -376,6 +422,11 @@ def resolve(out, strip: tuple = ()) -> None:
         if ref in views:
             return views[ref]
         hits = [r for r in views if r.endswith("." + ref)]
+        if not hits and "." in ref:
+            # a package that re-exports the view from one of its modules (relay/__init__.py: from .register_challenge import X): the view
+            # of that name in a module under the package
+            pkg, name = ref.rsplit(".", 1)
+            hits = [r for r in views if r.rsplit(".", 1)[-1] == name and f".{pkg}." in f".{r}"]
         if len(hits) > 1 and near:
             hits = nearest(hits, near, lambda r: views[r]["file"])
         return views[hits[0]] if len(hits) == 1 else None
@@ -490,6 +541,8 @@ def resolve(out, strip: tuple = ()) -> None:
                 unknown(where, f"the regular expression {p['route']!r} is not a plain path")
                 continue
             here = _join(prefix, r)
+            if p.get("prefix_unknown"):
+                unknown(where, f"the prefix {p['prefix_unknown']} is set at run time: the routes under it are listed without it")
             if "include" in p:
                 tm = find_module(p["include"], uc["file"])
                 if tm is None:

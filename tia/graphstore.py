@@ -19,8 +19,9 @@ LANDSCAPE = "landscape"
 # the rules that link facts into a graph: a change to them is a new graph for the same commits (b3: in a repository holding several services,
 # a class, function or test-name match in the caller's own service wins over the same name in another service; b4: an import matches a
 # module named from the repository root, the nearest of several copies wins, test-name matches are capped, and a call to the caller's own
-# service, from test code or to a local URL is not a consumer link - plan Part C, 10 Dec 2026)
-GRAPH_BUILDER_VERSION = "b4"
+# service, from test code or to a local URL is not a consumer link - plan Part C, 10 Dec 2026; b5: a call or base class linked by name
+# reaches only code of the caller's own language family, graph.same_family - Sentry, 12 Dec 2026)
+GRAPH_BUILDER_VERSION = "b5"
 
 
 def graph_inputs(extracts: dict, strip: tuple = (), test_naming: bool = True) -> dict:

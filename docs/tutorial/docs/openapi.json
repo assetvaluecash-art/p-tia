@@ -3068,6 +3068,179 @@
     "x-tia-permission": "admin"
    }
   },
+  "/api/v1/agent-plan": {
+   "get": {
+    "description": "The agent plan of the newest analysis of a repository's pull request or revision (commit id or a prefix of 7+ characters).",
+    "operationId": "agent_plan_for_api_v1_agent_plan_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "repository",
+      "required": true,
+      "schema": {
+       "title": "Repository",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pull_request",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Pull Request"
+      }
+     },
+     {
+      "in": "query",
+      "name": "revision",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Revision"
+      }
+     },
+     {
+      "in": "query",
+      "name": "response_format",
+      "required": false,
+      "schema": {
+       "default": "concise",
+       "title": "Response Format",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "levels",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Levels"
+      }
+     },
+     {
+      "in": "query",
+      "name": "min_confidence",
+      "required": false,
+      "schema": {
+       "default": "heuristic",
+       "title": "Min Confidence",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "max_items",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Max Items"
+      }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-tia-readable-repos",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Tia-Readable-Repos"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Agent Plan For",
+    "x-tia-permission": "read"
+   }
+  },
+  "/api/v1/agent-plan/schema": {
+   "get": {
+    "description": "The JSON Schema (2020-12) of the agent plan, tia.agent-plan/1: also the MCP tool's outputSchema.",
+    "operationId": "agent_plan_schema_api_v1_agent_plan_schema_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Agent Plan Schema",
+    "x-tia-permission": "read"
+   }
+  },
   "/api/v1/audit": {
    "get": {
     "operationId": "audit_api_v1_audit_get",
@@ -5648,6 +5821,129 @@
     "x-tia-permission": "evidence_write"
    }
   },
+  "/api/v1/impact-analyses/{aid}/agent-plan": {
+   "get": {
+    "description": "The agent plan of one analysed change (schema tia.agent-plan/1): summary, risk (likelihood x impact), completeness, blind\nspots, blast radius and the test items in priority order, each with what an agent needs to act on it without another call: the\nendpoint's inputs and sample request, assertions with the source of each expected result, preconditions, credentials by\nreference, side effects, how to run the existing tests and where to write new ones, confidence and acceptance criteria.\nresponse_format: concise (at most 30,000 characters) | detailed (48,000); levels: comma-separated pyramid levels; min_confidence:\nexact | probable | heuristic; cursor: the previous page's next_cursor.",
+    "operationId": "agent_plan_api_v1_impact_analyses__aid__agent_plan_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "aid",
+      "required": true,
+      "schema": {
+       "title": "Aid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "response_format",
+      "required": false,
+      "schema": {
+       "default": "concise",
+       "title": "Response Format",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "levels",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Levels"
+      }
+     },
+     {
+      "in": "query",
+      "name": "min_confidence",
+      "required": false,
+      "schema": {
+       "default": "heuristic",
+       "title": "Min Confidence",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "max_items",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Max Items"
+      }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-tia-readable-repos",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Tia-Readable-Repos"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Agent Plan",
+    "x-tia-permission": "read"
+   }
+  },
   "/api/v1/impact-analyses/{aid}/approvals": {
    "post": {
     "description": "An owning team's approval (or rejection) of a change that materially affects it.",
@@ -6560,6 +6856,89 @@
      }
     },
     "summary": "Test Pyramid Results",
+    "x-tia-permission": "evidence_write"
+   }
+  },
+  "/api/v1/impact-analyses/{aid}/test-pyramid/results/ctrf": {
+   "post": {
+    "description": "A CTRF test report (ctrf.io) of the tests an agent ran for pyramid or plan items. Each test names its item: extra.tia_item_id or\nextra.result_key, or a tag / title containing @tia-<id> or tia:<id>. CTRF passed, failed, skipped, pending, other become passed,\nfailed, skipped, skipped, skipped; flaky and retries are kept. The same report twice (or the same Idempotency-Key) is stored once.",
+    "operationId": "test_pyramid_results_ctrf_api_v1_impact_analyses__aid__test_pyramid_results_ctrf_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "aid",
+      "required": true,
+      "schema": {
+       "title": "Aid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-tia-readable-repos",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Tia-Readable-Repos"
+      }
+     },
+     {
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Test Pyramid Results Ctrf",
     "x-tia-permission": "evidence_write"
    }
   },
@@ -9369,6 +9748,71 @@
     },
     "summary": "Scanner Stage",
     "x-tia-permission": "scan_upload"
+   }
+  },
+  "/api/v1/spec-check": {
+   "get": {
+    "description": "YAML checker: an OpenAPI document of a repository against the code at its scanned head, endpoint by endpoint (tia.speccheck).\nWithout spec: the repository's documents and the one declaring the most operations is checked.",
+    "operationId": "spec_check_api_v1_spec_check_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "repo",
+      "required": true,
+      "schema": {
+       "title": "Repo",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "spec",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Spec"
+      }
+     },
+     {
+      "in": "query",
+      "name": "include_code_only",
+      "required": false,
+      "schema": {
+       "default": true,
+       "title": "Include Code Only",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Spec Check",
+    "x-tia-permission": "read"
    }
   },
   "/api/v1/tenant": {

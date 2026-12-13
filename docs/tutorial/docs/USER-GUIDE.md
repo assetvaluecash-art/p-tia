@@ -328,6 +328,68 @@ Sections 4b and 4c cover every repository. The **Tester pack for this change** b
 * **Show pack JSON** shows the pack (`GET /api/v1/impact-analyses/{id}/tester-pack`). **Show agent response** shows what an AI testing agent receives for this analysis (`POST /query/tia`, see KF-ADAPTER.md).
 * You see only repositories you can read: entry points, pages and tests of the others are neither shown nor counted.
 
+## 4c3. One plan per change for a test agent
+
+A test automation agent gets everything it needs for one change in **one call**: the `get_change_test_plan` MCP tool,
+`GET /api/v1/impact-analyses/{id}/agent-plan`, `GET /api/v1/agent-plan` with `repository` and `pull_request` (the newest analysis of
+that pull request), or `get_change_test_plan` in the Python client. The plan (schema `tia.agent-plan/1`, published at
+`GET /api/v1/agent-plan/schema`) starts with what to decide on and ends with the long lists:
+
+* **summary**, **risk** (likelihood and impact, each with the reasons behind it), **selection** and **completeness** (what was analysed,
+  what could not be read);
+* **blind spots**: what could hide impact, such as a Go handler TIA could not find, an API document in a format TIA does not read yet
+  (`.proto`, `.graphql`, AsyncAPI, WSDL, Postman ...), HTTP clients or data access it does not analyse, files that did not parse;
+* the **blast radius** by kind (endpoints, screens, tables, consumers), each node with its distance from the change and its confidence;
+* the **items**, in priority order. They are the test pyramid's items (section 5), each with what an agent would otherwise have to
+  fetch or guess:
+
+| Field | What it holds |
+|---|---|
+| `confidence` | `exact` (TIA read the link), `probable` (seen only at run time, or matched by a unique name), `heuristic` (inferred): a path is as strong as its weakest link |
+| `check` | One action and one outcome where TIA knows them (for an endpoint: "with a valid request answers 200 with id, item, qty") |
+| `endpoint` | The endpoint's inputs with their rules and valid and invalid values, success status, response fields, errors (documented, returned by the code with the line) and a request to send |
+| `assertions` | Each expected result with its **source**: `spec`, `code_rule`, `code_status`, `business_test_case`, `http_semantics`, `framework_default` (a status TIA assumes), `regression_observed` (today's behaviour, which may hide a bug) ... |
+| `preconditions`, `auth`, `side_effects` | Resources the request refers to, rows the handler reads, the caller's credentials as a reference (`TEST_CREDENTIAL_...`, an environment variable name, never a value), tables written and other services called |
+| `existing_tests` | Each test with the command that runs it alone (`python -m pytest tests/test_app.py::TestWrites::test_create_order -q`, `mvn -q test -Dtest=...`, `go test ./pkg -run ...`, `npx playwright test ...`), from the runner configured in the repository |
+| `write` | For a test to write: the file to put it in, the runner, and an existing test to copy the style of |
+| `acceptance` | Whether the new test should fail before the change and pass after it, how many clean runs, the lines to cover |
+
+**New endpoints.** An endpoint that is new in the change (a route nothing called before) is reported as a compatible change and becomes an
+API item of its own (`new_endpoint`, priority must) with the full endpoint details: it is the first thing to cover, and nothing else in
+the analysis reaches it. A route whose path changed is reported as a moved route, not a new one.
+
+**Authentication.** An endpoint that needs credentials (a security scheme, an authorisation marker, a `current_user` dependency, or a
+handler that takes an `Authorization` header) has an `auth` block: `credential_ref` (an environment variable name, never a value), the
+roles it names, and `obtain_via`, the sign-in endpoints of the same service (`POST .../login`, `.../authenticate`, `.../token`) with the
+fields they take. They are candidates: TIA does not know which the code accepts. The sample request sends `Authorization: Bearer <token>`.
+
+**What the plan leaves out on purpose.** Limits true of every analysis (events over Kafka only, no consumers outside the analysed
+repositories) are listed once as `standing_limits`. `blind_spots` are specific: the count of ambiguous calls, the files in unsupported
+languages, API documents TIA does not read, and one line for configuration keys that changed but that no analysed code reads (the keys
+are listed there; a deployment, a framework or another service may read them). Minified or oversized files (a vendored bundle) are
+not analysed and are counted as not analysed, not as failures. `completeness` is `partial` only when something relevant is missing:
+a file that did not parse, an unreadable repository, an unresolved handler or a truncated analysis.
+
+**Statuses to leave to a person:** `confirm_first` (the link is inferred, or a generated candidate may not apply) and `needs_oracle` (TIA
+sees that the behaviour changed, not what it should now be: the expected result comes from the pull request, its issue or the
+specification).
+
+**Generated test ideas.** Besides what the change reaches, TIA adds items from graph facts: security candidates from the OWASP API
+Security Top 10 (a protected endpoint answers 401 without credentials; a role-limited one 403 without the role; another caller's id in
+the path is refused; server-controlled body fields such as `owner_id` are not taken; inputs without an upper limit; a URL input on a
+handler that calls out), the life cycle of a collection (create, read, update, delete, read again expecting 404), repeated PUT and
+DELETE (idempotency), and a decision table for a changed function whose rule depends on several fields. They are pyramid items too, in
+every export.
+
+**Size.** `response_format=concise` (the default) stays under 30,000 characters, `detailed` under 48,000; the rest is behind
+`page.next_cursor`. A concise plan leaves out the input checks of endpoints whose contract the change did not touch and counts them in
+`page.folded`. `levels` and `min_confidence` narrow the plan.
+
+**Results back.** Post them per item (`POST .../test-pyramid/results`) or as a CTRF test report (`POST .../test-pyramid/results/ctrf`),
+each test naming its item's `result_key` in `extra.tia_item_id` or a tag `@tia-<result_key>`. The newest result decides: passed is
+`covered_passing`, failed `covered_failing`, written `covered`; a skipped test covers nothing. The same report twice, or the same
+`Idempotency-Key`, is stored once.
+
 ## 4d. Evidence beyond the code (CI, coverage, runtime, deployments)
 
 When your pipelines push evidence to TIA (see the [administrator guide](ADMIN-GUIDE.md#15-evidence-ci-results-coverage-runtime-deployments)), the report also says:
@@ -411,6 +473,30 @@ operation the code serves **at another path** (both paths are named). Routes tha
 Sample values are TIA's, not business data. A documented error the code is not seen to return is *unverified*, not wrong: it may come from
 an exception handler or the framework.
 
+### gRPC, GraphQL and AsyncAPI documents
+
+Besides OpenAPI, TIA reads three more kinds of API document, recognised by name and content wherever they are in the repository:
+
+* **Protocol Buffers (`.proto`)**: each `rpc` of a `service` is an endpoint `GRPC /package.Service/Method` with its request and response
+  messages (fields, repeated, optional, enum values) and whether it streams. An `option (google.api.http)` rule, including
+  `additional_bindings`, also gives the HTTP endpoint it is served on, with its path, query and body inputs. TIA links the method to
+  the code that implements it: a Python class deriving from the generated `<Service>Servicer`, a Java class extending
+  `<Service>Grpc.<Service>ImplBase`, or a Go struct embedding `Unimplemented<Service>Server`. Generated files (`*_pb2_grpc.py`,
+  `*.pb.go`) never count as the implementation; vendored `google/` and `third_party/` protos are not read.
+* **GraphQL schemas** (`.graphql`, `.graphqls`, `.gql`, or an introspection `.json`): each field of `Query`, `Mutation` and
+  `Subscription` is an endpoint (`QUERY /graphql/Query.user`) with its arguments as inputs (mandatory for non-null arguments without a
+  default, allowed values for enums) and its return type; object and input types are schemas; `@deprecated` is kept. TIA links the
+  field to its resolver: graphene `resolve_<field>`, Strawberry and Ariadne methods, gqlgen `queryResolver.<Field>`, a Spring or
+  kickstart method named after the field, an Apollo resolver map in a resolvers file. A file holding only client queries is not a
+  schema.
+* **AsyncAPI 2.x and 3.x**: each operation is an event the service produces or consumes on a topic (3.x `send` / `receive`; in 2.x
+  `subscribe` means the service publishes and `publish` means it listens), and each message payload is an event schema. They meet the
+  producers and listeners TIA finds in the code on the same topic, so a changed message reaches its consumers.
+
+Each link is made only when exactly one implementation matches; several candidates are reported as a route TIA could not resolve,
+never guessed. An endpoint no code implements stays "specification only", like an OpenAPI operation. WSDL, RAML, API Blueprint,
+Postman collections, HAR, Arazzo, TypeSpec and Smithy files are not read yet: the agent plan lists them as blind spots.
+
 ### A front end and its back end
 
 Register the front end and the back end (as separate repositories or one). TIA links each call the front end makes to the back-end route
@@ -461,10 +547,11 @@ Coding and testing assistants read TIA through its MCP server (`POST /mcp`). Eve
 | `get_shared_components` | components many entry points depend on, and rule gaps |
 | `query_graph` | a direct question about one component (section 2, *Ask the graph*) |
 | `describe_endpoint` | everything about one endpoint: code and OpenAPI document side by side, inputs, errors, a sample request, data, consumers, tests (4e) |
+| `get_change_test_plan` | the plan of one change for a test agent: risk, blind spots, blast radius and the items with everything needed to act on each (4c3) |
 | `get_business_impact` | for one analysis: the products, Knowledge Fabric systems and business test cases it reaches (4a, *Business test cases*) |
 
 * An assistant should cite the analysis id and narrate only what the answer contains, including its unknowns and limits.
-* The same calls exist in the REST API and in the Python client (`tia_client`): `tester_pack`, `coverage`, `api_inventory`, `ui_inventory`, `check_test_case`, `shared_components`, `consumers_of`, `dependencies_of`, `tests_covering`, `covered_by_test`, `describe_endpoint`, `agent_answer`.
+* The same calls exist in the REST API and in the Python client (`tia_client`): `tester_pack`, `coverage`, `api_inventory`, `ui_inventory`, `check_test_case`, `shared_components`, `consumers_of`, `dependencies_of`, `tests_covering`, `covered_by_test`, `describe_endpoint`, `get_change_test_plan`, `post_ctrf_results`, `agent_answer`.
 
 ## 4g2. Ask TIA (chat)
 

@@ -26,7 +26,9 @@ RULES = {"request_enum_value_removed": "breaking", "response_enum_value_added": 
          # plan B6 (10 Dec 2026): documented error responses, deprecation, removed or retyped parameters
          "error_status_removed": "breaking", "error_status_added": "compatible", "error_schema_field_removed": "breaking",
          "error_schema_field_type_changed": "breaking", "error_schema_field_added": "compatible", "endpoint_deprecated": "compatible",
-         "request_param_removed": "compatible", "request_param_type_changed": "breaking"}
+         "request_param_removed": "compatible", "request_param_type_changed": "breaking",
+         # 12 Dec 2026: an endpoint new in the change breaks no consumer (none can depend on it yet) but is the first thing to test
+         "endpoint_added": "compatible"}
 
 
 def _allowed(f: dict, enums: dict):
@@ -135,20 +137,38 @@ def diff_contracts(base: RepoExtract, head: RepoExtract, rules: dict = None) -> 
     # one endpoint per (method, path) is the normal case; when a path is declared by more than one handler (an include prefix TIA cannot
     # read, two services of a monorepo before their folders were known) each base endpoint is paired with its own handler, never with
     # whichever declaration came last: a pair that cannot be told apart is not compared (it is reported as a route TIA cannot resolve)
+    # endpoints are matched within their service (two services of a monorepo both serve GET /version); an endpoint whose whole service has no
+    # counterpart at the other revision (a service renamed or moved) falls back to the path alone, as before services were told apart
     head_by_key: dict = {}
+    head_by_path: dict = {}
     for e in head.endpoints:
-        head_by_key.setdefault((e.method, e.norm_path), []).append(e)
+        head_by_key.setdefault((e.service, e.method, e.norm_path), []).append(e)
+        head_by_path.setdefault((e.method, e.norm_path), []).append(e)
     base_keys: dict = {}
+    base_paths: dict = {}
     for e in base.endpoints:
-        base_keys[(e.method, e.norm_path)] = base_keys.get((e.method, e.norm_path), 0) + 1
+        base_keys[(e.service, e.method, e.norm_path)] = base_keys.get((e.service, e.method, e.norm_path), 0) + 1
+        base_paths[(e.method, e.norm_path)] = base_paths.get((e.method, e.norm_path), 0) + 1
+    base_services, head_services = {e.service for e in base.endpoints}, {e.service for e in head.endpoints}
     handler_count: dict = {}
     for e in head.endpoints:
-        handler_count[e.handler] = handler_count.get(e.handler, 0) + 1
-    head_by_handler = {e.handler: e for e in head.endpoints if handler_count[e.handler] == 1}
+        handler_count[(e.service, e.handler)] = handler_count.get((e.service, e.handler), 0) + 1
+    head_by_handler = {(e.service, e.handler): e for e in head.endpoints if handler_count[(e.service, e.handler)] == 1}     # per service: create_app.login exists in several
+    # an endpoint that is new in this change: compatible (no consumer can depend on it yet), reached from nothing, and the first thing a
+    # tester must cover. One whose handler already served another route is a moved route (reported below), not a new one.
+    base_handler_ids = {b.handler_id for b in base.endpoints}
+    for h in head.endpoints:
+        key = (h.service, h.method, h.norm_path)
+        known = key in base_keys if h.service in base_services else (h.method, h.norm_path) in base_paths
+        if not known and h.handler_id not in base_handler_ids and len(head_by_key[key]) == 1:
+            add("endpoint_added", "endpoint_added", h.id, [], h.file, h.line, f"{h.method} {h.path} added")
     for e in base.endpoints:
-        cands = head_by_key.get((e.method, e.norm_path), [])
+        if e.service in head_services:
+            cands, n_base = head_by_key.get((e.service, e.method, e.norm_path), []), base_keys[(e.service, e.method, e.norm_path)]
+        else:
+            cands, n_base = head_by_path.get((e.method, e.norm_path), []), base_paths[(e.method, e.norm_path)]
         h = None
-        if len(cands) == 1 and base_keys[(e.method, e.norm_path)] == 1:
+        if len(cands) == 1 and n_base == 1:
             h = cands[0]
         elif cands:
             same = [x for x in cands if x.handler_id == e.handler_id] or [x for x in cands if x.file == e.file]
@@ -156,7 +176,7 @@ def diff_contracts(base: RepoExtract, head: RepoExtract, rules: dict = None) -> 
                 continue
             h = same[0]
         if h is None:
-            moved = head_by_handler.get(e.handler)
+            moved = head_by_handler.get((e.service, e.handler))
             if moved:
                 add("endpoint_method_or_path_changed", None, e.id, [e.id], e.file, e.line, f"{e.method} {e.path} -> {moved.method} {moved.path}")
             else:

@@ -77,14 +77,14 @@ def _generic_labels() -> tuple:
 
 
 BUILTIN = (
-    Adapter("go", "go-4", (".go",), _go, _not_generated, ("net/http", "chi", "gin", "echo", "gorilla/mux", "httptest")),
+    Adapter("go", "go-6", (".go",), _go, _not_generated, ("net/http", "chi", "gin", "echo", "gorilla/mux", "httptest")),
     Adapter("csharp", "cs-3", (".cs",), _cs, _not_generated, ("ASP.NET Core controllers", "minimal APIs", "HttpClient", "DataAnnotations",
                                                               "xUnit", "NUnit", "MSTest")),
     Adapter("kotlin", "kt-2", (".kt", ".kts"), _kt, _not_generated, ("Spring", "RestTemplate", "WebClient", "Bean Validation", "MockMvc")),
-    Adapter("typescript", "ts-5", (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"), _ts, _not_generated,
+    Adapter("typescript", "ts-7", (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"), _ts, _not_generated,
             ("Express", "NestJS", "fetch", "axios", "class-validator", "jest", "mocha", "supertest")),
     # structure only (functions, classes, inheritance, calls, imports, tests) for 39 more languages: tia.lang.generic
-    Adapter("structural", "gen-2", _generic_extensions(), _gen, _not_generated, _generic_labels()),
+    Adapter("structural", "gen-3", _generic_extensions(), _gen, _not_generated, _generic_labels()),
 )
 RESERVED = (".py", ".java")
 _registry: Optional[tuple] = None
@@ -140,9 +140,26 @@ def versions() -> dict:
     return {a.name: a.version for a in registry()}
 
 
+MAX_SOURCE_CHARS = 1_000_000                # a hand-written source file is far smaller; a bigger one is a vendored bundle or generated code
+MINIFIED_LINE = 400                         # average characters per line above which a large file is minified, not written
+
+
+def looks_vendored(path: str, text: str) -> bool:
+    """A minified or bundled file (swagger-ui-bundle.js, vendor.chunk.js, a generated 3 MB table): analysing it yields nothing a person
+    wrote and costs minutes to hours. By content, so that no name list has to anticipate it."""
+    n = len(text)
+    if n > MAX_SOURCE_CHARS:
+        return True
+    return n > 100_000 and text.count("\n") * MINIFIED_LINE < n
+
+
 def run(adapter: Adapter, repo: str, service: str, path: str, text: str, strip: tuple):
     """The adapter's partial extract; an adapter failure is reported for the file rather than raised."""
     from .models import RepoExtract
+    if looks_vendored(path, text):
+        out = RepoExtract(repo=repo, service=service, commit="", extractor_version="")
+        out.non_python_files = 1             # counted as a file that was not analysed; not a failure (nothing is wrong with the repository)
+        return out
     try:
         part = adapter.extract_file(repo, service, path, text, strip)
     except Exception as e:                  # noqa: BLE001 - contained per file (see module docstring)

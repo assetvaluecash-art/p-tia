@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any, Literal, Optional
 from urllib.parse import quote as _url_quote
 
-from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi import Body, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
@@ -2988,6 +2988,16 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             except HTTPException as e:
                 raise mcp.ToolError(str(e.detail))
 
+        def tool_plan(a):
+            """get_change_test_plan: by analysis id, else the newest analysis of a repository's pull request or revision."""
+            opts = (a.get("response_format") or "concise", a.get("levels"), a.get("min_confidence") or "heuristic",
+                    a.get("max_items"), a.get("cursor"))
+            if a.get("analysis_id"):
+                return via(agent_plan, a["analysis_id"], *opts)
+            if not a.get("repository"):
+                raise mcp.ToolError("give analysis_id, or repository with pull_request or revision")
+            return via(agent_plan_for, a["repository"], a.get("pull_request"), a.get("revision"), *opts)
+
         tools = {"get_impact_report": tool_report, "find_impact_report": tool_find, "get_test_scope": tool_scope, "get_policy_outcome": tool_policy,
                  "get_tester_pack": lambda a: via(tester_pack, a["analysis_id"]),
                  "get_test_pyramid": lambda a: via(test_pyramid, a["analysis_id"]),
@@ -2998,6 +3008,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
                  "get_shared_components": lambda a: via(graph_shared_components, 2, int(a.get("limit") or 100)),
                  "query_graph": lambda a: via(graph_query, a["question"], a["component"], a.get("repository"), int(a.get("limit") or 200)),
                  "describe_endpoint": lambda a: via(graph_endpoint, a["endpoint"], a.get("repository"), int(a.get("limit") or 50)),
+                 "get_change_test_plan": tool_plan,
                  "get_business_impact": lambda a: (lambda rep: {"analysis_id": rep["analysis_id"], "status": rep["status"],
                                                                  "business_impact": rep.get("business_impact"),
                                                                  "unknowns": [u for u in rep.get("unknowns", []) if u["area"].startswith("kf_")]})(tool_report(a))}
@@ -3039,9 +3050,14 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         """rep: the caller's (already redacted) report. The pack is computed over the repositories the caller may read, the changed
         repository at its proposed revision and the others at the revisions the analysis used. Nothing is analysed anew: the extracts
         and the graph come from the caches the analysis filled."""
-        from .gitutil import GitError
-        from .impact import _extract
         from .testerpack import build_pack
+        ex, g, gone = analysed_extracts(rep, header)
+        return scrub_json(build_pack(rep, ex, g, {r: e.commit for r, e in sorted(ex.items())}, gone))[0]
+
+    def analysed_extracts(rep: dict, header: Optional[str]):
+        """The readable repositories at the revisions an analysis used (the changed one at its proposed revision), from the caches the
+        analysis filled, and their graph: (extracts, graph or None, repositories that could not be read)."""
+        from .gitutil import GitError
         ok = audience(header)
         cfg = store.effective_config()
         strip, excl = tuple(cfg.strip_prefixes), tuple(cfg.exclude_patterns)
@@ -3058,7 +3074,7 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
             except (IngestError, GitError):
                 gone.append(repo)                                  # removed since, or its cards were cleaned up
         g = get_or_build(store, ex, strip, cfg.test_naming)[0] if ex else None
-        return scrub_json(build_pack(rep, ex, g, {r: e.commit for r, e in sorted(ex.items())}, gone))[0]
+        return ex, g, gone
 
     @app.get("/api/v1/impact-analyses/{aid}/tester-pack")
     def tester_pack(aid: str, x_tia_readable_repos: Optional[str] = Header(None)):
@@ -3074,7 +3090,8 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         """Results agents reported for this analysis's pyramid items, oldest first."""
         rows = evstore().list("test_run", limit=5000)
         out = []
-        for r in sorted(rows, key=lambda r: r.get("created_at") or ""):
+        # evidence rows carry ingested_at (not created_at): oldest first, the record id breaking ties, so the newest result decides
+        for r in sorted(rows, key=lambda r: (str(r.get("ingested_at") or r.get("created_at") or ""), r.get("id") or 0)):
             d = r.get("data") or {}
             if d.get("analysis_id") == aid and d.get("pyramid_results"):
                 out += d["pyramid_results"]
@@ -3133,6 +3150,93 @@ def create_app(db: Database, tenant_id: str, workspace: str = ".tia-data/repos",
         store.audit("test_pyramid_results", analysis=aid, items=len(res))
         after = pyramid_of(aid, x_tia_readable_repos)
         return {**r, "results": len(res), "summary": after["summary"]}
+
+    # ---- the agent plan (docs/plans/AGENT-TEST-PLAN.md): one response a test automation agent acts on -----------------------------------
+    def agent_plan_of(aid: str, header: Optional[str], response_format: str = "concise", levels: Optional[str] = None,
+                      min_confidence: str = "heuristic", max_items: Optional[int] = None, cursor: Optional[str] = None) -> dict:
+        from . import agentplan
+        pyr = pyramid_of(aid, header)                     # the reader's items, agent results applied (409 for a failed analysis)
+        rep = get(aid, header)
+        try:
+            ex, g, _ = analysed_extracts(rep, header)
+        except HTTPException:
+            ex, g = {}, None                              # the plan is still built from the report and its pyramid
+        lv = [x.strip() for x in levels.split(",") if x.strip()] if isinstance(levels, str) and levels.strip() else \
+            (list(levels) if isinstance(levels, (list, tuple)) else None)
+        try:
+            plan = agentplan.build(rep, pyr, ex, g, response_format, lv, min_confidence, max_items, cursor)
+        except agentplan.CursorError as e:
+            raise HTTPException(409, str(e))
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        return scrub_json(plan)[0]
+
+    @app.get("/api/v1/impact-analyses/{aid}/agent-plan")
+    def agent_plan(aid: str, response_format: str = "concise", levels: Optional[str] = None, min_confidence: str = "heuristic",
+                   max_items: Optional[int] = None, cursor: Optional[str] = None, x_tia_readable_repos: Optional[str] = Header(None)):
+        """The agent plan of one analysed change (schema tia.agent-plan/1): summary, risk (likelihood x impact), completeness, blind
+        spots, blast radius and the test items in priority order, each with what an agent needs to act on it without another call: the
+        endpoint's inputs and sample request, assertions with the source of each expected result, preconditions, credentials by
+        reference, side effects, how to run the existing tests and where to write new ones, confidence and acceptance criteria.
+        response_format: concise (at most 30,000 characters) | detailed (48,000); levels: comma-separated pyramid levels; min_confidence:
+        exact | probable | heuristic; cursor: the previous page's next_cursor."""
+        return agent_plan_of(aid, x_tia_readable_repos, response_format, levels, min_confidence, max_items, cursor)
+
+    @app.get("/api/v1/agent-plan")
+    def agent_plan_for(repository: str, pull_request: Optional[int] = None, revision: Optional[str] = None, response_format: str = "concise",
+                       levels: Optional[str] = None, min_confidence: str = "heuristic", max_items: Optional[int] = None,
+                       cursor: Optional[str] = None, x_tia_readable_repos: Optional[str] = Header(None)):
+        """The agent plan of the newest analysis of a repository's pull request or revision (commit id or a prefix of 7+ characters)."""
+        require_repo(repository)
+        if revision is not None and not re.fullmatch(r"[0-9a-fA-F]{7,40}", revision):
+            raise HTTPException(422, "revision must be a commit id or a prefix of 7 to 40 hexadecimal characters")
+        found = store.find_analyses(repository, pull_request, revision.lower() if revision else None)
+        if not found:
+            raise HTTPException(404, "no analysis of that repository, pull request or revision")
+        return agent_plan_of(found[0]["analysis_id"], x_tia_readable_repos, response_format, levels, min_confidence, max_items, cursor)
+
+    @app.get("/api/v1/agent-plan/schema")
+    def agent_plan_schema():
+        """The JSON Schema (2020-12) of the agent plan, tia.agent-plan/1: also the MCP tool's outputSchema."""
+        from .agentplan import OUTPUT_SCHEMA
+        return OUTPUT_SCHEMA
+
+    @app.post("/api/v1/impact-analyses/{aid}/test-pyramid/results/ctrf")
+    def test_pyramid_results_ctrf(aid: str, body: dict = Body(...), x_tia_readable_repos: Optional[str] = Header(None),
+                                  idempotency_key: Optional[str] = Header(None, alias="Idempotency-Key")):
+        """A CTRF test report (ctrf.io) of the tests an agent ran for pyramid or plan items. Each test names its item: extra.tia_item_id or
+        extra.result_key, or a tag / title containing @tia-<id> or tia:<id>. CTRF passed, failed, skipped, pending, other become passed,
+        failed, skipped, skipped, skipped; flaky and retries are kept. The same report twice (or the same Idempotency-Key) is stored once."""
+        from .ctrf import CtrfError, to_results
+        if idempotency_key is not None and not re.fullmatch(r"[A-Za-z0-9._:-]{1,200}", idempotency_key):
+            raise HTTPException(422, "Idempotency-Key: 1-200 letters, digits, '.', '_', ':' or '-'")
+        try:
+            res, unmatched = to_results(body)
+        except CtrfError as e:
+            raise HTTPException(422, str(e))
+        pyr = pyramid_of(aid, x_tia_readable_repos)
+        known = {i["id"] for v in pyr["levels"].values() for i in v}
+        unknown = sorted({r["item_id"] for r in res} - known)
+        if unknown:
+            raise HTTPException(422, f"unknown pyramid item(s) for this analysis: {', '.join(unknown[:5])}")
+        if not res:
+            raise HTTPException(422, "no test in the report names a TIA item: put the item's result_key in tests[].extra.tia_item_id")
+        rep = store.get_analysis(aid)
+        target = rep["change"]["repository"]
+        if idempotency_key:
+            for row in evstore().list("test_run", limit=5000):
+                d = row.get("data") or {}
+                if d.get("analysis_id") == aid and d.get("idempotency_key") == idempotency_key:
+                    return {"id": row["id"], "created": False, "results": len(d.get("pyramid_results") or []), "unmatched_tests": unmatched,
+                            "summary": pyramid_of(aid, x_tia_readable_repos)["summary"], "idempotent_replay": True}
+        tests = [{"name": r["test_name"], "classname": r.get("file") or "", "result": r["status"]} for r in res if r.get("test_name")]
+        counts = {k: sum(1 for t in tests if t["result"] == k) for k in ("passed", "failed", "error", "skipped")}
+        r = ev_put("test_run", f"agent:{aid}", {"analysis_id": aid, "pyramid_results": res, "tests": tests, "counts": counts, "format": "ctrf",
+                                                 **({"idempotency_key": idempotency_key} if idempotency_key else {})},
+                   repo=target, revision=rep["change"]["proposed_revision"], observed_to=datetime.now(timezone.utc))
+        store.audit("test_pyramid_results", analysis=aid, items=len(res), format="ctrf")
+        after = pyramid_of(aid, x_tia_readable_repos)
+        return {**r, "results": len(res), "unmatched_tests": unmatched, "summary": after["summary"]}
 
     # ---- pull requests (CARDS-AND-PR-TESTING-PLAN phase 6) --------------------------------------------------------------------------
     def pr_row(pr: dict, header: Optional[str], detail: bool = False) -> dict:

@@ -163,9 +163,16 @@ def values(r: dict, name: str) -> tuple[list, list]:
         invalid.append({"value": "yesterday", "why": "not a date-time"})
     elif kind == "string":
         mn, mx, pat = c.get("min_length", 0), c.get("max_length"), c.get("pattern")
-        if c.get("format") == "email":
+        fmt = str(c.get("format") or "").lower()
+        if fmt == "email":
             valid.append({"value": "tester@example.com", "why": "a valid e-mail address"})
             invalid.append({"value": "not-an-email", "why": "not an e-mail address"})
+        elif fmt == "uuid" or (not fmt and re.search(r"(?:^|_)uuid$", name.lower())):
+            valid.append({"value": "3f2b8c1e-7d4a-4e5b-9c6d-0a1b2c3d4e5f", "why": "a valid UUID"})
+            invalid.append({"value": "not-a-uuid", "why": "not a UUID"})
+        elif fmt in ("uri", "url", "uri-reference", "iri"):
+            valid.append({"value": "https://example.com/resource", "why": "a valid URL"})
+            invalid.append({"value": "not a url", "why": "not a URL"})
         elif pat:
             s = sample_for_pattern(pat, mn, mx)
             valid.append({"value": s, "why": f"matches {pat}"} if s is not None else {"value": None, "why": f"a value matching {pat} (TIA cannot generate one)"})
@@ -288,11 +295,15 @@ def shared_errors(endpoints: list) -> set:
     return {k for k, n in counts.items() if n >= SHARED_ERROR_SHARE * len(endpoints)}
 
 
-def endpoint_inventory(ex, e, labels: dict, shared: Optional[set] = None) -> dict:
-    schemas = {s.name: s for s in ex.schemas}
+def endpoint_inventory(ex, e, labels: dict, shared: Optional[set] = None, schemas: Optional[dict] = None) -> dict:
+    """schemas: the extract's schemas by name, when the caller has them (api_inventory builds them once: Grafana's thousands of schemas
+    rebuilt for each of its 2,365 endpoints took 85 seconds)."""
+    schemas = schemas if schemas is not None else {s.name: s for s in ex.schemas}
     documented = {x["status"] for x in (e.errors or []) if isinstance(x.get("status"), int)}
     # the validation error the specification documents, else the framework's default (plan B9)
     rejected = 422 if 422 in documented else 400 if 400 in documented else (400 if e.file.endswith(".java") else 422)
+    # where that status comes from (the tester's oracle): documented, or assumed from the framework's usual answer
+    rejected_source = "spec" if rejected in documented else "framework_default"
     inputs = []
     for p in e.params:
         r = rules_of(p, ex.enums)
@@ -321,7 +332,8 @@ def endpoint_inventory(ex, e, labels: dict, shared: Optional[set] = None) -> dic
             else:
                 inp.setdefault(i["in"], {})[i["name"]] = x["value"]
             cases.append({"id": f"C{len(cases) + 1}", "kind": "invalid", "field": i["name"], "input": inp,
-                          "expect": f"rejected ({rejected})" if i["in"] != "path" else "rejected (400 or 404)", "why": x["why"]})
+                          "expect": f"rejected ({rejected})" if i["in"] != "path" else "rejected (400 or 404)",
+                          "expect_source": rejected_source if i["in"] != "path" else "http_semantics", "why": x["why"]})
         for x in i["valid"][1:]:
             if x["value"] is None:
                 continue
@@ -371,7 +383,8 @@ def api_inventory(extracts: dict, labels: Optional[dict] = None) -> list:
         for e in ex.endpoints:
             by_service.setdefault(e.service, []).append(e)
         shared = {s: shared_errors(eps) for s, eps in by_service.items()}
-        out += [endpoint_inventory(ex, e, labels, shared.get(e.service)) for e in ex.endpoints]
+        schemas = {s.name: s for s in ex.schemas}
+        out += [endpoint_inventory(ex, e, labels, shared.get(e.service), schemas) for e in ex.endpoints]
     return sorted(out, key=lambda x: (x["repo"], x["path"], x["method"]))
 
 

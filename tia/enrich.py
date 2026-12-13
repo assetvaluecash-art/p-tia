@@ -178,9 +178,11 @@ class TestEvidence:
         return sorted(out)
 
 
-def enrich_tests(g, report: dict, te: TestEvidence, base_fn: dict, target: str):
+def enrich_tests(g, report: dict, te: TestEvidence, base_fn: dict, target: str, lane_tests: Optional[dict] = None):
     """Adds the evidence states to every test in findings and test scope, coverage to changed functions, regression recommendations and
-    missing-test evidence."""
+    missing-test evidence. lane_tests: (repo, file, name) -> {"test", "reasons", "last": (entry node, is an endpoint)}, every test the
+    test scope reached before its long lists were capped (tia.impact): the recommendations come from it, so they are complete and the
+    same as from the uncapped lists."""
     for f in report["findings"]:
         contract = f.get("impact_type") == "contract"
         for t in f.get("tests", []):
@@ -193,12 +195,15 @@ def enrich_tests(g, report: dict, te: TestEvidence, base_fn: dict, target: str):
         for t in e.get("tests", []):
             t.update(te.states(g, t, e["node"], e["type"] == "endpoint"))
     recs: dict = {}
+    whys: dict = {}            # test -> the reasons it already lists, as a set: a test reached from thousands of entry points has thousands of reasons
 
     def rec(repo, file, name, priority, why, extra=None):
         k = (repo, file, name)
         r = recs.setdefault(k, {"test": name, "file": file, "repo": repo, "priority": priority, "why": []})
         r["priority"] = min(r["priority"], priority)
-        if why not in r["why"]:
+        seen = whys.setdefault(k, set())
+        if why not in seen:
+            seen.add(why)
             r["why"].append(why)
         if extra:
             r.update(extra)
@@ -218,10 +223,19 @@ def enrich_tests(g, report: dict, te: TestEvidence, base_fn: dict, target: str):
             pri = 3 if t.get("evidence_status") == "inferred" else 2
             rec(t["repo"], t["file"], t["name"], pri, f"associated with {f['component']} ({t.get('association')}) on the impact path",
                 {"last_result": t.get("result"), "states": t.get("states")})
-    for e in ts.get("entry_points", []) + ts.get("code_without_entry_point", []):
-        for t in e.get("tests", []):
-            rec(t["repo"], t["file"], t["name"], 2, f"tests {e.get('label') or e['entry_point']} ({t.get('association')})",
-                {"last_result": t.get("result"), "states": t.get("states")})
+    if lane_tests is None:
+        for e in ts.get("entry_points", []) + ts.get("code_without_entry_point", []):
+            for t in e.get("tests", []):
+                rec(t["repo"], t["file"], t["name"], 2, f"tests {e.get('label') or e['entry_point']} ({t.get('association')})",
+                    {"last_result": t.get("result"), "states": t.get("states")})
+    else:
+        # every test the lists reached before they were capped, with every reason they gave it, in their order; its evidence states
+        # worked out once, for the entry it was last listed under (what the per-list loop above ends with)
+        for info in lane_tests.values():
+            t = info["test"]
+            st = te.states(g, dict(t), *info["last"])
+            for why in info["reasons"]:
+                rec(t["repo"], t["file"], t["name"], 2, why, {"last_result": st.get("result"), "states": st.get("states")})
     report["test_recommendations"] = {"tests": sorted(recs.values(), key=lambda r: (r["priority"], r["repo"], r["file"], r["test"])),
                                       "note": SKIP_NOTE,
                                       "priority_meaning": {"1": "executed the changed code (coverage)", "2": "statically associated with an affected component",

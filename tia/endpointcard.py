@@ -32,7 +32,8 @@ DATA_TYPES = ("entity", "table", "column", "procedure", "topic")
 def _fill(path: str, values: dict) -> str:
     """/owners/{ownerId} with {"ownerId": 1} -> /owners/1 (a parameter without a value stays as {name}); :id forms too."""
     import re
-    return re.sub(r"\{(\w+)\}|:(\w+)", lambda m: str(values.get(m.group(1) or m.group(2), m.group(0))), path)
+    return re.sub(r"\{(\w+)\}|<(?:\w+(?:\([^>]*\))?:)?(\w+)>|(?<=/):(\w+)",
+                  lambda m: str(values.get(m.group(1) or m.group(2) or m.group(3), m.group(0))), path)
 
 
 def sample_request(e, inv: dict, testing: dict, schemes: dict, examples_by_input: Optional[dict] = None) -> dict:
@@ -53,10 +54,11 @@ def sample_request(e, inv: dict, testing: dict, schemes: dict, examples_by_input
         break
     host = server[: len(server) - len(root)] if root and server.endswith(root) else server
     url = host + _fill(e.path, inp.get("path") or {})
-    query = inp.get("query") or {}
-    if query:
-        url += "?" + "&".join(f"{k}={v}" for k, v in query.items() if v is not None)
-    headers = {k: str(v) for k, v in (inp.get("header") or {}).items() if v is not None}
+    pairs = [f"{k}={v}" for k, v in (inp.get("query") or {}).items() if v is not None]
+    if pairs:
+        url += "?" + "&".join(pairs)
+    headers = {k: ("Bearer <token>" if k.lower() == "authorization" and not str(v).lower().startswith(("bearer ", "basic ")) else str(v))
+               for k, v in (inp.get("header") or {}).items() if v is not None}
     body = inp.get("body")
     examples = ((testing.get("request_body") or {}).get("examples") or [])
     if examples:
@@ -81,7 +83,8 @@ def _status_key(s) -> tuple:
     return (0, s, "") if isinstance(s, int) else (1, 0, str(s))
 
 
-def describe(extracts: dict, g, component: str, repository: Optional[str] = None, limit: int = 50) -> dict:
+def describe(extracts: dict, g, component: str, repository: Optional[str] = None, limit: int = 50, drift_cache: Optional[dict] = None) -> dict:
+    """drift_cache: repository -> specdrift.drift(extract), shared by callers that describe many endpoints (the agent plan)."""
     base = {"asked": component, **({"repository": repository} if repository else {})}
     found = [n for n in find(g, component, repository) if g.nodes[n].get("type") == "endpoint"]
     if not found:
@@ -103,9 +106,9 @@ def describe(extracts: dict, g, component: str, repository: Optional[str] = None
     service_has_spec = any(x.spec_file or x.source == "openapi" for x in same_service)
     status = ("specification_only" if e.source == "openapi" else "documented" if spec_file else
               "undocumented" if service_has_spec else "no_specification")
-    inputs_from = "code" if e.routed_by != "openapi" else "specification"
+    inputs_from = "code" if e.routed_by not in ("openapi", "graphql", "grpc") else "specification"
     sc = e.spec_contract or {}
-    if e.source == "code" and e.routed_by != "openapi" and not e.params and not e.request_schemas and (sc.get("params") or sc.get("request_schemas")):
+    if e.source == "code" and e.routed_by not in ("openapi", "graphql", "grpc") and not e.params and not e.request_schemas and (sc.get("params") or sc.get("request_schemas")):
         # the code declares no inputs TIA can read (a handler that binds them at run time): the specification's are the best known
         e = dataclasses.replace(e, params=[dict(p) for p in sc.get("params") or []], request_schemas=list(sc.get("request_schemas") or []),
                                 response_schema=e.response_schema or sc.get("response_schema"))
@@ -130,8 +133,17 @@ def describe(extracts: dict, g, component: str, repository: Optional[str] = None
     examples = [{"status": x.get("status"), "source": x["source"], "partial": bool(x.get("partial")), "body": x.get("body"),
                  "where": f"{x.get('file')}:{x.get('line')}", **({"test": x["test"]} if x.get("test") else {})}
                 for x in ex.api_examples if x["method"] == e.method and x["norm_path"] == e.norm_path][:MAX_EXAMPLES]
+    if drift_cache is not None:
+        if ex.repo not in drift_cache:
+            drift_cache[ex.repo] = specdrift.drift(ex)
+        all_drift = drift_cache[ex.repo]
+    else:
+        all_drift = specdrift.drift(ex)
     drift = [{"rule": d["rule"], "kind": d["kind"], "item": d["item"], "detail": d["detail"]}
-             for d in specdrift.drift(ex) if d["endpoint"] == nid]
+             for d in all_drift if d["endpoint"] == nid]
+    # the handler's own place: a Go route registered in main.go is handled by a method declared in another file
+    hn = g.nodes.get(e.handler_id) or {}
+    handler_at = (hn.get("file"), hn.get("line")) if hn.get("file") and hn.get("file") != e.file else (e.file, e.line)
     consumers = query(g, "consumers", nid, limit=limit)
     tests = query(g, "tests", nid, limit=limit)
     doc = e.doc or {}
@@ -191,7 +203,9 @@ def describe(extracts: dict, g, component: str, repository: Optional[str] = None
                      **({"summary": doc["summary"]} if doc.get("summary") else {}),
                      **({"deprecated": True} if e.deprecated else {})},
         "documentation_status": status,
-        "code": None if e.source != "code" else {"handler": e.handler, "file": e.file, "line": e.line, "routed_by": e.routed_by or "code"},
+        "code": None if e.source != "code" else {"handler": e.handler, "file": handler_at[0], "line": handler_at[1], "routed_by": e.routed_by or "code",
+                                                 **({"route_declared_at": f"{e.file}:{e.line}"} if handler_at[0] != e.file else {}),
+                                                 **({"handler_link": (e.handler_hint or {}).get("resolved") or "unresolved"} if e.handler_hint else {})},
         "specification": None if not spec_file else {
             "file": spec_file, "line": spec_line,
             **{k: doc[f"api_{k}"] for k in ("title", "version") if doc.get(f"api_{k}")},

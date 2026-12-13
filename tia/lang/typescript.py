@@ -212,15 +212,19 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
     is_test = is_test_path(path)               # *.test.js, *.spec.ts, __tests__/, and test/ or tests/ folders (mocha's default)
     used_ids: dict = {}
     captured: list = []                        # function nodes read as functions: what is left of the file is its module-level code
+    captured_ids: set = set()                  # the same, by node id: a membership test per function must not walk the list (a minified
+                                               # bundle has tens of thousands of functions; the list made it quadratic: hours for one file)
 
     def add_fn(qual: str, node, calls, sig, line):
-        if any(c.id == node.id for c in captured):
+        if node.id in captured_ids:
             return                                 # read once (a named route handler is both a route argument and a function)
         q = qual if qual not in used_ids else f"{qual}@{line}"
         used_ids[q] = used_ids.get(q, 0) + 1
         captured.append(node)
+        captured_ids.add(node.id)
         add_function(out, repo, path, q, node, calls, sig, line, js=True)
     env = {}
+    rel_imports: list = []           # the repository modules this file imports by relative path ("js:" + the path without extension)
     # names imported from another module of the repository (import { API_BASE_URL } from '../constants'): an address constant there is
     # resolved when the repository is assembled (resolve_js_bases)
     for n in root.children:
@@ -228,6 +232,7 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
         spec = string_value(src) if src is not None else None
         if spec and spec.startswith("."):
             mod = posixpath.normpath(posixpath.join(posixpath.dirname(path), spec))
+            rel_imports.append("js:" + mod)
             for sp in walk(n):
                 if sp.type == "import_specifier":
                     name = text_of(sp.child_by_field_name("name"))
@@ -366,7 +371,7 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
     funcs = ("arrow_function", "function_expression", "function", "generator_function")
 
     def plain(node, name):
-        if is_test or any(c.id == node.id for c in captured):
+        if is_test or node.id in captured_ids:
             return
         params = node.child_by_field_name("parameters")
         sig = {"params": [{"name": text_of(p), "kind": "positional", "type": ""} for p in (params.named_children if params is not None else [])],
@@ -414,7 +419,9 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
                 http = []
                 calls = scan_calls(args[-1], None, http)
                 tname = string_value(args[0])
-                add_test(out, repo, path, f"{tname}@{n.start_point[0] + 1}", tname, n.start_point[0] + 1, [], calls, http)
+                # the modules the test file imports: the graph links the test to the functions of those it calls (Excalidraw: 0 of
+                # 2,720 tests were linked)
+                add_test(out, repo, path, f"{tname}@{n.start_point[0] + 1}", tname, n.start_point[0] + 1, rel_imports, calls, http)
     # NestJS: app.setGlobalPrefix('api') (in main.ts) serves every controller of the service under the prefix
     for n in walk(root):
         if n.type == "call_expression" and text_of(n.child_by_field_name("function")).endswith(".setGlobalPrefix"):
@@ -423,8 +430,45 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
             if pre is not None:
                 out.router_includes.append({"router": f"nest:{service}", "parent": None, "prefix": "/" + pre.strip("/"), "file": path,
                                             "line": n.start_point[0] + 1})
+    if not is_test and NEXT_ROUTE.search(path):
+        _next_route_handlers(out, root, service, repo, path, strip)
     out.file_facts[path] = _file_facts(root, captured)
     return out
+
+
+# Next.js App Router: app/api/transfers/[id]/route.ts exports one function per HTTP method (GET, POST ...): the folder is the route
+NEXT_ROUTE = re.compile(r"(?:^|/)app/(?:.+/)?route\.(?:js|jsx|ts|tsx|mjs)$")
+NEXT_METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")
+
+
+def next_route_path(path: str) -> str:
+    """app/(site)/api/accounts/[id]/route.ts -> /api/accounts/{id}: the app folder is the root, (groups) and @slots vanish, [id] and [...rest]
+    are path variables."""
+    rel = re.split(r"(?:^|/)app/", path, maxsplit=1)[-1].rsplit("/", 1)[0] if "/" in re.split(r"(?:^|/)app/", path, maxsplit=1)[-1] else ""
+    segs = []
+    for seg in rel.split("/"):
+        if not seg or (seg.startswith("(") and seg.endswith(")")) or seg.startswith("@"):
+            continue
+        m = re.fullmatch(r"\[\[?(?:\.\.\.)?(\w+)\]?\]", seg)
+        segs.append("{" + m.group(1) + "}" if m else seg)
+    return "/" + "/".join(segs)
+
+
+def _next_route_handlers(out, root, service: str, repo: str, path: str, strip: tuple) -> None:
+    route = next_route_path(path)
+    pvars = [{"name": v, "in": "path", "type": "str", "required": True} for v in re.findall(r"\{(\w+)\}", route)]
+    for st in root.children:
+        if st.type != "export_statement":
+            continue
+        for n in walk(st):
+            name = None
+            if n.type == "function_declaration":
+                name = text_of(n.child_by_field_name("name"))
+            elif n.type == "variable_declarator" and n.child_by_field_name("value") is not None \
+                    and n.child_by_field_name("value").type in ("arrow_function", "function_expression", "function"):
+                name = text_of(n.child_by_field_name("name"))
+            if name in NEXT_METHODS:
+                add_endpoint(out, service, repo, path, name, route, name, f"{repo}:{path}::{name}", n.start_point[0] + 1, strip, params=pvars)
 
 
 def _file_facts(root, captured: list) -> dict:

@@ -43,7 +43,7 @@ def walk(n):
         yield cur
         stack.extend(reversed(cur.children))
 
-VERSION = "gen-2"
+VERSION = "gen-3"
 MAX_BYTES = 2 * 1024 * 1024                 # larger files are reported, not parsed (generated code, minified bundles)
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*[!?]?")
 LISP_IDENT = re.compile(r"[^\s()\[\]{}\"';`,]+")
@@ -328,6 +328,23 @@ class Cpp(Lang):
 
     def is_test_fn(self, n, name, test_file):
         return name.startswith("TEST.") or super().is_test_fn(n, name, test_file)
+
+    # Catch2 / Boost.Test: TEST_CASE("renders", "[tag]") { ... } parses as a call statement followed by a block (Crow: 0 tests found)
+    CASE_MACROS = ("TEST_CASE", "SCENARIO", "TEST_CASE_METHOD", "TEMPLATE_TEST_CASE", "BOOST_AUTO_TEST_CASE", "BOOST_FIXTURE_TEST_CASE")
+
+    def test_block(self, n):
+        if n.type != "call_expression":
+            return None
+        fn = n.child_by_field_name("function")
+        if fn is None or text_of(fn) not in self.CASE_MACROS:
+            return None
+        st = n.parent
+        body = st.next_named_sibling if st is not None and st.type == "expression_statement" else None
+        if body is None or body.type != "compound_statement":
+            return None
+        args = n.child_by_field_name("arguments")
+        first = args.named_children[0] if args is not None and args.named_children else None
+        return (_string_arg(n) or (text_of(first) if first is not None else text_of(fn)), body)
 
 
 class Header(Cpp):
@@ -1211,6 +1228,21 @@ def accepts(path: str) -> bool:
     return _not_generated(path)
 
 
+def _error_share(root, size: int) -> float:
+    """The share of the source that sits in ERROR nodes of the tree (0 for a tree without any)."""
+    if not size:
+        return 1.0
+    bad, stack = 0, [root]
+    while stack:
+        n = stack.pop()
+        if n.type == "ERROR":
+            bad += n.end_byte - n.start_byte
+            continue                                       # its children are inside it
+        if n.has_error:
+            stack.extend(n.children)
+    return bad / size
+
+
 def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = ()):
     # tia.lang.common needs the package's EXTRACTOR_VERSION, which is computed from the adapter registry that lists this module's
     # extensions: import it when a file is extracted, not when the registry is built
@@ -1297,7 +1329,10 @@ def extract_file(repo: str, service: str, path: str, text: str, strip: tuple = (
             kids.append((c, running))
         stack.extend(reversed(kids))
 
-    if root.has_error and not funcs and not types and not tests:
+    # a file that yields nothing fails only when most of it does not parse: a C header of declarations whose braces open in one
+    # preprocessor branch (#ifdef __cplusplus extern "C" {) has a small local error and nothing to extract, which is not a failure (Redis:
+    # 48 vendored headers made every analysis "partial")
+    if root.has_error and not funcs and not types and not tests and _error_share(root, len(data)) > 0.5:
         out.files_failed.append({"file": path, "error": f"{lg.label} source does not parse"})
         return out
     out.files_analysed = 1

@@ -48,6 +48,11 @@ def _tool(name: str, title: str, description: str, properties: dict, required: t
             "inputSchema": {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}, "annotations": _RO}
 
 
+def _agent_plan_schema() -> dict:
+    from .agentplan import OUTPUT_SCHEMA
+    return OUTPUT_SCHEMA
+
+
 TOOLS += [
     _tool("get_tester_pack", "Tester pack of one change",
           "For the entry points one analysed change reaches: what to retest with a coverage gate (covered / gaps / not_evaluated), the UI locator "
@@ -91,6 +96,22 @@ TOOLS += [
           "data; 'documented but not returned_by_code' is unverified, not wrong. Report its notes.",
           {"endpoint": {"type": "string", "description": "e.g. 'POST /owners' or a node id"}, "repository": {"type": "string"},
            "limit": {"type": "integer"}}, ("endpoint",)),
+    {**_tool("get_change_test_plan", "The test plan of one change, for a test automation agent",
+             "ONE call per change: what to test and how, in priority order. Give analysis_id, or repository with pull_request (or "
+             "revision). Returns summary, risk (likelihood x impact with drivers), completeness, blind_spots (what TIA could not see), the "
+             "blast radius, and items: each with level, priority, status, confidence (exact / probable / heuristic), a concrete check, the "
+             "endpoint's inputs and sample_request, assertions (each names the source of its expected result: oracle), preconditions, auth "
+             "(credential_ref is an environment variable NAME, never a value), side_effects, existing tests with the command that runs each, "
+             "where to write a new test, and acceptance. Do not write tests for status confirm_first or needs_oracle items alone: ask a "
+             "person. 'regression_observed' expectations are today's behaviour and may encode a bug. More items: pass page.next_cursor "
+             "back. Report results over REST (results.submit / results.submit_ctrf) with each item's result_key.",
+             {"analysis_id": {"type": "string"}, "repository": {"type": "string"}, "pull_request": {"type": "integer"},
+              "revision": {"type": "string", "description": "commit id or a prefix of 7+ characters"},
+              "response_format": {"type": "string", "enum": ["concise", "detailed"]},
+              "levels": {"type": "array", "items": {"type": "string", "enum": ["unit", "api", "contract", "integration_data", "e2e_business"]}},
+              "min_confidence": {"type": "string", "enum": ["exact", "probable", "heuristic"]},
+              "max_items": {"type": "integer", "minimum": 1, "maximum": 200}, "cursor": {"type": "string"}}),
+     "outputSchema": _agent_plan_schema()},
     _tool("get_business_impact", "Business impact of an analysis (Knowledge Fabric)",
           "The business side of a change, when the tenant's Knowledge Fabric bridge is on: the products (domain > product line) the change "
           "reaches, the Knowledge Fabric Systems the affected services "

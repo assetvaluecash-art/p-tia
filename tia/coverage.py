@@ -16,6 +16,7 @@ against business requirements is not here (that is the functional coverage agent
 """
 from __future__ import annotations
 
+import functools
 import re
 from typing import Optional
 
@@ -46,7 +47,9 @@ def _mentions(text: str, name: str) -> bool:
 
 
 # ---- aspects -------------------------------------------------------------------------------------------------------------------------
-def api_aspects(item: dict, g, filters: dict) -> list:
+def api_aspects(item: dict, g, filters: dict, deps: Optional[set] = None) -> list:
+    """deps: dependencies(g, the entry point), when the caller has walked them already (coverage_report does: Keycloak's 346 entry points
+    each walked twice)."""
     ep, out = item["node"], []
     out.append({"id": f"{ep}#call", "kind": "call", "title": f"{item['entry_point']} is exercised"})
     for i in item["inputs"]:
@@ -74,7 +77,9 @@ def api_aspects(item: dict, g, filters: dict) -> list:
                         "title": f"answers {d['status']}" + (f" ({d['description']})" if d.get("description") else "")
                                  + " - documented in the specification"})
     seen = set()
-    for fn in sorted(n for n in dependencies(g, ep) if g.nodes[n]["type"] == "function") if ep in g.nodes else []:
+    if deps is None:
+        deps = dependencies(g, ep) if ep in g.nodes else set()
+    for fn in sorted(n for n in deps if g.nodes[n]["type"] == "function") if ep in g.nodes else []:
         for flt in filters.get(fn, []):
             key = tuple(sorted(norm_field(x) for x in flt["fields"]))
             if key in seen:
@@ -107,14 +112,26 @@ def page_aspects(page: dict) -> list:
 
 
 # ---- matching ------------------------------------------------------------------------------------------------------------------------
-def _auto_covers(t, a: dict, ep_key: tuple, linked: bool, ep_reached: bool, rule: Optional[dict] = None) -> Optional[str]:
+@functools.lru_cache(maxsize=65536)
+def _literals(literals: tuple) -> tuple:
+    """A test's literals, lower-cased and as normalised field names: worked out once per test, not once per field of every aspect checked
+    against it (Keycloak: a change reaching 346 endpoints spent more than 45 minutes here)."""
+    low = frozenset(str(x).lower() for x in literals)
+    return low, frozenset(norm_field(x) for x in low)
+
+
+def _test_view(t, ep_key: tuple) -> tuple:
+    """What `_auto_covers` reads from test `t` for one entry point, worked out once for all the aspects checked against it."""
+    calls = [c for c in t.http_calls if c[0] == ep_key[0] and _path_matches(ep_key[1], c[1])]
+    sent = [b for b in t.bodies if b[0] == ep_key[0] and _path_matches(ep_key[1], b[1])]
+    return (calls, sent, {k for b in sent for k in b[2]}) + _literals(tuple(t.literals))
+
+
+def _auto_covers(t, a: dict, ep_key: tuple, linked: bool, ep_reached: bool, rule: Optional[dict] = None, view=None) -> Optional[str]:
     """Why automated test `t` addresses aspect `a` of the entry point (method, norm_path), or None. When the test's request bodies are
     visible (Python dict literals), the values it sends are checked against the field's rules; otherwise the field name and an expected
-    rejection are taken as evidence."""
-    calls = [c for c in t.http_calls if c[0] == ep_key[0] and _path_matches(ep_key[1], c[1])]
-    lits = {str(x).lower() for x in t.literals}
-    sent = [b for b in t.bodies if b[0] == ep_key[0] and _path_matches(ep_key[1], b[1])]
-    keys = {k for b in sent for k in b[2]}
+    rejection are taken as evidence. view: _test_view(t, ep_key), when the caller has it."""
+    calls, sent, keys, lits, norm_lits = view if view is not None else _test_view(t, ep_key)
     k = a["kind"]
     if sent and rule is not None and k in ("invalid_value", "allowed_values") and a.get("in") == "body":
         vals = [b[3][a["field"]] for b in sent if len(b) > 3 and a["field"] in b[3]]
@@ -132,7 +149,6 @@ def _auto_covers(t, a: dict, ep_key: tuple, linked: bool, ep_reached: bool, rule
         if not REJECT & set(t.statuses):
             return None
         if a.get("in") == "body":
-            sent = [b for b in t.bodies if b[0] == ep_key[0] and _path_matches(ep_key[1], b[1])]
             return f"sends a body without '{a['field']}' and expects a rejection" if sent and a["field"] not in keys else None
         return f"leaves '{a['field']}' out and expects a rejection" if a["field"].lower() not in lits else None
     if k == "invalid_value":
@@ -146,7 +162,7 @@ def _auto_covers(t, a: dict, ep_key: tuple, linked: bool, ep_reached: bool, rule
     if k == "error_status":
         return f"expects {a['status']}" if a["status"] in t.statuses else None
     if k == "rule":
-        hit = [f for f in a["fields"] if f.lower() in lits or norm_field(f) in {norm_field(x) for x in lits}]
+        hit = [f for f in a["fields"] if f.lower() in lits or norm_field(f) in norm_lits]
         return f"its data sets '{hit[0]}'" if hit else None
     return None
 
@@ -248,9 +264,9 @@ def coverage_report(extracts: dict, g, only_written: Optional[list] = None, want
     for item in items:
         if wanted is not None and not wanted(item):
             continue
-        asp = api_aspects(item, g, filters)
-        rules = {f"{item['node']}#{k}:{i['name']}": i for i in item["inputs"] for k in ("invalid", "values")}
         code = dependencies(g, item["node"]) if item["node"] in g.nodes else {item["node"]}
+        asp = api_aspects(item, g, filters, code if item["node"] in g.nodes else None)
+        rules = {f"{item['node']}#{k}:{i['name']}": i for i in item["inputs"] for k in ("invalid", "values")}
         # tests linked to the entry point's code count for it only in its own repository: a provider's tests reach the code a consumer
         # endpoint calls, but they do not exercise the consumer
         linked_tests = {t for n in code if g.nodes.get(n, {}).get("repo") == item["repo"] for t in tested.get(n, ())}
@@ -266,8 +282,9 @@ def coverage_report(extracts: dict, g, only_written: Optional[list] = None, want
             t = autos[i]
             linked = t.id in linked_tests
             ref = {"type": "automated", "name": t.name, "file": t.file, "repo": t.repo}
+            view = _test_view(t, key)
             for a in asp:
-                why = _auto_covers(t, a, key, linked, linked, rules.get(a["id"]))
+                why = _auto_covers(t, a, key, linked, linked, rules.get(a["id"]), view)
                 if why:
                     _record(hits, a, ref, why)
         for n, tc in enumerate(written):

@@ -40,12 +40,14 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from . import airgap, kfontology
-from .graphschema import TRAVERSED_DST_TO_SRC, TRAVERSED_SRC_TO_DST
+from .graphschema import EVIDENCE_RANK, TRAVERSED_DST_TO_SRC, TRAVERSED_SRC_TO_DST, confidence_of
 from .regression import _endpoints, _pages, targets_of
 
 BATCH = 2000
 NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 SKIP_PROPS = {"key", "tenant", "graph_version", "id"}
+# the Knowledge Fabric scope stamp_scope() writes onto mirror nodes: kept when a sync replaces a node's own properties
+SCOPE_PROPS = ("customer_id", "tenant_id", "domain", "domain_id", "domains", "ingestion_product_line_ids", "document_nature")
 
 
 class Neo4jUnavailable(Exception):
@@ -109,7 +111,7 @@ def project(g, tenant: str, graph_version: str, extracts: Optional[dict] = None)
         props = {p: s for p, v in a.items() if p not in SKIP_PROPS and (s := _scalar(v)) is not None}
         nodes.setdefault(label_of(a.get("type")), []).append({"key": k(nid), "id": nid, "props": props})
     rels: dict = {}
-    impacts, seen = [], set()
+    impacts, seen = [], {}
     rev = _impact_reversed()
     for e in g.edges:
         if e.src not in g.nodes or e.dst not in g.nodes:
@@ -117,7 +119,9 @@ def project(g, tenant: str, graph_version: str, extracts: Optional[dict] = None)
         if not NAME.match(e.rel or ""):
             continue
         ev = e.evidence or {}
-        props = {"status": e.status, "strategy": e.strategy, "rule": e.rule, "file": _scalar(ev.get("file")), "line": _scalar(ev.get("line"))}
+        # confidence and rank (tia.graphschema: one scale) let a query keep only what it may rely on and say how sure each hop is
+        props = {"status": e.status, "strategy": e.strategy, "rule": e.rule, "file": _scalar(ev.get("file")), "line": _scalar(ev.get("line")),
+                 "confidence": confidence_of(e.status, e.strategy), "rank": EVIDENCE_RANK.get(e.status, 0)}
         rkey = f"{tenant}|{e.src}|{e.rel}|{e.dst}|{e.strategy or ''}"
         rels.setdefault(e.rel, []).append({"src": k(e.src), "dst": k(e.dst), "rkey": rkey, "props": {p: v for p, v in props.items() if v is not None}})
         if e.rel in TRAVERSED_SRC_TO_DST:
@@ -127,9 +131,17 @@ def project(g, tenant: str, graph_version: str, extracts: Optional[dict] = None)
         else:
             continue                                                     # not traversed by TIA (tia.graphschema: impact None)
         ikey = f"{tenant}|{frm}|IMPACTS|{to}|{e.rel}"
+        # duplicates (one per strategy) collapse into one IMPACTS edge: the strongest evidence wins, whatever the edge order, and its
+        # strategy, file and line travel with it so a returned path explains itself
+        cand = {"src": k(frm), "dst": k(to), "rkey": ikey,
+                "props": {p: v for p, v in {"via": e.rel, "status": e.status, "strategy": e.strategy, "file": props["file"], "line": props["line"],
+                                            "confidence": props["confidence"], "rank": props["rank"]}.items() if v is not None}}
         if ikey not in seen:
-            seen.add(ikey)
-            impacts.append({"src": k(frm), "dst": k(to), "rkey": ikey, "props": {"via": e.rel, "status": e.status}})
+            seen[ikey] = len(impacts)
+            impacts.append(cand)
+        elif (cand["props"]["rank"], cand["props"]["confidence"] == "exact") > (impacts[seen[ikey]]["props"]["rank"],
+                                                                                 impacts[seen[ikey]]["props"]["confidence"] == "exact"):
+            impacts[seen[ikey]] = cand
     cases, covers = [], []
     if extracts:
         endpoints, pages = _endpoints(extracts), _pages(extracts)
@@ -170,8 +182,12 @@ def ensure_schema(session):
 
 def _write_nodes(session, label: str, rows: list, tenant: str, version: str):
     assert NAME.match(label)
+    # SET n = props: a property a newer graph version no longer has (deprecated, a rule) leaves the mirror too; the Knowledge Fabric
+    # scope stamped by stamp_scope() is kept (it is not TIA's projection and is re-stamped by the bridge)
     q = (f"UNWIND $rows AS r MERGE (n:TiaNode {{key: r.key}}) SET n:{label} "
-         "SET n += r.props, n.id = r.id, n.tenant = $tenant, n.graph_version = $version")
+         f"WITH n, r, n {{{', '.join('.' + p for p in SCOPE_PROPS)}}} AS keep "
+         "SET n = r.props SET n += keep SET n.key = r.key, n.id = r.id, n.tenant = $tenant, n.graph_version = $version "
+         "SET n.source = CASE WHEN n.customer_id IS NOT NULL THEN 'tia' ELSE n.source END")
     for b in _batches(rows):
         session.execute_write(lambda tx, b=b: tx.run(q, rows=b, tenant=tenant, version=version).consume())
 
@@ -179,7 +195,8 @@ def _write_nodes(session, label: str, rows: list, tenant: str, version: str):
 def _write_rels(session, rel: str, rows: list, tenant: str, version: str):
     assert NAME.match(rel)
     q = (f"UNWIND $rows AS r MATCH (a:TiaNode {{key: r.src}}) MATCH (b:TiaNode {{key: r.dst}}) "
-         f"MERGE (a)-[x:{rel} {{rkey: r.rkey}}]->(b) SET x += r.props, x.tia = true, x.tenant = $tenant, x.graph_version = $version")
+         f"MERGE (a)-[x:{rel} {{rkey: r.rkey}}]->(b) SET x = r.props SET x.rkey = r.rkey, x.tia = true, x.tenant = $tenant, "
+         "x.graph_version = $version")
     for b in _batches(rows):
         session.execute_write(lambda tx, b=b: tx.run(q, rows=b, tenant=tenant, version=version).consume())
 

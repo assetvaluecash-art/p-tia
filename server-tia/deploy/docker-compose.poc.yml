@@ -1,0 +1,55 @@
+# POC overlay for bnubuqeaipoc3 — light memory; LAN-reachable on :9080.
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.poc.yml --env-file deploy/.env.poc up -d
+#
+# Public URL: http://192.168.68.17:9080
+# Uses the shared host Neo4j (neo4j-new) on bolt://192.168.68.17:7689 — Browser http://192.168.68.17:7477
+# Bundled compose Neo4j is off unless you start profile "bundled-neo4j".
+
+services:
+  db:
+    mem_limit: 1g
+
+  neo4j:
+    profiles: ["bundled-neo4j"]
+    mem_limit: 1g
+
+  api:
+    # !override replaces base compose ports (8080) — merge would append and conflict
+    ports: !override
+      - "0.0.0.0:9080:8080"
+    depends_on: !override
+      migrate: {condition: service_completed_successfully}
+    environment:
+      TIA_INSECURE_NO_AUTH: ${TIA_INSECURE_NO_AUTH:-true}
+      TIA_AUTH_REQUIRED: ${TIA_AUTH_REQUIRED:-false}
+      TIA_ALLOW_LOCAL_PATHS: "true"
+      TIA_PUBLIC_URL: ${TIA_PUBLIC_URL:-http://192.168.68.17:9080}
+      # Azure DevOps: service-hook receiver + clone / PR comment token
+      TIA_ADO_HOOK_USERNAME: ${TIA_ADO_HOOK_USERNAME:?set TIA_ADO_HOOK_USERNAME in deploy/.env.poc}
+      TIA_ADO_HOOK_PASSWORD_FILE: /run/secrets/ado_hook_password
+      TIA_ADO_TOKEN_FILE: /run/secrets/ado_token
+      NEO4J_URI: ${NEO4J_URI:-bolt://192.168.68.17:7689}
+      NEO4J_USER: ${NEO4J_USER:-neo4j}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?set NEO4J_PASSWORD in deploy/.env.poc}
+      TIA_NEO4J_AUTO_SYNC: ${TIA_NEO4J_AUTO_SYNC:-true}
+    secrets: [app_dsn, audit_key, master_key, metrics_token, ado_hook_password, ado_token]
+    mem_limit: 2g
+
+  worker:
+    depends_on: !override
+      migrate: {condition: service_completed_successfully}
+    environment:
+      TIA_ADO_HOOK_USERNAME: ${TIA_ADO_HOOK_USERNAME:?set TIA_ADO_HOOK_USERNAME in deploy/.env.poc}
+      TIA_ADO_HOOK_PASSWORD_FILE: /run/secrets/ado_hook_password
+      TIA_ADO_TOKEN_FILE: /run/secrets/ado_token
+      TIA_PUBLIC_URL: ${TIA_PUBLIC_URL:-http://192.168.68.17:9080}
+      NEO4J_URI: ${NEO4J_URI:-bolt://192.168.68.17:7689}
+      NEO4J_USER: ${NEO4J_USER:-neo4j}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?set NEO4J_PASSWORD in deploy/.env.poc}
+      TIA_NEO4J_AUTO_SYNC: ${TIA_NEO4J_AUTO_SYNC:-true}
+    secrets: [worker_dsn, audit_key, master_key, metrics_token, ado_hook_password, ado_token]
+    mem_limit: 2g
+
+secrets:
+  ado_hook_password: {file: ./secrets/ado_hook_password}
+  ado_token: {file: ./secrets/ado_token}

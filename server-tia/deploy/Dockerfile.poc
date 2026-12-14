@@ -1,0 +1,19 @@
+# POC rebuild without apt (bnubuqeaipoc3 blocks deb.debian.org with 403).
+# Reuses the existing tia:poc image (git + user already present) and only refreshes the Python wheel.
+#   docker build -f deploy/Dockerfile.poc -t tia:poc .
+# First-time image still needs a machine that can run deploy/Dockerfile (or an offline debs variant).
+
+FROM python:3.11-slim-bookworm AS build
+WORKDIR /src
+COPY pyproject.toml README.md ./
+COPY tia ./tia
+RUN python -m pip install --no-cache-dir --upgrade pip build \
+ && python -m build --wheel --outdir /dist .
+
+FROM tia:poc
+USER root
+COPY --from=build /dist/*.whl /tmp/
+RUN python -m pip install --no-cache-dir --upgrade pip "setuptools>=84.1" \
+ && python -m pip install --no-cache-dir --force-reinstall "$(ls /tmp/*.whl)[api,neo4j]" \
+ && rm -f /tmp/*.whl
+USER 10001:10001
